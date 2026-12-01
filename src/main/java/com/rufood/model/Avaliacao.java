@@ -10,11 +10,15 @@ public class Avaliacao {
     private final String comentario;
     private final LocalDateTime horario;
     
-    // private int pedidoId;
-    // private int clienteId;
-    // private int avaliadoId;
+    private int pedidoId;
+    private int clienteId;
+    private int avaliadoId;
 
-    public Avaliacao(int nota, String comentario) throws IllegalArgumentException { // Mudar para ValidacaoException quando implementada
+    public Avaliacao(int nota, String comentario, int pedidoId, int clienteId, int avaliadoId) throws IllegalArgumentException { // Mudar para ValidacaoException quando implementada
+        this(nota, comentario, LocalDateTime.now(), pedidoId, clienteId, avaliadoId);
+    }
+
+    public Avaliacao(int nota, String comentario, LocalDateTime agora, int pedidoId, int clienteId, int avaliadoId) throws IllegalArgumentException{ // Mudar para ValidacaoException quando implementada
         if(nota < MENOR_NOTA || nota > MAIOR_NOTA)
             throw new IllegalArgumentException("Nota inválida: Deve estar entre 1 e 5");
         this.nota = nota;
@@ -24,10 +28,15 @@ public class Avaliacao {
         else
             this.comentario = comentario;
 
-        this.horario = LocalDateTime.now();
-    }
+        if(agora == null)
+            this.horario = LocalDateTime.now();
+        else
+            this.horario = agora;
 
-    // public Avaliacao(int nota, String comentario, LocalDateTime agora, int pedidoId, int clienteId, int avaliadoId) throws IllegalArgumentException{}
+        this.pedidoId = pedidoId;
+        this.clienteId = clienteId;
+        this.avaliadoId = avaliadoId;
+    }
 
     public int getNota(){
         return this.nota;
@@ -38,7 +47,19 @@ public class Avaliacao {
     }
 
     public LocalDateTime getHorario(){
-        return horario;
+        return this.horario;
+    }
+
+    public int getPedidoId(){
+        return this.pedidoId;
+    }
+
+    public int getClienteId(){
+        return this.clienteId;
+    }
+
+    public int getAvaliadoId(){
+        return this.avaliadoId;
     }
     
 
