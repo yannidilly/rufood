@@ -34,7 +34,7 @@ public class Pedido {
     for (Item item : itens) {
       total += item.getPreco();
     }
-    double frete = Endereco.calculaDistanciaEmKm(motoboy.getEndereco(), cliente.getEndereco());
+    double frete = Cobranca.calculaFrete(motoboy.getEndereco(), cliente.getEndereco());
 
     if (cupom != null) {
       return total + frete - cupom.getDesconto();
