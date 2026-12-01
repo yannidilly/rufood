@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Relatório Técnico Final — Projeto RUFood (DCC025 - UFJF)</title>
+    <style>
+        @page { margin: 2cm; size: A4; }
+        body {
+            font-family: "Segoe UI", Roboto, Arial, sans-serif;
+            color: #1f2937;
+            line-height: 1.55;
+            max-width: 920px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+        .capa {
+            text-align: center;
+            padding: 48px 20px;
+            border: 2px solid #1e3a8a;
+            border-radius: 8px;
+            margin-bottom: 36px;
+            background: #f8fafc;
+        }
+        .capa h1 { color: #1e3a8a; margin-bottom: 8px; font-size: 28px; }
+        .capa h2 { color: #334155; font-weight: 500; font-size: 18px; margin-top: 0; }
+        h2 {
+            color: #1e3a8a;
+            border-bottom: 2px solid #cbd5e1;
+            padding-bottom: 6px;
+            margin-top: 32px;
+        }
+        h3 { color: #0f172a; margin-top: 22px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 13.5px;
+        }
+        th, td {
+            border: 1px solid #cbd5e1;
+            padding: 8px 10px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th { background-color: #e2e8f0; color: #0f172a; }
+        tr:nth-child(even) { background-color: #f8fafc; }
+        pre {
+            background: #0f172a;
+            color: #f8fafc;
+            padding: 14px;
+            border-radius: 6px;
+            overflow-x: auto;
+            font-size: 13px;
+        }
+        code {
+            font-family: Consolas, "Courier New", monospace;
+            background: #e2e8f0;
+            padding: 1px 4px;
+            border-radius: 4px;
+            font-size: 90%;
+        }
+        pre code { background: transparent; padding: 0; color: inherit; }
+        .todo-badge {
+            background: #fef3c7;
+            color: #92400e;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        @media print {
+            .quebra-pagina { page-break-before: always; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="capa">
+    <p><strong>UNIVERSIDADE FEDERAL DE JUIZ DE FORA — UFJF</strong><br>
+    Departamento de Ciência da Computação — DCC025 Orientação a Objetos</p>
+    <h1>Relatório Técnico de Arquitetura e Implementação<br>Sistema RUFood</h1>
+    <h2>Grupo 1 — Plataforma Universitária de Pedidos e Entregas</h2>
+    <p><strong>Repositório GitHub:</strong> <a href="https://github.com/yannidilly/rufood">https://github.com/yannidilly/rufood</a></p>
+</div>
+
+<h2>1. Integrantes e Matrículas</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Nome Completo</th>
+            <th>Matrícula</th>
+            <th>Responsabilidades Principais</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><strong>Davi Santos</strong></td>
+            <td><code>202565136AC</code></td>
+            <td>Membro 4 — Diagrama UML (<code>DOM-01</code>), Edição e Remoção de Contas (<code>CON-03</code>, <code>CON-04</code>, <code>GUI-06</code>), Suíte JUnit 5 (<code>QUA-01</code>), Base Pré-Preenchida e Documentação/Fechamento (<code>QUA-04</code> a <code>QUA-06</code>)</td>
+        </tr>
+        <tr>
+            <td><strong>Marcos César</strong></td>
+            <td><span class="todo-badge">[TODO: inserir matrícula]</span></td>
+            <td>Estrutura Maven, Hierarquia de Cupons Fixo/Percentual e <code>CupomService</code> (<code>DOM-07</code>)</td>
+        </tr>
+        <tr>
+            <td><strong>Bernardo Guimarães</strong></td>
+            <td><span class="todo-badge">[TODO: inserir matrícula]</span></td>
+            <td>Entidade <code>Avaliacao</code> e Interface <code>Avaliavel</code> (<code>DOM-08</code>)</td>
+        </tr>
+        <tr>
+            <td><span class="todo-badge">[TODO: Membro 1]</span></td>
+            <td><span class="todo-badge">[TODO: inserir matrícula]</span></td>
+            <td>Hierarquia de Usuários, Endereço/Frete, Cadastro e Autenticação</td>
+        </tr>
+        <tr>
+            <td><span class="todo-badge">[TODO: Membro 5]</span></td>
+            <td><span class="todo-badge">[TODO: inserir matrícula]</span></td>
+            <td>Módulos de Pedidos, Persistência em Arquivos e Interfaces Gráficas por Perfil</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>2. Instruções de Compilação, Testes e Execução</h2>
+<p>O sistema utiliza <strong>Maven</strong> com codificação <code>UTF-8</code> e release Java 21+ (compatível com JDK 21 e JDK 25/26 LTS). O projeto inclui o <em>Maven Wrapper</em> (<code>mvnw</code> e <code>mvnw.cmd</code>) para execução imediata em qualquer máquina.</p>
+
+<h3>2.1. Ambiente Linux / Unix</h3>
+<pre><code>git clone https://github.com/yannidilly/rufood.git
+cd rufood
+chmod +x mvnw
+./mvnw clean compile
+./mvnw test
+java -cp target/classes com.rufood.Main
+# Para abrir diretamente a tela Swing de Gerenciamento de Contas:
+java -cp target/classes com.rufood.ui.JanelaGerenciamentoConta</code></pre>
+
+<h3>2.2. Ambiente Windows (PowerShell / CMD)</h3>
+<pre><code>git clone https://github.com/yannidilly/rufood.git
+cd rufood
+.\mvnw.cmd clean compile
+.\mvnw.cmd test
+java -cp target\classes com.rufood.Main
+# Para abrir diretamente a tela Swing de Gerenciamento de Contas:
+java -cp target\classes com.rufood.ui.JanelaGerenciamentoConta</code></pre>
+
+<h2 class="quebra-pagina">3. Organização de Pacotes e Diagrama de Classes UML</h2>
+<ul>
+    <li><code>com.rufood.model</code>: Entidades de domínio ricas com validações internas, imutabilidade monetária com <code>BigDecimal</code> e contratos polimórficos (<code>Avaliavel</code>, <code>Descontavel</code>, <code>Identificavel</code>).</li>
+    <li><code>com.rufood.exception</code>: Exceções verificadas customizadas representando regras recuperáveis do negócio.</li>
+    <li><code>com.rufood.repository</code>: Interface genérica <code>Repositorio&lt;T extends Identificavel&gt;</code> e armazenamento seguro com cópias defensivas.</li>
+    <li><code>com.rufood.service</code>: Serviços de aplicação (<code>ContaService</code>, <code>GerenciadorSessao</code>, <code>CupomService</code>, <code>InicializadorDadosStub</code>).</li>
+    <li><code>com.rufood.util</code>: Validações estáticas reutilizáveis (<code>ValidadorUtil</code> com construtor privado).</li>
+    <li><code>com.rufood.ui</code>: Telas gráficas em Java Swing desacopladas do domínio, utilizando apenas Layout Managers e <code>pack()</code>.</li>
+</ul>
+<p><em>Nota para exportação final:</em> Os fontes completos do Diagrama de Classes UML encontram-se em <code>docs/diagrama_classes.md</code> (Mermaid) e <code>docs/diagrama_classes.puml</code> (PlantUML).</p>
+
+<h2>4. Justificativas Arquiteturais e Rastreabilidade de Código</h2>
+<table>
+    <thead>
+        <tr>
+            <th>Conceito de OO</th>
+            <th>Justificativa Técnica no RUFood</th>
+            <th>Arquivo e Linhas</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><strong>Classes Abstratas</strong></td>
+            <td><code>Usuario</code> e <code>Cupom</code> impedem instanciação direta de conceitos incompletos e concentram invariantes e <em>Template Method</em> (<code>Cupom.aplicar</code>).</td>
+            <td><code>model/Usuario.java</code> (17–140)<br><code>model/Cupom.java</code> (18–105)<br><span class="todo-badge">[TODO: revisar linhas pós-merge]</span></td>
+        </tr>
+        <tr>
+            <td><strong>Herança (LSP)</strong></td>
+            <td><code>Cliente</code>, <code>Restaurante</code> e <code>Motoboy</code> especializam <code>Usuario</code> preservando substituição transparente em <code>Repositorio&lt;Usuario&gt;</code>.</td>
+            <td><code>model/Cliente.java</code> (17–94)<br><code>model/Restaurante.java</code> (19–132)<br><code>model/Motoboy.java</code> (21–128)</td>
+        </tr>
+        <tr>
+            <td><strong>Interfaces e Polimorfismo</strong></td>
+            <td><code>Avaliavel</code> compartilha cálculo de estrelas apenas entre Restaurante e Motoboy; <code>Descontavel</code> varia o cálculo entre <code>CupomFixo</code> e <code>CupomPercentual</code>.</td>
+            <td><code>model/Avaliavel.java</code> (13–34)<br><code>model/Descontavel.java</code> (12–16)<br><code>model/CupomFixo.java</code> (18–51)<br><code>model/CupomPercentual.java</code> (18–57)</td>
+        </tr>
+        <tr>
+            <td><strong>Coleções e Generics</strong></td>
+            <td>Uso parametrizado em <code>Repositorio&lt;T&gt;</code>, visão imutável com <code>Collections.unmodifiableList</code> e remoção segura via <code>Iterator</code> + <code>equals/hashCode</code>.</td>
+            <td><code>repository/Repositorio.java</code> (17–31)<br><code>repository/RepositorioMemoria.java</code> (23–116)</td>
+        </tr>
+        <tr>
+            <td><strong>Tratamento de Exceções</strong></td>
+            <td>Exceções verificadas (<code>DadosInvalidosException</code>, <code>SaldoInsuficienteException</code>, <code>TransicaoStatusInvalidaException</code>, etc.) separadas de <code>IllegalArgumentException</code>.</td>
+            <td><code>service/ContaService.java</code> (23–204)<br><code>model/Pedido.java</code> (30–279)<br><code>util/ValidadorUtil.java</code> (15–144)</td>
+        </tr>
+        <tr>
+            <td><strong>Persistência em Arquivos</strong></td>
+            <td>Gravação e leitura UTF-8 na pasta <code>data/</code> utilizando fechamento automático com <code>try-with-resources</code>.</td>
+            <td><code>service/InicializadorDadosStub.java</code> (47–412; gravação em 285–394)<br><span class="todo-badge">[TODO: revisar linhas pós-merge]</span></td>
+        </tr>
+        <tr>
+            <td><strong>Interface Gráfica Swing</strong></td>
+            <td>Uso exclusivo de <code>BorderLayout</code>, <code>GridLayout</code>, <code>FlowLayout</code> e <code>pack()</code>, eventos via <code>ActionListener</code> e confirmação de exclusão com <code>JOptionPane</code>.</td>
+            <td><code>ui/PainelGerenciamentoConta.java</code> (40–514)<br><code>ui/JanelaGerenciamentoConta.java</code> (41–185)</td>
+        </tr>
+    </tbody>
+</table>
+
+<h2>5. Logins e Senhas da Base de Dados Pré-Preenchida</h2>
+<table>
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Perfil</th>
+            <th>Nome</th>
+            <th>Login</th>
+            <th>Senha</th>
+            <th>CPF / CNPJ</th>
+            <th>Cenário Preparado para Apresentação</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td><code>CLI-01</code></td>
+            <td>Cliente</td>
+            <td>Ana Carolina Souza</td>
+            <td><code>ana.souza</code></td>
+            <td><code>123456</code></td>
+            <td><code>52998224725</code></td>
+            <td>Saldo positivo, pedido entregue e avaliado + pedido em preparo</td>
+        </tr>
+        <tr>
+            <td><code>CLI-02</code></td>
+            <td>Cliente</td>
+            <td>Bruno Henrique Costa</td>
+            <td><code>bruno.costa</code></td>
+            <td><code>123456</code></td>
+            <td><code>11144477735</code></td>
+            <td>Pedido aguardando aceite e pedido em rota de entrega</td>
+        </tr>
+        <tr>
+            <td><code>CLI-03</code></td>
+            <td>Cliente</td>
+            <td>Mariana Ferreira</td>
+            <td><code>mariana.ufjf</code></td>
+            <td><code>123456</code></td>
+            <td><code>98765432100</code></td>
+            <td>Cliente com pedido recusado e saldo integralmente estornado</td>
+        </tr>
+        <tr>
+            <td><code>REST-01</code></td>
+            <td>Restaurante</td>
+            <td>Cantina Universitária UFJF</td>
+            <td><code>cantina.ufjf</code></td>
+            <td><code>123456</code></td>
+            <td><code>11222333000181</code></td>
+            <td>Cardápio em seções, prato do dia e cupons (ativo e vencido)</td>
+        </tr>
+        <tr>
+            <td><code>REST-02</code></td>
+            <td>Restaurante</td>
+            <td>Pizzaria Forno do Campus</td>
+            <td><code>forno.campus</code></td>
+            <td><code>123456</code></td>
+            <td><code>11444777000161</code></td>
+            <td>Pizzas, bebidas, item indisponível e cupons promocionais</td>
+        </tr>
+        <tr>
+            <td><code>MOT-01</code></td>
+            <td>Motoboy</td>
+            <td>Carlos Eduardo Lima</td>
+            <td><code>carlos.moto</code></td>
+            <td><code>123456</code></td>
+            <td><code>39053344705</code></td>
+            <td>Placa <code>RUF-2026</code>, entrega concluída com avaliação e gorjeta</td>
+        </tr>
+        <tr>
+            <td><code>MOT-02</code></td>
+            <td>Motoboy</td>
+            <td>Juliana Rocha</td>
+            <td><code>juliana.moto</code></td>
+            <td><code>123456</code></td>
+            <td><code>12345678909</code></td>
+            <td>Placa <code>JFA-9080</code>, pedido <code>EM_ENTREGA</code> pronto para código</td>
+        </tr>
+    </tbody>
+</table>
+
+</body>
+</html>
