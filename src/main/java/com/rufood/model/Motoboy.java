@@ -25,9 +25,7 @@ public class Motoboy extends Usuario implements Avaliavel {
     // Get Avaliacoes -> interface Avaliavel
     @Override 
     public List<Avaliacao> getAvaliacoes(){
-        List<Avaliacao> copiaAvaliacoes = avaliacoes;
-        return copiaAvaliacoes;
-        
+        return new ArrayList<>(avaliacoes);
     }
 
     public Motoboy(String nome, String email, String senha, Endereco endereco, String cpf, double freteMinimo,

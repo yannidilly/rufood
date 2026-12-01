@@ -26,9 +26,7 @@ public class Restaurante extends Usuario implements Avaliavel {
     // Get Avaliacoes -> interface Avaliavel
     @Override 
     public List<Avaliacao> getAvaliacoes(){
-        List<Avaliacao> copiaAvaliacoes = avaliacoes;
-        return copiaAvaliacoes;
-        
+        return new ArrayList<>(avaliacoes);
     }
 
     public Restaurante(String nome, String email, String senha, Endereco endereco, String cnpj, String tipoComida,
