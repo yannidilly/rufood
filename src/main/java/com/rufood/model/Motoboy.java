@@ -3,11 +3,13 @@ package com.rufood.model;
 import java.util.ArrayList;
 import java.util.List;
 
+
 public class Motoboy extends Usuario implements Avaliavel {
     private String cpf;
     private boolean disponivel;
     private double freteMinimo;
     private int volumeMaximo;
+    private List<Avaliacao> avaliacoes;
     private List<Avaliacao> avaliacoes;
 
     @Override
