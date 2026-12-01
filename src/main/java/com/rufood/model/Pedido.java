@@ -40,7 +40,7 @@ public class Pedido {
     for (Item item : itens) {
       total += item.getPreco();
     }
-    double frete = Cobranca.calculaFrete(motoboy.getEndereco(), cliente.getEndereco());
+    double frete = Cobranca.calculaFrete(restaurante.getEndereco(), cliente.getEndereco());
     // vai ser necessário refatorar a parte de cupom na DOM-07
     if (cupom != null) {
       return total + frete - cupom.getDesconto();
