@@ -8,7 +8,14 @@ public class Motoboy extends Usuario {
 
     @Override
     public String descreverPerfil() {
-        return "Motoboy:";
-    }
+        return "Motoboy: " + getNome();
     }
 
+    public Motoboy(String nome, String email, String senha, Endereco endereco, String cpf, double freteMinimo, int volumeMaximo, boolean disponivel) {
+    super(nome, email, senha, endereco);
+    this.cpf = cpf;
+    this.freteMinimo = freteMinimo;
+    this.volumeMaximo = volumeMaximo;
+    this.disponivel = disponivel;
+}
+}

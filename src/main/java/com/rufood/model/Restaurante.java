@@ -10,6 +10,17 @@ public class Restaurante extends Usuario {
 
     @Override
     public String descreverPerfil() {
-        return "Restaurante:";
+        return "Restaurante: " + getNome();
+    }
+
+    public Restaurante(String nome, String email, String senha, Endereco endereco, String cnpj, String tipoComida,
+            int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) {
+        super(nome, email, senha, endereco);
+        this.cnpj = cnpj;
+        this.tipoComida = tipoComida;
+        this.horaAbertura = horaAbertura;
+        this.horaFechamento = horaFechamento;
+        this.aberto = aberto;
+        this.limitePedidos = limitePedidos;
     }
 }

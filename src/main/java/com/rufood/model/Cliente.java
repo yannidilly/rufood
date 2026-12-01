@@ -6,6 +6,12 @@ public class Cliente extends Usuario {
 
     @Override
     public String descreverPerfil() {
-        return "Cliente:";
+        return "Cliente: " + getNome();
+    }
+
+    public Cliente(String nome, String email, String senha, Endereco endereco, String cpf, double saldo) {
+        super(nome, email, senha, endereco);
+        this.cpf = cpf;
+        this.saldo = saldo;
     }
 }
