@@ -11,11 +11,28 @@ public class Motoboy extends Usuario {
         return "Motoboy: " + getNome();
     }
 
-    public Motoboy(String nome, String email, String senha, Endereco endereco, String cpf, double freteMinimo, int volumeMaximo, boolean disponivel) {
-    super(nome, email, senha, endereco);
-    this.cpf = cpf;
-    this.freteMinimo = freteMinimo;
-    this.volumeMaximo = volumeMaximo;
-    this.disponivel = disponivel;
-}
+    public Motoboy(String nome, String email, String senha, Endereco endereco, String cpf, double freteMinimo,
+            int volumeMaximo, boolean disponivel) {
+        super(nome, email, senha, endereco);
+        this.cpf = cpf;
+        this.freteMinimo = freteMinimo;
+        this.volumeMaximo = volumeMaximo;
+        this.disponivel = disponivel;
+    }
+
+    public String getCpf() {
+        return cpf;
+    }
+
+    public boolean isDisponivel() {
+        return disponivel;
+    }
+
+    public double getFreteMinimo() {
+        return freteMinimo;
+    }
+
+    public int getVolumeMaximo() {
+        return volumeMaximo;
+    }
 }

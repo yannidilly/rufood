@@ -23,4 +23,28 @@ public class Restaurante extends Usuario {
         this.aberto = aberto;
         this.limitePedidos = limitePedidos;
     }
+
+    public String getCnpj() {
+        return cnpj;
+    }
+
+    public String getTipoComida() {
+        return tipoComida;
+    }
+
+    public int getHoraAbertura() {
+        return horaAbertura;
+    }
+
+    public int getHoraFechamento() {
+        return horaFechamento;
+    }
+
+    public boolean isAberto() {
+        return aberto;
+    }
+
+    public int getLimitePedidos() {
+        return limitePedidos;
+    }
 }
