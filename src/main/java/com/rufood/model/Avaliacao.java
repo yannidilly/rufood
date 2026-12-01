@@ -10,9 +10,9 @@ public class Avaliacao {
     private final String comentario;
     private final LocalDateTime horario;
     
-    private int pedidoId;
-    private int clienteId;
-    private int avaliadoId;
+    private final int pedidoId;
+    private final int clienteId;
+    private final int avaliadoId;
 
     public Avaliacao(int nota, String comentario, int pedidoId, int clienteId, int avaliadoId) throws IllegalArgumentException { // Mudar para ValidacaoException quando implementada
         this(nota, comentario, LocalDateTime.now(), pedidoId, clienteId, avaliadoId);
