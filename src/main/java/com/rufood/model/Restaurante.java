@@ -17,12 +17,13 @@ public class Restaurante extends Usuario implements Avaliavel {
         return "Restaurante: " + getNome();
     }
 
+    //Adicionar avaliacao -> interface Avaliavel
     @Override
     public void adicionarAvaliacao(Avaliacao avaliacao){
         if(avaliacao != null)
             avaliacoes.add(avaliacao);
     }
-
+    // Get Avaliacoes -> interface Avaliavel
     @Override 
     public List<Avaliacao> getAvaliacoes(){
         List<Avaliacao> copiaAvaliacoes = avaliacoes;
