@@ -47,4 +47,24 @@ public class Restaurante extends Usuario {
     public int getLimitePedidos() {
         return limitePedidos;
     }
+
+    public void setTipoComida(String tipoComida) {
+        this.tipoComida = tipoComida;
+    }
+
+    public void setHoraAbertura(int horaAbertura) {
+        this.horaAbertura = horaAbertura;
+    }
+
+    public void setHoraFechamento(int horaFechamento) {
+        this.horaFechamento = horaFechamento;
+    }
+
+    public void setAberto(boolean aberto) {
+        this.aberto = aberto;
+    }
+
+    public void setLimitePedidos(int limitePedidos) {
+        this.limitePedidos = limitePedidos;
+    }
 }

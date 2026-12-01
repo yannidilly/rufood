@@ -35,4 +35,16 @@ public class Motoboy extends Usuario {
     public int getVolumeMaximo() {
         return volumeMaximo;
     }
+
+    public void setDisponivel(boolean disponivel) {
+        this.disponivel = disponivel;
+    }
+
+    public void setFreteMinimo(double freteMinimo) {
+        this.freteMinimo = freteMinimo;
+    }
+
+    public void setVolumeMaximo(int volumeMaximo) {
+        this.volumeMaximo = volumeMaximo;
+    }
 }
