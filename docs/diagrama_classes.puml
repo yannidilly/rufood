@@ -1,0 +1,234 @@
+@startuml RUFood_Diagrama_Classes
+title Diagrama de Classes UML — Sistema RUFood (DCC025 - UFJF)
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+skinparam packageStyle rectangle
+
+package "com.rufood.model" {
+
+    interface Avaliavel <<interface>> {
+        + adicionarAvaliacao(avaliacao: Avaliacao): void
+        + calcularMediaAvaliacoes(): double
+    }
+
+    interface Descontavel <<interface>> {
+        + calcularDesconto(subtotal: BigDecimal): BigDecimal
+    }
+
+    class Endereco {
+        + {static} TAXA_FIXA_FRETE: BigDecimal
+        + {static} TAXA_POR_KM: BigDecimal
+        - logradouro: String
+        - numero: String
+        - bairro: String
+        - coordenadaX: int
+        - coordenadaY: int
+        + calcularDistanciaManhattan(destino: Endereco): int
+        + calcularFrete(destino: Endereco): BigDecimal
+        + toString(): String
+    }
+
+    abstract class Usuario {
+        - id: String
+        - nome: String
+        - login: String
+        - senha: String
+        - telefone: String
+        + autenticar(senhaInformada: String): boolean
+        + alterarSenha(senhaAtual: String, novaSenha: String): void
+        + atualizarDadosComuns(nome: String, login: String, telefone: String, endereco: Endereco): void
+        + {abstract} getPerfil(): String
+        + equals(o: Object): boolean
+        + hashCode(): int
+        + toString(): String
+    }
+
+    class Cliente extends Usuario {
+        - cpf: String
+        - saldo: BigDecimal
+        + adicionarCredito(valor: BigDecimal): void
+        + debitar(valor: BigDecimal): void
+        + estornar(valor: BigDecimal): void
+        + atualizarDadosCliente(cpf: String): void
+        + getPerfil(): String
+    }
+
+    class Restaurante extends Usuario implements Avaliavel {
+        - cnpj: String
+        - aberto: boolean
+        - limitePedidosSimultaneos: int
+        + /mediaAvaliacoes: double
+        + abrir(): void
+        + fechar(): void
+        + podeAceitarPedido(pedidosAtivos: int): boolean
+        + atualizarDadosRestaurante(cnpj: String, limitePedidosSimultaneos: int): void
+        + adicionarAvaliacao(avaliacao: Avaliacao): void
+        + getPerfil(): String
+    }
+
+    class Motoboy extends Usuario implements Avaliavel {
+        - cpf: String
+        - placaVeiculo: String
+        - disponivel: boolean
+        - saldoGorjetas: BigDecimal
+        + /mediaAvaliacoes: double
+        + alterarDisponibilidade(disponivel: boolean): void
+        + receberGorjeta(valor: BigDecimal): void
+        + atualizarDadosMotoboy(cpf: String, placaVeiculo: String): void
+        + adicionarAvaliacao(avaliacao: Avaliacao): void
+        + getPerfil(): String
+    }
+
+    class Cardapio {
+        + adicionarSecao(secao: SecaoCardapio): void
+        + removerSecao(nomeSecao: String): void
+        + definirPratoDoDia(item: ItemCardapio): void
+        + limparPratoDoDia(): void
+        + listarItensDisponiveis(): List<ItemCardapio>
+    }
+
+    class SecaoCardapio {
+        - nome: String
+        + adicionarItem(item: ItemCardapio): void
+        + removerItem(idItem: String): void
+    }
+
+    class ItemCardapio {
+        - id: String
+        - nome: String
+        - descricao: String
+        - preco: BigDecimal
+        - disponivel: boolean
+        - pratoDoDia: boolean
+        + alterarPreco(novoPreco: BigDecimal): void
+        + alterarDisponibilidade(disponivel: boolean): void
+        + marcarComoPratoDoDia(ativo: boolean): void
+    }
+
+    abstract class Cupom implements Descontavel {
+        - codigo: String
+        - validade: LocalDate
+        + {static} normalizarCodigo(codigo: String): String
+        + estaVigente(hoje: LocalDate): boolean
+        + pertenceAoRestaurante(idRestaurante: String): boolean
+        + aplicar(idRestaurante: String, subtotal: BigDecimal, hoje: LocalDate): BigDecimal
+        + {abstract} getTipo(): String
+        + {abstract} getValor(): BigDecimal
+    }
+
+    class CupomFixo extends Cupom {
+        - valor: BigDecimal
+        + calcularDesconto(subtotal: BigDecimal): BigDecimal
+        + getTipo(): String
+        + getValor(): BigDecimal
+    }
+
+    class CupomPercentual extends Cupom {
+        - {static} CEM: BigDecimal
+        - percentual: BigDecimal
+        + calcularDesconto(subtotal: BigDecimal): BigDecimal
+        + getTipo(): String
+        + getValor(): BigDecimal
+    }
+
+    enum StatusPedido <<enumeration>> {
+        AGUARDANDO_ACEITE
+        EM_PREPARO
+        EM_ENTREGA
+        ENTREGUE
+        RECUSADO
+        + podeTransicionarPara(novoStatus: StatusPedido): boolean
+    }
+
+    class Pedido {
+        - id: String
+        - dataHoraCriacao: LocalDateTime
+        - codigoEntrega: String
+        - gorjeta: BigDecimal
+        + /volume: int
+        + /subtotal: BigDecimal
+        + /frete: BigDecimal
+        + /desconto: BigDecimal
+        + /valorTotal: BigDecimal
+        + aceitar(): void
+        + recusar(): void
+        + iniciarEntrega(motoboy: Motoboy): void
+        + confirmarEntrega(codigoInformado: String): void
+        + aplicarCupom(cupom: Cupom, dataReferencia: LocalDate): void
+        + registrarGorjeta(valorGorjeta: BigDecimal): void
+    }
+
+    class ItemPedido {
+        - quantidade: int
+        - precoUnitario: BigDecimal
+        + /subtotalItem: BigDecimal
+    }
+
+    class Avaliacao {
+        - {static} MENOR_NOTA: int
+        - {static} MAIOR_NOTA: int
+        - nota: int
+        - comentario: String
+        - horario: LocalDateTime
+    }
+}
+
+package "com.rufood.repository" {
+    interface "Repositorio<T>" as Repositorio <<interface>> {
+        + salvar(entidade: T): void
+        + buscarPorId(id: String): Optional<T>
+        + listarTodos(): List<T>
+        + remover(id: String): boolean
+        + persistir(): void
+    }
+}
+
+package "com.rufood.util" {
+    class ValidadorUtil {
+        - ValidadorUtil()
+        + {static} validarNome(nome: String): String
+        + {static} validarTextoObrigatorio(texto: String, nomeCampo: String): String
+        + {static} validarCpf(cpf: String): String
+        + {static} validarCnpj(cnpj: String): String
+        + {static} validarValorPositivo(valor: BigDecimal, nomeCampo: String): BigDecimal
+        + {static} validarInteiroPositivo(valor: int, nomeCampo: String): int
+    }
+}
+
+package "com.rufood.service" {
+    class ContaService {
+        + editarCliente(idCliente: String, nome: String, login: String, telefone: String, endereco: Endereco, cpf: String): Cliente
+        + editarRestaurante(idRestaurante: String, nome: String, login: String, telefone: String, endereco: Endereco, cnpj: String, limitePedidos: int): Restaurante
+        + editarMotoboy(idMotoboy: String, nome: String, login: String, telefone: String, endereco: Endereco, cpf: String, placaVeiculo: String): Motoboy
+        + removerConta(idUsuario: String): void
+        + encerrarSessao(): void
+    }
+}
+
+' Associações de domínio (sem duplicar atributos dentro das classes)
+Usuario "1" --> "1" Endereco : endereco >
+Restaurante "1" *-- "1" Cardapio : cardapio >
+Cardapio "1" *-- "0..*" SecaoCardapio : secoes >
+Cardapio "0..1" o-- "0..1" ItemCardapio : pratoDoDia >
+SecaoCardapio "1" *-- "0..*" ItemCardapio : itens >
+
+Restaurante "1" --> "0..*" Cupom : emite >
+
+Pedido "1" *-- "1..*" ItemPedido : itens >
+ItemPedido "0..*" --> "1" ItemCardapio : itemCardapio >
+Pedido "0..*" --> "1" Cliente : cliente >
+Pedido "0..*" --> "1" Restaurante : restaurante >
+Pedido "0..*" --> "0..1" Motoboy : motoboy >
+Pedido "0..*" --> "1" Endereco : enderecoEntrega >
+Pedido "0..*" --> "0..1" Cupom : cupomAplicado >
+Pedido "0..*" --> "1" StatusPedido : status >
+
+Avaliacao "0..*" --> "1" Cliente : autor >
+Avaliacao "0..2" --> "1" Pedido : referenteA >
+Restaurante "1" o-- "0..*" Avaliacao : avaliacoes >
+Motoboy "1" o-- "0..*" Avaliacao : avaliacoes >
+
+ContaService --> Repositorio : gerencia usuarios >
+ContaService ..> ValidadorUtil : valida dados >
+
+@enduml
