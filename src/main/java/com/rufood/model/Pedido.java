@@ -43,8 +43,13 @@ public class Pedido {
     double frete = Cobranca.calculaFrete(restaurante.getEndereco(), cliente.getEndereco());
     // vai ser necessário refatorar a parte de cupom na DOM-07
     if (cupom != null) {
-      return total + frete - cupom.getDesconto();
+      total += frete - cupom.getDesconto();
+    } else {
+      total += frete;
     }
-    return total + frete;
+    if (total < 0) {
+      return 0;
+    }
+    return total;
   }
 }
