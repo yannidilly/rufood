@@ -10,7 +10,6 @@ public class Motoboy extends Usuario implements Avaliavel {
     private double freteMinimo;
     private int volumeMaximo;
     private List<Avaliacao> avaliacoes;
-    private List<Avaliacao> avaliacoes;
 
     @Override
     public String descreverPerfil() {
