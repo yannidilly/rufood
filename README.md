@@ -58,3 +58,12 @@ Os cards estão no projeto **RUFood – Backlog** (aba Projects do GitHub). Cada
 - Use `Closes #N` no commit ou PR para fechar o card.
 - Todo membro precisa fazer commits (conta na nota) e entender todo o código (a entrevista é individual).
 - O código precisa compilar com `mvn compile` em Linux e Windows. Se não compilar, a nota é zero.
+
+# Dados dos Alunos
+
+- Bernardo Guimarães Paio Martins - 202535042
+- Davi Herinque da Costa Santos - 202565136AC
+- Marcos César Castilhos Zamboni - 202565192AB
+- Diego Gilberto Marques - 202565516B
+- Mariana Silva Piffano - 202565610C
+- Yanni Abritta Brito Dilly - 202565107AC
