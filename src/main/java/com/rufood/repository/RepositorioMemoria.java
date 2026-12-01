@@ -14,6 +14,8 @@ import java.util.Optional;
 
 /**
  * Implementação genérica em memória de {@link Repositorio} para testes e integração.
+ * Respeita encapsulamento de coleções (retorna visão imutável de cópia defensiva)
+ * e remoção segura com {@link Iterator} e {@code equals}/{@code hashCode}.
  *
  * @param <T> tipo da entidade identificável
  */
@@ -67,6 +69,22 @@ public class RepositorioMemoria<T extends Identificavel> implements Repositorio<
     @Override
     public List<T> listarTodos() {
         return Collections.unmodifiableList(new ArrayList<>(elementos));
+    }
+
+    @Override
+    public boolean remover(T entidade) {
+        if (entidade == null) {
+            throw new IllegalArgumentException("A entidade a ser removida não pode ser nula.");
+        }
+        Iterator<T> iterator = elementos.iterator();
+        while (iterator.hasNext()) {
+            T atual = iterator.next();
+            if (atual.equals(entidade)) {
+                iterator.remove();
+                return true;
+            }
+        }
+        return false;
     }
 
     @Override
