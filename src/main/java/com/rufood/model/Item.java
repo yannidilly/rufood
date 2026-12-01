@@ -12,4 +12,8 @@ public class Item {
   public double getPreco() {
     return produto.getPreco() * quantidade;
   }
+
+  public int getQuantidade() {
+    return quantidade;
+  }
 }
