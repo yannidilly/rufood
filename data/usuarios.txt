@@ -1,0 +1,8 @@
+#id|perfil|nome|login|senhaPadraoDemo|telefone|logradouro|numero|bairro|x|y|doc|extra
+CLI-01|CLIENTE|Ana Carolina Souza|ana.souza|123456|(32) 99111-2233|Rua São Mateus|450|São Mateus|5|1|52998224725|SALDO=116.97
+CLI-02|CLIENTE|Bruno Henrique Costa|bruno.costa|123456|(32) 99222-3344|Av. Presidente Itamar Franco|900|São Mateus|1|4|11144477735|SALDO=97.50
+CLI-03|CLIENTE|Mariana Ferreira|mariana.ufjf|123456|(32) 99333-4455|Rua Olegário Maciel|310|Santa Helena|4|6|98765432100|SALDO=120.00
+REST-01|RESTAURANTE|Cantina Universitária UFJF|cantina.ufjf|123456|(32) 3229-1000|Campus Universitário|100|Martelos|2|3|11222333000181|ABERTO=true;LIMITE=8;MEDIA=5.0
+REST-02|RESTAURANTE|Pizzaria Forno do Campus|forno.campus|123456|(32) 3232-8080|Rua Benjamin Constant|780|Centro|6|2|11444777000161|ABERTO=true;LIMITE=6;MEDIA=0.0
+MOT-01|MOTOBOY|Carlos Eduardo Lima|carlos.moto|123456|(32) 98877-6655|Av. Rio Branco|1200|Centro|2|2|39053344705|PLACA=RUF-2026;GORJETAS=6.00;MEDIA=5.0
+MOT-02|MOTOBOY|Juliana Rocha|juliana.moto|123456|(32) 98765-4321|Rua Halfeld|620|Centro|5|3|12345678909|PLACA=JFA-9080;GORJETAS=0.00;MEDIA=0.0

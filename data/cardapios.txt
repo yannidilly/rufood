@@ -1,0 +1,11 @@
+#restauranteId|secao|itemId|nome|preco|disponivel|pratoDoDia|descricao
+REST-01|Pratos Executivos|IT-101|Tropeiro Mineiro Completo|24.90|true|true|Feijão tropeiro, arroz branco, couve e lombo
+REST-01|Pratos Executivos|IT-102|Parmegiana de Frango|27.50|true|false|Filé empanado com molho artesanal e purê
+REST-01|Pratos Executivos|IT-103|Lasanha Artesanal Bolonhesa|29.00|false|false|Massa fresca gratinada (esgotada hoje)
+REST-01|Bebidas Naturais e Latas|IT-104|Suco de Laranja 500ml|8.50|true|false|Natural espremido na hora
+REST-01|Bebidas Naturais e Latas|IT-105|Refrigerante Lata 350ml|6.00|true|false|Guaraná ou Cola gelado
+REST-02|Pizzas Tradicionais|IT-201|Pizza Marguerita Grande|48.00|true|true|Muçarela, tomate italiano e manjericão fresco
+REST-02|Pizzas Tradicionais|IT-202|Pizza Calabresa Artesanal|52.00|true|false|Calabresa defumada e cebola roxa
+REST-02|Pizzas Tradicionais|IT-203|Pizza Trufada Especial|68.00|false|false|Cogumelos frescos e azeite trufado (indisponível)
+REST-02|Bebidas e Sobremesas|IT-204|Petit Gâteau|18.00|true|false|Bolo quente de chocolate com sorvete
+REST-02|Bebidas e Sobremesas|IT-205|Água com Gás 500ml|5.50|true|false|Garrafa gelada
