@@ -10,11 +10,11 @@ public class Avaliacao {
     private final String comentario;
     private final LocalDateTime horario;
     
-    private int pedidoId;
-    private int clienteId;
-    private int avaliadoId;
+    private final int pedidoId;
+    private final int clienteId;
+    private final int avaliadoId;
 
-    public Avaliacao(int nota, String comentario, int pedidoId, int clienteId, int avaliadoId) throws IllegalArgumentException { // Mudar para ValidacaoException quando implementada
+    public Avaliacao(int nota, String comentario, int pedidoId, int clienteId, int avaliadoId){ // Mudar para ValidacaoException quando implementada
         this(nota, comentario, LocalDateTime.now(), pedidoId, clienteId, avaliadoId);
     }
 
@@ -33,9 +33,9 @@ public class Avaliacao {
         else
             this.horario = agora;
 
-        this.pedidoId = pedidoId;
-        this.clienteId = clienteId;
-        this.avaliadoId = avaliadoId;
+        this.pedidoId = pedidoId; // Validar depois
+        this.clienteId = clienteId; // Validar depois
+        this.avaliadoId = avaliadoId; // Validar depois
     }
 
     public int getNota(){

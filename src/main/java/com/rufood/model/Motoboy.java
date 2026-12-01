@@ -1,14 +1,32 @@
 package com.rufood.model;
 
-public class Motoboy extends Usuario {
+import java.util.ArrayList;
+import java.util.List;
+
+public class Motoboy extends Usuario implements Avaliavel {
     private String cpf;
     private boolean disponivel;
     private double freteMinimo;
     private int volumeMaximo;
+    private List<Avaliacao> avaliacoes;
 
     @Override
     public String descreverPerfil() {
         return "Motoboy: " + getNome();
+    }
+
+    @Override
+    public void adicionarAvaliacao(Avaliacao avaliacao){
+        if(avaliacao != null)
+            avaliacoes.add(avaliacao);
+
+    }
+
+    @Override 
+    public List<Avaliacao> getAvaliacoes(){
+        List<Avaliacao> copiaAvaliacoes = avaliacoes;
+        return copiaAvaliacoes;
+        
     }
 
     public Motoboy(String nome, String email, String senha, Endereco endereco, String cpf, double freteMinimo,
@@ -18,6 +36,7 @@ public class Motoboy extends Usuario {
         this.freteMinimo = freteMinimo;
         this.volumeMaximo = volumeMaximo;
         this.disponivel = disponivel;
+        avaliacoes = new ArrayList<>();
     }
 
     public String getCpf() {
