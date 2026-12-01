@@ -5,6 +5,7 @@
 package com.rufood.service;
 
 import com.rufood.exception.DadosInvalidosException;
+import com.rufood.exception.RemocaoContaException;
 import com.rufood.exception.UsuarioNaoEncontradoException;
 import com.rufood.model.Cliente;
 import com.rufood.model.Endereco;
@@ -17,27 +18,39 @@ import com.rufood.util.ValidadorUtil;
 import java.util.Objects;
 
 /**
- * Serviço de negócio responsável pela edição de dados cadastrais de contas de usuários (CON-03).
+ * Serviço de negócio responsável pelo gerenciamento de contas de usuários:
+ * edição cadastral (CON-03) e remoção segura de contas (CON-04).
  */
 public class ContaService {
 
     private final Repositorio<Usuario> repositorioUsuarios;
     private final GerenciadorSessao gerenciadorSessao;
+    private final VerificadorIntegridadeConta verificadorIntegridade;
 
     public ContaService(Repositorio<Usuario> repositorioUsuarios) {
-        this(repositorioUsuarios, new GerenciadorSessao());
+        this(repositorioUsuarios, new GerenciadorSessao(), VerificadorIntegridadeConta.semRestricoes());
     }
 
     public ContaService(Repositorio<Usuario> repositorioUsuarios,
                         GerenciadorSessao gerenciadorSessao) {
+        this(repositorioUsuarios, gerenciadorSessao, VerificadorIntegridadeConta.semRestricoes());
+    }
+
+    public ContaService(Repositorio<Usuario> repositorioUsuarios,
+                        GerenciadorSessao gerenciadorSessao,
+                        VerificadorIntegridadeConta verificadorIntegridade) {
         if (repositorioUsuarios == null) {
             throw new IllegalArgumentException("O repositório de usuários não pode ser nulo.");
         }
         if (gerenciadorSessao == null) {
             throw new IllegalArgumentException("O gerenciador de sessão não pode ser nulo.");
         }
+        if (verificadorIntegridade == null) {
+            throw new IllegalArgumentException("O verificador de integridade não pode ser nulo.");
+        }
         this.repositorioUsuarios = repositorioUsuarios;
         this.gerenciadorSessao = gerenciadorSessao;
+        this.verificadorIntegridade = verificadorIntegridade;
     }
 
     public Usuario buscarUsuarioObrigatorio(String idUsuario) throws UsuarioNaoEncontradoException {
@@ -131,6 +144,32 @@ public class ContaService {
         Usuario usuario = buscarUsuarioObrigatorio(idUsuario);
         usuario.alterarSenha(senhaAtual, novaSenha);
         salvarEPersistir(usuario);
+    }
+
+    public void removerConta(String idUsuario)
+            throws UsuarioNaoEncontradoException, RemocaoContaException {
+        Usuario usuario = buscarUsuarioObrigatorio(idUsuario);
+        verificadorIntegridade.validarPermissaoRemocao(usuario);
+
+        boolean removido = repositorioUsuarios.remover(usuario);
+        if (!removido) {
+            throw new UsuarioNaoEncontradoException(
+                    "Não foi possível remover: usuário não encontrado no repositório (" + idUsuario + ").");
+        }
+
+        repositorioUsuarios.persistir();
+
+        gerenciadorSessao.getUsuarioLogado()
+                .filter(logado -> logado.equals(usuario))
+                .ifPresent(logado -> gerenciadorSessao.encerrarSessao());
+    }
+
+    public void removerContaLogada()
+            throws UsuarioNaoEncontradoException, RemocaoContaException {
+        Usuario logado = gerenciadorSessao.getUsuarioLogado()
+                .orElseThrow(() -> new RemocaoContaException(
+                        "Não há nenhum usuário autenticado na sessão atual para remover a conta."));
+        removerConta(logado.getId());
     }
 
     public GerenciadorSessao getGerenciadorSessao() {
