@@ -3,6 +3,8 @@ package com.rufood.model;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.rufood.exception.ValidacaoException;
+
 public class Restaurante extends Usuario implements Avaliavel {
     private String cnpj;
     private String tipoComida;
@@ -11,6 +13,39 @@ public class Restaurante extends Usuario implements Avaliavel {
     private boolean aberto;
     private int limitePedidos;
     private List<Avaliacao> avaliacoes;
+    private final List<Secao> cardapio = new ArrayList<>();
+
+    public List<Secao> getCardapio() {
+        return new ArrayList<>(cardapio);
+    }
+
+    public void adicionarSecao(String nome) throws ValidacaoException {
+        Secao novaSecao = new Secao(nome);
+        if (buscarSecao(novaSecao.getNome()) != null) {
+            throw new ValidacaoException("Já existe uma seção com esse nome no cardápio.");
+        }
+        cardapio.add(novaSecao);
+    }
+
+    public void adicionarProduto(String nomeSecao, Produto produto) throws ValidacaoException {
+        if (nomeSecao == null || nomeSecao.isBlank()) {
+            throw new ValidacaoException("Informe a seção do cardápio.");
+        }
+        Secao secao = buscarSecao(nomeSecao.trim());
+        if (secao == null) {
+            throw new ValidacaoException("A seção informada não existe no cardápio.");
+        }
+        secao.adicionarProduto(produto);
+    }
+
+    private Secao buscarSecao(String nome) {
+        for (Secao secao : cardapio) {
+            if (secao.getNome().equalsIgnoreCase(nome)) {
+                return secao;
+            }
+        }
+        return null;
+    }
 
     @Override
     public String descreverPerfil() {
