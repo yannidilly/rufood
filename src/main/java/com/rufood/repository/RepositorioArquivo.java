@@ -9,7 +9,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
-
 public abstract class RepositorioArquivo<T> {
 
     private final Path arquivo;
@@ -20,7 +19,6 @@ public abstract class RepositorioArquivo<T> {
 
     protected abstract String serializar(T item);
 
-    
     protected abstract T desserializar(String[] campos) throws PersistenciaException;
 
     // lê o arquivo inteiro. Arquivo inexistente devolve lista vazia
@@ -44,8 +42,8 @@ public abstract class RepositorioArquivo<T> {
         return itens;
     }
 
-    //Grava todos os itens, substituindo o conteúdo anterior do arquivo
-    public void salvar(Collection<? extends T> itens) throws PersistenciaException {
+    // Grava todos os itens, substituindo o conteúdo anterior do arquivo
+    public void salvarTodos(Collection<? extends T> itens) throws PersistenciaException {
         List<String> linhas = new ArrayList<>();
         for (T item : itens) {
             linhas.add(serializar(item));

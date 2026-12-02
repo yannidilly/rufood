@@ -13,7 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class UsuarioRepositorio extends RepositorioArquivo<Usuario> {
+public class UsuarioRepositorio extends RepositorioArquivoPorId<Usuario> {
 
     private static final String CLIENTE = "CLIENTE";
     private static final String RESTAURANTE = "RESTAURANTE";
@@ -25,6 +25,26 @@ public class UsuarioRepositorio extends RepositorioArquivo<Usuario> {
 
     public UsuarioRepositorio(Path arquivo) {
         super(arquivo);
+    }
+
+    @Override
+    protected int idDe(Usuario usuario) {
+        return usuario.getId();
+    }
+
+    // Impede gravar um e-mail já usado por outro usuário, o que deixaria o arquivo impossível de ler
+    @Override
+    protected void validarAntesDeSalvar(Usuario usuario, List<Usuario> outros) throws PersistenciaException {
+        String email = usuario.getEmail();
+        if (email == null) {
+            return;
+        }
+        for (Usuario outro : outros) {
+            if (outro.getEmail() != null
+                    && outro.getEmail().trim().toLowerCase().equals(email.trim().toLowerCase())) {
+                throw new PersistenciaException("Já existe um usuário com o e-mail " + email + ".");
+            }
+        }
     }
 
     // Além de ler, confere que não há id nem e-mail repetido, o que quebraria buscas e login
