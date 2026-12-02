@@ -1,9 +1,12 @@
 package com.rufood.model;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
+
+import com.rufood.exception.QuantidadeNegativaException;
 
 class ItemTest {
     private static final double TOLERANCIA = 0.0001;
@@ -44,6 +47,21 @@ class ItemTest {
     void precoDeveSerZeroQuandoProdutoForGratuito() {
         Item item = new Item(produtoComPreco(0.0), 4);
 
+        assertEquals(0.0, item.getPreco(), TOLERANCIA);
+    }
+
+    @Test
+    void deveRecusarQuantidadeNegativa() {
+        Produto produto = produtoComPreco(10.0);
+
+        assertThrows(QuantidadeNegativaException.class, () -> new Item(produto, -1));
+    }
+
+    @Test
+    void deveAceitarQuantidadeZero() {
+        Item item = new Item(produtoComPreco(10.0), 0);
+
+        assertEquals(0, item.getQuantidade());
         assertEquals(0.0, item.getPreco(), TOLERANCIA);
     }
 

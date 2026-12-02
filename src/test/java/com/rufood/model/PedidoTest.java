@@ -11,9 +11,11 @@ import com.rufood.exception.ItemInvalidoException;
 class PedidoTest {
     private static final double TOLERANCIA = 0.0001;
 
-    // a distância entre os dois é de 5 km, logo o frete é 5,00 + 1,50 * 5 = 12,50
+    // frete = restaurante (ORIGEM) até o endereço de entrega (DESTINO): 5 km, logo 5,00 + 1,50 * 5 = 12,50
     private static final Endereco ORIGEM = new Endereco(2, 3);
     private static final Endereco DESTINO = new Endereco(5, 1);
+    // endereço distante, usado para garantir que motoboy e endereço do cadastro do cliente não entram no frete
+    private static final Endereco LONGE = new Endereco(100, 100);
     private static final double FRETE = 12.50;
 
     // DOM-04: Produto ainda é um esqueleto (getPreco sempre devolve 0), por isso o preço é simulado aqui.
@@ -53,7 +55,7 @@ class PedidoTest {
     }
 
     private static Pedido pedidoComCupom(Cupom cupom) {
-        return new Pedido(DESTINO, motoboyEm(ORIGEM), clienteEm(DESTINO), cupom, restauranteEm(ORIGEM));
+        return new Pedido(DESTINO, motoboyEm(LONGE), clienteEm(LONGE), cupom, restauranteEm(ORIGEM));
     }
 
     private static Pedido pedidoSemCupom() {
@@ -133,17 +135,33 @@ class PedidoTest {
 
     @Test
     void totalDeveCobrarApenasATaxaFixaDeFreteNoMesmoEndereco() throws ItemInvalidoException {
-        Pedido pedido = new Pedido(DESTINO, motoboyEm(DESTINO), clienteEm(DESTINO), null, restauranteEm(DESTINO));
+        Pedido pedido = new Pedido(DESTINO, motoboyEm(LONGE), clienteEm(LONGE), null, restauranteEm(DESTINO));
         pedido.addItem(item(20.0, 1));
 
         assertEquals(25.0, pedido.getTotal(), TOLERANCIA);
     }
 
-    // registra o comportamento atual: o endereço do restaurante não entra no cálculo do frete
     @Test
-    void freteDeveUsarAsPosicoesDoMotoboyEDoCliente() {
-        Pedido pedido = new Pedido(DESTINO, motoboyEm(ORIGEM), clienteEm(DESTINO), null,
-                restauranteEm(new Endereco(100, 100)));
+    void freteDeveIrDoRestauranteAteOEnderecoDeEntrega() {
+        Pedido pedido = new Pedido(DESTINO, motoboyEm(LONGE), clienteEm(LONGE), null, restauranteEm(ORIGEM));
+
+        assertEquals(FRETE, pedido.getTotal(), TOLERANCIA);
+    }
+
+    @Test
+    void freteNaoDeveDependerDaPosicaoDoMotoboy() {
+        Pedido pertoDoRestaurante = new Pedido(DESTINO, motoboyEm(ORIGEM), clienteEm(DESTINO), null,
+                restauranteEm(ORIGEM));
+        Pedido longeDoRestaurante = new Pedido(DESTINO, motoboyEm(LONGE), clienteEm(DESTINO), null,
+                restauranteEm(ORIGEM));
+
+        assertEquals(FRETE, pertoDoRestaurante.getTotal(), TOLERANCIA);
+        assertEquals(FRETE, longeDoRestaurante.getTotal(), TOLERANCIA);
+    }
+
+    @Test
+    void freteDeveUsarOEnderecoDeEntregaENaoOEnderecoDoCadastroDoCliente() {
+        Pedido pedido = new Pedido(DESTINO, motoboyEm(ORIGEM), clienteEm(LONGE), null, restauranteEm(ORIGEM));
 
         assertEquals(FRETE, pedido.getTotal(), TOLERANCIA);
     }
@@ -176,6 +194,30 @@ class PedidoTest {
         assertEquals(2, pedido.getVolume());
     }
 
+    @Test
+    void totalDeveSerZeroQuandoDescontoForMaiorQueItensEFrete() throws ItemInvalidoException {
+        Pedido pedido = pedidoComCupom(cupomComDesconto(100.0));
+        pedido.addItem(item(20.0, 1));
+
+        assertEquals(0.0, pedido.getTotal(), TOLERANCIA);
+    }
+
+    @Test
+    void totalDeveSerZeroQuandoDescontoForIgualAItensEFrete() throws ItemInvalidoException {
+        Pedido pedido = pedidoComCupom(cupomComDesconto(20.0 + FRETE));
+        pedido.addItem(item(20.0, 1));
+
+        assertEquals(0.0, pedido.getTotal(), TOLERANCIA);
+    }
+
+    @Test
+    void totalDeveDescontarCupomMaiorQueOsItensMasMenorQueItensEFrete() throws ItemInvalidoException {
+        Pedido pedido = pedidoComCupom(cupomComDesconto(25.0));
+        pedido.addItem(item(20.0, 1));
+
+        assertEquals(20.0 + FRETE - 25.0, pedido.getTotal(), TOLERANCIA);
+    }
+
     // ---------- NÃO TESTADO: depende de outra branch ----------
 
     @Test
@@ -199,6 +241,6 @@ class PedidoTest {
     @Test
     @Disabled("Depende de DOM-07: regras de desconto do cupom ainda serão refatoradas")
     void totalDeveSeguirAsRegrasDoCupomReal() {
-        // trocar cupomComDesconto pelos cupons reais e cobrir desconto maior que o valor do pedido
+        // trocar cupomComDesconto pelos cupons reais (fixo e percentual) e conferir os valores
     }
 }
