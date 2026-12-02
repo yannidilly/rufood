@@ -1,16 +1,32 @@
 package com.rufood.model;
 
-public class Restaurante extends Usuario {
+import java.util.ArrayList;
+import java.util.List;
+
+public class Restaurante extends Usuario implements Avaliavel {
     private String cnpj;
     private String tipoComida;
     private int horaAbertura;
     private int horaFechamento;
     private boolean aberto;
     private int limitePedidos;
+    private List<Avaliacao> avaliacoes;
 
     @Override
     public String descreverPerfil() {
         return "Restaurante: " + getNome();
+    }
+
+    //Adicionar avaliacao -> interface Avaliavel
+    @Override
+    public void adicionarAvaliacao(Avaliacao avaliacao){
+        if(avaliacao != null)
+            avaliacoes.add(avaliacao);
+    }
+    // Get Avaliacoes -> interface Avaliavel
+    @Override 
+    public List<Avaliacao> getAvaliacoes(){
+        return new ArrayList<>(avaliacoes);
     }
 
     public Restaurante(String nome, String email, String senha, Endereco endereco, String cnpj, String tipoComida,
@@ -22,6 +38,7 @@ public class Restaurante extends Usuario {
         this.horaFechamento = horaFechamento;
         this.aberto = aberto;
         this.limitePedidos = limitePedidos;
+        avaliacoes = new ArrayList<>();
     }
 
     public String getCnpj() {
