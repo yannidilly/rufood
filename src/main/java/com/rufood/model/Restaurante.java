@@ -7,7 +7,6 @@ public class Restaurante extends Usuario {
     private int horaFechamento;
     private boolean aberto;
     private int limitePedidos;
-    private Endereco endereco;
 
     @Override
     public String descreverPerfil() {
@@ -39,10 +38,6 @@ public class Restaurante extends Usuario {
 
     public int getHoraFechamento() {
         return horaFechamento;
-    }
-
-    public Endereco getEndereco() {
-        return this.endereco;
     }
 
     public boolean isAberto() {
