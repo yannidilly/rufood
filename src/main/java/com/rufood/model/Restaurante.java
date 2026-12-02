@@ -19,6 +19,27 @@ public class Restaurante extends Usuario implements Avaliavel {
         return new ArrayList<>(cardapio);
     }
 
+    public List<Produto> getPratosDoDia() {
+        List<Produto> pratosDoDia = new ArrayList<>();
+        for (Secao secao : cardapio) {
+            for (Produto produto : secao.getProdutos()) {
+                if (produto.isPratoDoDia()) {
+                    pratosDoDia.add(produto);
+                }
+            }
+        }
+        return pratosDoDia;
+    }
+
+    public void definirPratoDoDia(String nomeSecao, Produto produto, boolean pratoDoDia)
+            throws ValidacaoException {
+        Secao secao = buscarSecao(nomeSecao == null ? "" : nomeSecao.trim());
+        if (secao == null) {
+            throw new ValidacaoException("A seção informada não existe no cardápio.");
+        }
+        secao.definirPratoDoDia(produto, pratoDoDia);
+    }
+
     public void adicionarSecao(String nome) throws ValidacaoException {
         Secao novaSecao = new Secao(nome);
         if (buscarSecao(novaSecao.getNome()) != null) {
