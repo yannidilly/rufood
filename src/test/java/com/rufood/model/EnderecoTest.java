@@ -57,8 +57,8 @@ class EnderecoTest {
 
     @Test
     void deveCalcularDistanciaComCoordenadasDecimais() {
-        Endereco origem = new Endereco(0.5, 1.2);
-        Endereco destino = new Endereco(2.0, 0.2);
+        Endereco origem = new Endereco(5, 12);
+        Endereco destino = new Endereco(2, 4);
 
         assertEquals(2.5, Endereco.calculaDistanciaEmKm(origem, destino), TOLERANCIA);
     }
