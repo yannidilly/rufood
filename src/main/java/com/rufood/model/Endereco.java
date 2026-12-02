@@ -14,4 +14,11 @@ public class Endereco {
     public int getY(){
         return y;
     }
+
+    public static double calculaDistanciaEmKm(Endereco endereco1, Endereco endereco2) {
+        double distanciaEmX = Math.abs(endereco1.x - endereco2.x);
+        double distanciaEmY = Math.abs(endereco1.y - endereco2.y);
+
+        return distanciaEmX + distanciaEmY;
+    }
 }
