@@ -7,7 +7,9 @@ import com.rufood.exception.ItemInvalidoException;
 
 public class Pedido {
   private List<Item> itens;
+  @SuppressWarnings("unused")
   private Motoboy motoboy;
+  @SuppressWarnings("unused")
   private Cliente cliente;
   private Cupom cupom;
   private Restaurante restaurante;
@@ -20,6 +22,7 @@ public class Pedido {
     this.cliente = cliente;
     this.cupom = cupom;
     this.restaurante = restaurante;
+    this.endereco = endereco;
   }
 
   public void addItem(Item item) throws ItemInvalidoException {
