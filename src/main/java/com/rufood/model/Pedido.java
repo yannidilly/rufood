@@ -5,6 +5,7 @@ import java.util.List;
 
 import com.rufood.exception.AvancoStatusNegadoException;
 import com.rufood.exception.ItemInvalidoException;
+import com.rufood.exception.AdicaoItemNegada;
 
 public class Pedido {
   private List<Item> itens;
@@ -17,7 +18,7 @@ public class Pedido {
   private SituacaoPedido situacao;
 
   // Cupom é um parâmetro opcional, se não passar nada vai funcionar como null
-  public Pedido(Endereco endereco, Motoboy motoboy, Cliente cliente, Cupom cupom, Restaurante restaurante) {
+  public Pedido(Endereco endereco, Motoboy motoboy, Cliente cliente, Restaurante restaurante, Cupom cupom) {
     this.itens = new ArrayList<>();
     this.motoboy = motoboy;
     this.cliente = cliente;
@@ -30,7 +31,11 @@ public class Pedido {
   public void addItem(Item item) throws ItemInvalidoException {
     // verificar se o produto do item existe naquele restaurante,
     // se não existir não adiciona e lança o erro, depende de DOM-04
-    itens.add(item);
+    if (situacao.getStatus() == StatusPedido.PREENCHENDO_PEDIDO) {
+      itens.add(item);
+    } else {
+      throw new AdicaoItemNegada("Não é permitido adicionar um item a um pedido que já foi enviado para o restaurante");
+    }
   }
 
   public int getVolume() {
