@@ -37,6 +37,15 @@ Se aparecer `Hello world!`, o ambiente está pronto.
 
 No VSCode, instale o **Extension Pack for Java** e clique em **Run** em cima do método `main`.
 
+## Rodando os testes
+
+```bash
+mvn test                        # todos os testes
+mvn test -Dtest=AvaliacaoTest   # apenas uma classe
+```
+
+Os testes ficam em `src/test/java`, e o nome da classe deve terminar em `Test`.
+
 ## Sequência de desenvolvimento
 
 Os cards estão no projeto **RUFood – Backlog** (aba Projects do GitHub). Cada issue tem critérios de aceite. Siga esta ordem, porque cada etapa depende da anterior.
@@ -73,3 +82,13 @@ Coloque este comentário no início de cada arquivo `.java`, antes da declaraç�
 - Use `PascalCase` em classes e interfaces, como `Restaurante` e `Avaliavel`.
 - Use `camelCase` em variáveis, atributos e métodos, como `limitePedidos` e `getLimitePedidos()`.
 - Use `MAIUSCULAS_COM_SUBLINHADO` em constantes e letras minúsculas nos nomes de pacotes.
+
+## Dados dos alunos
+
+- Bernardo Guimarães Paio Martins - 202535042
+- Davi Henrique Da Costa Santos - 202565136AC
+- Marcos César Castilhos Zamboni - 202565192AB
+- Diego Gilberto Marques - 202565516B
+- Mariana Silva Piffano - 202565610C
+- Yanni Abritta Brito Dilly - 202565107AC
+- Davi Reis Ciribelli - 202465105A
