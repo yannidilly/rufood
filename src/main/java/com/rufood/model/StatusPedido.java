@@ -1,18 +1,22 @@
 package com.rufood.model;
 
 public enum StatusPedido {
+  PREENCHENDO_PEDIDO(Cliente.class),
   AGUARDANDO_ACEITE(Restaurante.class),
   EM_PREPARO(Restaurante.class),
-  EM_ENTREGA(Motoboy.class),
-  ENTREGUE(Cliente.class),
-  CANCELADO(Restaurante.class);
+  AGUARDANDO_RETIRADA(Motoboy.class),
+  EM_ENTREGA(Cliente.class),
+  ENTREGUE(null),
+  CANCELADO(null);
 
   private final Class<? extends Usuario> tipoResponsavel;
   private StatusPedido proximo;
 
   static {
+    PREENCHENDO_PEDIDO.proximo = AGUARDANDO_ACEITE;
     AGUARDANDO_ACEITE.proximo = EM_PREPARO;
-    EM_PREPARO.proximo = EM_ENTREGA;
+    EM_PREPARO.proximo = AGUARDANDO_RETIRADA;
+    AGUARDANDO_RETIRADA.proximo = EM_ENTREGA;
     EM_ENTREGA.proximo = ENTREGUE;
     ENTREGUE.proximo = null;
     CANCELADO.proximo = null;

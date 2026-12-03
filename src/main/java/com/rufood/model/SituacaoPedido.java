@@ -8,11 +8,11 @@ public class SituacaoPedido {
   private StatusPedido status;
 
   public SituacaoPedido() {
-    this.status = StatusPedido.AGUARDANDO_ACEITE;
+    this.status = StatusPedido.PREENCHENDO_PEDIDO;
   }
 
   public void avancarStatus(Usuario responsavel) {
-    if (!status.getTipoResponsavel().isInstance(responsavel)) {
+    if (status.getTipoResponsavel() != null && !status.getTipoResponsavel().isInstance(responsavel)) {
       String msg = "O usuário do tipo: " + responsavel.getClass().getSimpleName()
           + " não está autorizado avançar o status desse pedido";
       throw new AvancoStatusNegadoException(msg);
@@ -31,5 +31,9 @@ public class SituacaoPedido {
       throw new RecusaDoPedidoNegadaException();
     }
     this.status = StatusPedido.CANCELADO;
+  }
+
+  public StatusPedido getStatus() {
+    return status;
   }
 }
