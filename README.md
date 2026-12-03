@@ -37,6 +37,15 @@ Se aparecer `Hello world!`, o ambiente está pronto.
 
 No VSCode, instale o **Extension Pack for Java** e clique em **Run** em cima do método `main`.
 
+## Rodando os testes
+
+```bash
+mvn test                        # todos os testes
+mvn test -Dtest=AvaliacaoTest   # apenas uma classe
+```
+
+Os testes ficam em `src/test/java`, e o nome da classe deve terminar em `Test`.
+
 ## Sequência de desenvolvimento
 
 Os cards estão no projeto **RUFood – Backlog** (aba Projects do GitHub). Cada issue tem critérios de aceite. Siga esta ordem, porque cada etapa depende da anterior.
