@@ -5,27 +5,22 @@ import java.util.List;
 
 import com.rufood.exception.AvancoStatusNegadoException;
 import com.rufood.exception.ItemInvalidoException;
-import com.rufood.exception.AdicaoItemNegada;
+import com.rufood.exception.AdicaoItemNegadaException;
+import com.rufood.exception.AlteracaoPedidoNegadaException;
 
 public class Pedido {
   private List<Item> itens;
-  @SuppressWarnings("unused")
   private Motoboy motoboy;
-  private Cliente cliente;
   private Cupom cupom;
   private Restaurante restaurante;
   private Endereco endereco;
   private SituacaoPedido situacao;
 
-  // Cupom é um parâmetro opcional, se não passar nada vai funcionar como null
-  public Pedido(Endereco endereco, Motoboy motoboy, Cliente cliente, Restaurante restaurante, Cupom cupom) {
+  public Pedido(Endereco endereco, Restaurante restaurante) {
     this.itens = new ArrayList<>();
-    this.motoboy = motoboy;
-    this.cliente = cliente;
-    this.cupom = cupom;
+    this.situacao = new SituacaoPedido();
     this.restaurante = restaurante;
     this.endereco = endereco;
-    this.situacao = new SituacaoPedido();
   }
 
   public void addItem(Item item) throws ItemInvalidoException {
@@ -34,7 +29,8 @@ public class Pedido {
     if (situacao.getStatus() == StatusPedido.PREENCHENDO_PEDIDO) {
       itens.add(item);
     } else {
-      throw new AdicaoItemNegada("Não é permitido adicionar um item a um pedido que já foi enviado para o restaurante");
+      throw new AdicaoItemNegadaException(
+          "Não é permitido adicionar um item a um pedido que já foi enviado para o restaurante");
     }
   }
 
@@ -64,14 +60,50 @@ public class Pedido {
     return total;
   }
 
-  public void enviarPedidoAoRestaurante() {
-    if (situacao.getStatus() != StatusPedido.PREENCHENDO_PEDIDO) {
-      throw new AvancoStatusNegadoException(
-          "Não é permitido enviar um pedido ao restaurante após ele já ter sido enviado");
+  public void avancarPedido(Usuario responsavel) {
+    if (itens.isEmpty()) {
+      throw new AvancoStatusNegadoException("Não é permitido avançar o status com a lista de itens vazia");
     }
-    if (itens.size() == 0) {
-      throw new AvancoStatusNegadoException("Não é permitido enviar um pedido vazio ao restaurante");
+    if (situacao.getStatus() == StatusPedido.AGUARDANDO_RETIRADA) {
+      throw new AvancoStatusNegadoException("Não é permitido retirar o pedido sem um motoboy, utilize retirarPedido()");
     }
-    situacao.avancarStatus(cliente);
+    StatusPedido status = situacao.getStatus();
+    boolean etapaDoRestaurante = status == StatusPedido.AGUARDANDO_ACEITE || status == StatusPedido.EM_PREPARO;
+    if (etapaDoRestaurante && responsavel instanceof Restaurante && !this.restaurante.equals(responsavel)) {
+      String msg = "Esse restaurante não está autorizado a avançar esse pedido";
+      throw new AvancoStatusNegadoException(msg);
+    }
+    situacao.avancarStatus(responsavel);
+  }
+
+  public void recusarPedido(Restaurante restaurante) {
+    if (this.restaurante.equals(restaurante)) {
+      situacao.recusarPedido();
+    } else {
+      String msg = "Esse usuário não está autorizado a cancelar esse pedido";
+      throw new AvancoStatusNegadoException(msg);
+    }
+  }
+
+  public StatusPedido getStatus() {
+    return situacao.getStatus();
+  }
+
+  public Motoboy getMotoboy() {
+    return motoboy;
+  }
+
+  public void setCupom(Cupom cupom) {
+    if (situacao.getStatus() == StatusPedido.PREENCHENDO_PEDIDO) {
+      this.cupom = cupom;
+    } else {
+      throw new AlteracaoPedidoNegadaException(
+          "Não é permitido alterar o cupom de um pedido que já foi enviado para o restaurante");
+    }
+  }
+
+  public void retirarPedido(Motoboy motoboy) {
+    situacao.avancarStatus(motoboy);
+    this.motoboy = motoboy;
   }
 }
