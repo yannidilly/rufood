@@ -91,6 +91,10 @@ public class Restaurante extends Usuario implements Avaliavel {
         return cnpj;
     }
 
+    public void setCnpj(String cnpj) {
+        this.cnpj = cnpj;
+    }
+
     public String getTipoComida() {
         return tipoComida;
     }
