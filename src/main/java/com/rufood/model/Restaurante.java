@@ -3,6 +3,7 @@ package com.rufood.model;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.rufood.exception.RestauranteFechadoException;
 import com.rufood.exception.ValidacaoException;
 
 public class Restaurante extends Usuario implements Avaliavel {
@@ -98,6 +99,26 @@ public class Restaurante extends Usuario implements Avaliavel {
 
     public int getLimitePedidos() {
         return limitePedidos;
+    }
+
+    public void configurarFuncionamento(String tipoComida, int horaAbertura, int horaFechamento, boolean aberto)
+            throws ValidacaoException {
+        if (tipoComida == null || tipoComida.isBlank()) {
+            throw new ValidacaoException("Informe o tipo de comida do restaurante.");
+        }
+        if (horaAbertura < 0 || horaAbertura > 23 || horaFechamento < 0 || horaFechamento > 23) {
+            throw new ValidacaoException("Informe horários entre 0 e 23 horas.");
+        }
+        setTipoComida(tipoComida.trim());
+        setHoraAbertura(horaAbertura);
+        setHoraFechamento(horaFechamento);
+        setAberto(aberto);
+    }
+
+    public void validarRecebimentoPedido() throws RestauranteFechadoException {
+        if (!isAberto()) {
+            throw new RestauranteFechadoException();
+        }
     }
 
     public void setTipoComida(String tipoComida) {
