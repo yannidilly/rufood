@@ -2,10 +2,12 @@ package com.rufood.model;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+import com.rufood.exception.AvancoStatusNegadoException;
 import com.rufood.exception.ItemInvalidoException;
 
 class PedidoTest {
@@ -216,6 +218,38 @@ class PedidoTest {
         pedido.addItem(item(20.0, 1));
 
         assertEquals(20.0 + FRETE - 25.0, pedido.getTotal(), TOLERANCIA);
+    }
+
+    // ---------- enviarPedidoAoRestaurante ----------
+
+    @Test
+    void deveEnviarPedidoAoRestaurante() throws ItemInvalidoException {
+        Pedido pedido = pedidoSemCupom();
+        pedido.addItem(item(10.0, 1));
+
+        assertDoesNotThrow(pedido::enviarPedidoAoRestaurante);
+    }
+
+    @Test
+    void naoDeveEnviarOMesmoPedidoDuasVezes() throws ItemInvalidoException {
+        Pedido pedido = pedidoSemCupom();
+        pedido.addItem(item(10.0, 1));
+        pedido.enviarPedidoAoRestaurante();
+
+        AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
+                pedido::enviarPedidoAoRestaurante);
+        assertEquals("Não é permitido enviar um pedido ao restaurante após ele já ter sido enviado",
+                erro.getMessage());
+    }
+
+    @Test
+    void pedidosDiferentesDevemTerSituacoesIndependentes() {
+        Pedido enviado = pedidoSemCupom();
+        Pedido naoEnviado = pedidoSemCupom();
+
+        enviado.enviarPedidoAoRestaurante();
+
+        assertDoesNotThrow(naoEnviado::enviarPedidoAoRestaurante);
     }
 
     // ---------- NÃO TESTADO: depende de outra branch ----------
