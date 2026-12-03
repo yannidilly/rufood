@@ -3,17 +3,18 @@ package com.rufood.model;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.rufood.exception.AvancoStatusNegadoException;
 import com.rufood.exception.ItemInvalidoException;
 
 public class Pedido {
   private List<Item> itens;
   @SuppressWarnings("unused")
   private Motoboy motoboy;
-  @SuppressWarnings("unused")
   private Cliente cliente;
   private Cupom cupom;
   private Restaurante restaurante;
   private Endereco endereco;
+  private SituacaoPedido situacao;
 
   // Cupom é um parâmetro opcional, se não passar nada vai funcionar como null
   public Pedido(Endereco endereco, Motoboy motoboy, Cliente cliente, Cupom cupom, Restaurante restaurante) {
@@ -23,6 +24,7 @@ public class Pedido {
     this.cupom = cupom;
     this.restaurante = restaurante;
     this.endereco = endereco;
+    this.situacao = new SituacaoPedido();
   }
 
   public void addItem(Item item) throws ItemInvalidoException {
@@ -55,5 +57,13 @@ public class Pedido {
       return 0;
     }
     return total;
+  }
+
+  public void enviarPedidoAoRestaurante() {
+    if (situacao.getStatus() != StatusPedido.PREENCHENDO_PEDIDO) {
+      throw new AvancoStatusNegadoException(
+          "Não é permitido enviar um pedido ao restaurante após ele já ter sido enviado");
+    }
+    situacao.avancarStatus(cliente);
   }
 }
