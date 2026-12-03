@@ -14,6 +14,7 @@ import com.rufood.exception.AlteracaoPedidoNegadaException;
 import com.rufood.exception.AvancoStatusNegadoException;
 import com.rufood.exception.ItemInvalidoException;
 import com.rufood.exception.RecusaDoPedidoNegadaException;
+import com.rufood.exception.ValidacaoException;
 
 class PedidoTest {
     private static final double TOLERANCIA = 0.0001;
@@ -29,12 +30,17 @@ class PedidoTest {
     // Quando o Produto real chegar, basta trocar o corpo deste método (e incluir o produto no cardápio
     // do restaurante usado pelos testes, porque o addItem vai passar a fazer essa verificação).
     private static Item item(double preco, int quantidade) {
-        Produto produto = new Produto() {
-            @Override
-            public double getPreco() {
-                return preco;
-            }
-        };
+        Produto produto;
+        try {
+            produto = new Produto("Produto", "Produto de teste", 1.0, true, false) {
+                @Override
+                public double getPreco() {
+                    return preco;
+                }
+            };
+        } catch (ValidacaoException e) {
+            throw new IllegalStateException(e);
+        }
         return new Item(produto, quantidade);
     }
 

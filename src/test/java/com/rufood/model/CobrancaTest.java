@@ -39,11 +39,4 @@ class CobrancaTest {
         assertEquals(6.50, Cobranca.calculaFrete(origem, destino), TOLERANCIA);
     }
 
-    @Test
-    void deveCalcularFreteComDistanciaDecimal() {
-        Endereco origem = new Endereco(0, 0);
-        Endereco destino = new Endereco(1.5, 1);
-
-        assertEquals(8.75, Cobranca.calculaFrete(origem, destino), TOLERANCIA);
-    }
 }

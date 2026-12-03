@@ -7,19 +7,24 @@ import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import com.rufood.exception.QuantidadeNegativaException;
+import com.rufood.exception.ValidacaoException;
 
 class ItemTest {
     private static final double TOLERANCIA = 0.0001;
 
-    // DOM-04: Produto ainda é um esqueleto (getPreco sempre devolve 0), por isso o preço é simulado aqui.
-    // Quando o Produto real chegar, basta trocar o corpo deste método.
+    // O preço é simulado via override porque o construtor de Produto recusa preço <= 0
+    // e alguns testes usam preço zero.
     private static Produto produtoComPreco(double preco) {
-        return new Produto() {
-            @Override
-            public double getPreco() {
-                return preco;
-            }
-        };
+        try {
+            return new Produto("Produto", "Produto de teste", 1.0, true, false) {
+                @Override
+                public double getPreco() {
+                    return preco;
+                }
+            };
+        } catch (ValidacaoException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     @Test
