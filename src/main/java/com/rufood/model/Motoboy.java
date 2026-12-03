@@ -43,6 +43,10 @@ public class Motoboy extends Usuario implements Avaliavel {
         return cpf;
     }
 
+    public void setCpf(String cpf) {
+        this.cpf = cpf;
+    }
+
     public boolean isDisponivel() {
         return disponivel;
     }
