@@ -76,3 +76,4 @@ Os cards estão no projeto **RUFood – Backlog** (aba Projects do GitHub). Cada
 - Diego Gilberto Marques - 202565516B
 - Mariana Silva Piffano - 202565610C
 - Yanni Abritta Brito Dilly - 202565107AC
+- Davi Reis Ciribelli - 202465105A
