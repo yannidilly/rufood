@@ -1,0 +1,5 @@
+{
+    "java.import.maven.enabled": true,
+    "maven.executable.preferMavenWrapper": true,
+    "java.configuration.updateBuildConfiguration": "automatic"
+}
