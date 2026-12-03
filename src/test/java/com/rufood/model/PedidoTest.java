@@ -2,13 +2,18 @@ package com.rufood.model;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+import com.rufood.exception.AdicaoItemNegadaException;
+import com.rufood.exception.AlteracaoPedidoNegadaException;
 import com.rufood.exception.AvancoStatusNegadoException;
 import com.rufood.exception.ItemInvalidoException;
+import com.rufood.exception.RecusaDoPedidoNegadaException;
 
 class PedidoTest {
     private static final double TOLERANCIA = 0.0001;
@@ -16,7 +21,7 @@ class PedidoTest {
     // frete = restaurante (ORIGEM) até o endereço de entrega (DESTINO): 5 km, logo 5,00 + 1,50 * 5 = 12,50
     private static final Endereco ORIGEM = new Endereco(2, 3);
     private static final Endereco DESTINO = new Endereco(5, 1);
-    // endereço distante, usado para garantir que motoboy e endereço do cadastro do cliente não entram no frete
+    // endereço distante, usado para garantir que a posição do motoboy não entra no frete
     private static final Endereco LONGE = new Endereco(100, 100);
     private static final double FRETE = 12.50;
 
@@ -56,12 +61,49 @@ class PedidoTest {
                 "Caseira", 8, 22, true, 10);
     }
 
-    private static Pedido pedidoComCupom(Cupom cupom) {
-        return new Pedido(DESTINO, motoboyEm(LONGE), clienteEm(LONGE), cupom, restauranteEm(ORIGEM));
+    private final Restaurante restaurante = restauranteEm(ORIGEM);
+    private final Restaurante outroRestaurante = restauranteEm(ORIGEM);
+    private final Cliente cliente = clienteEm(DESTINO);
+    private final Motoboy motoboy = motoboyEm(LONGE);
+
+    private Pedido pedidoComCupom(Cupom cupom) {
+        Pedido pedido = new Pedido(DESTINO, restaurante);
+        pedido.setCupom(cupom);
+        return pedido;
     }
 
-    private static Pedido pedidoSemCupom() {
-        return pedidoComCupom(null);
+    private Pedido pedidoSemCupom() {
+        return new Pedido(DESTINO, restaurante);
+    }
+
+    private Pedido pedidoComItem() throws ItemInvalidoException {
+        Pedido pedido = pedidoSemCupom();
+        pedido.addItem(item(10.0, 1));
+        return pedido;
+    }
+
+    private Pedido aguardandoAceite() throws ItemInvalidoException {
+        Pedido pedido = pedidoComItem();
+        pedido.avancarPedido(cliente);
+        return pedido;
+    }
+
+    private Pedido emPreparo() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+        pedido.avancarPedido(restaurante);
+        return pedido;
+    }
+
+    private Pedido aguardandoRetirada() throws ItemInvalidoException {
+        Pedido pedido = emPreparo();
+        pedido.avancarPedido(restaurante);
+        return pedido;
+    }
+
+    private Pedido emEntrega() throws ItemInvalidoException {
+        Pedido pedido = aguardandoRetirada();
+        pedido.retirarPedido(motoboy);
+        return pedido;
     }
 
     // ---------- addItem ----------
@@ -137,7 +179,7 @@ class PedidoTest {
 
     @Test
     void totalDeveCobrarApenasATaxaFixaDeFreteNoMesmoEndereco() throws ItemInvalidoException {
-        Pedido pedido = new Pedido(DESTINO, motoboyEm(LONGE), clienteEm(LONGE), null, restauranteEm(DESTINO));
+        Pedido pedido = new Pedido(DESTINO, restauranteEm(DESTINO));
         pedido.addItem(item(20.0, 1));
 
         assertEquals(25.0, pedido.getTotal(), TOLERANCIA);
@@ -145,25 +187,26 @@ class PedidoTest {
 
     @Test
     void freteDeveIrDoRestauranteAteOEnderecoDeEntrega() {
-        Pedido pedido = new Pedido(DESTINO, motoboyEm(LONGE), clienteEm(LONGE), null, restauranteEm(ORIGEM));
+        Pedido pedido = new Pedido(DESTINO, restauranteEm(ORIGEM));
 
         assertEquals(FRETE, pedido.getTotal(), TOLERANCIA);
     }
 
     @Test
-    void freteNaoDeveDependerDaPosicaoDoMotoboy() {
-        Pedido pertoDoRestaurante = new Pedido(DESTINO, motoboyEm(ORIGEM), clienteEm(DESTINO), null,
-                restauranteEm(ORIGEM));
-        Pedido longeDoRestaurante = new Pedido(DESTINO, motoboyEm(LONGE), clienteEm(DESTINO), null,
-                restauranteEm(ORIGEM));
+    void freteNaoDeveMudarQuandoOMotoboyRetiraOPedido() throws ItemInvalidoException {
+        Pedido pedido = aguardandoRetirada();
+        double antes = pedido.getTotal();
 
-        assertEquals(FRETE, pertoDoRestaurante.getTotal(), TOLERANCIA);
-        assertEquals(FRETE, longeDoRestaurante.getTotal(), TOLERANCIA);
+        pedido.retirarPedido(motoboyEm(LONGE));
+
+        assertEquals(antes, pedido.getTotal(), TOLERANCIA);
     }
 
     @Test
-    void freteDeveUsarOEnderecoDeEntregaENaoOEnderecoDoCadastroDoCliente() {
-        Pedido pedido = new Pedido(DESTINO, motoboyEm(ORIGEM), clienteEm(LONGE), null, restauranteEm(ORIGEM));
+    void cupomNuloDeveSerAceitoEnquantoPreenche() {
+        Pedido pedido = pedidoComCupom(cupomComDesconto(10.0));
+
+        pedido.setCupom(null);
 
         assertEquals(FRETE, pedido.getTotal(), TOLERANCIA);
     }
@@ -220,36 +263,173 @@ class PedidoTest {
         assertEquals(20.0 + FRETE - 25.0, pedido.getTotal(), TOLERANCIA);
     }
 
-    // ---------- enviarPedidoAoRestaurante ----------
+    // ---------- fluxo do pedido ----------
 
     @Test
-    void deveEnviarPedidoAoRestaurante() throws ItemInvalidoException {
+    void pedidoNovoDeveComecarPreenchendoESemMotoboy() {
         Pedido pedido = pedidoSemCupom();
-        pedido.addItem(item(10.0, 1));
 
-        assertDoesNotThrow(pedido::enviarPedidoAoRestaurante);
+        assertEquals(StatusPedido.PREENCHENDO_PEDIDO, pedido.getStatus());
+        assertNull(pedido.getMotoboy());
     }
 
     @Test
-    void naoDeveEnviarOMesmoPedidoDuasVezes() throws ItemInvalidoException {
+    void devePercorrerOFluxoCompletoAteEntregue() throws ItemInvalidoException {
+        Pedido pedido = pedidoComItem();
+
+        pedido.avancarPedido(cliente);
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+
+        pedido.avancarPedido(restaurante);
+        assertEquals(StatusPedido.EM_PREPARO, pedido.getStatus());
+
+        pedido.avancarPedido(restaurante);
+        assertEquals(StatusPedido.AGUARDANDO_RETIRADA, pedido.getStatus());
+
+        pedido.retirarPedido(motoboy);
+        assertEquals(StatusPedido.EM_ENTREGA, pedido.getStatus());
+        assertSame(motoboy, pedido.getMotoboy());
+
+        pedido.avancarPedido(cliente);
+        assertEquals(StatusPedido.ENTREGUE, pedido.getStatus());
+    }
+
+    @Test
+    void naoDeveEnviarPedidoVazio() {
         Pedido pedido = pedidoSemCupom();
-        pedido.addItem(item(10.0, 1));
-        pedido.enviarPedidoAoRestaurante();
 
         AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
-                pedido::enviarPedidoAoRestaurante);
-        assertEquals("Não é permitido enviar um pedido ao restaurante após ele já ter sido enviado",
-                erro.getMessage());
+                () -> pedido.avancarPedido(cliente));
+        assertEquals("Não é permitido avançar o status com a lista de itens vazia", erro.getMessage());
+        assertEquals(StatusPedido.PREENCHENDO_PEDIDO, pedido.getStatus());
     }
 
     @Test
-    void pedidosDiferentesDevemTerSituacoesIndependentes() {
-        Pedido enviado = pedidoSemCupom();
-        Pedido naoEnviado = pedidoSemCupom();
+    void pedidosDiferentesDevemTerSituacoesIndependentes() throws ItemInvalidoException {
+        Pedido enviado = aguardandoAceite();
+        Pedido naoEnviado = pedidoComItem();
 
-        enviado.enviarPedidoAoRestaurante();
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, enviado.getStatus());
+        assertEquals(StatusPedido.PREENCHENDO_PEDIDO, naoEnviado.getStatus());
+    }
 
-        assertDoesNotThrow(naoEnviado::enviarPedidoAoRestaurante);
+    // ---------- alterações depois do envio ----------
+
+    @Test
+    void naoDeveAdicionarItemDepoisDoEnvio() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+
+        AdicaoItemNegadaException erro = assertThrows(AdicaoItemNegadaException.class,
+                () -> pedido.addItem(item(5.0, 2)));
+        assertEquals("Não é permitido adicionar um item a um pedido que já foi enviado para o restaurante",
+                erro.getMessage());
+        assertEquals(1, pedido.getVolume());
+    }
+
+    @Test
+    void naoDeveAlterarCupomDepoisDoEnvio() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+        double antes = pedido.getTotal();
+
+        AlteracaoPedidoNegadaException erro = assertThrows(AlteracaoPedidoNegadaException.class,
+                () -> pedido.setCupom(cupomComDesconto(5.0)));
+        assertEquals("Não é permitido alterar o cupom de um pedido que já foi enviado para o restaurante",
+                erro.getMessage());
+        assertEquals(antes, pedido.getTotal(), TOLERANCIA);
+    }
+
+    // ---------- restaurante ----------
+
+    @Test
+    void outroRestauranteNaoDeveAceitarOPedido() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+
+        AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
+                () -> pedido.avancarPedido(outroRestaurante));
+        assertEquals("Esse restaurante não está autorizado a avançar esse pedido", erro.getMessage());
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+    }
+
+    @Test
+    void outroRestauranteNaoDeveFinalizarOPreparo() throws ItemInvalidoException {
+        Pedido pedido = emPreparo();
+
+        assertThrows(AvancoStatusNegadoException.class, () -> pedido.avancarPedido(outroRestaurante));
+        assertEquals(StatusPedido.EM_PREPARO, pedido.getStatus());
+    }
+
+    @Test
+    void restauranteDoPedidoDeveRecusarPedido() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+
+        pedido.recusarPedido(restaurante);
+
+        assertEquals(StatusPedido.CANCELADO, pedido.getStatus());
+    }
+
+    @Test
+    void outroRestauranteNaoDeveRecusarPedido() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+
+        AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
+                () -> pedido.recusarPedido(outroRestaurante));
+        assertEquals("Esse usuário não está autorizado a cancelar esse pedido", erro.getMessage());
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+    }
+
+    @Test
+    void naoDeveRecusarPedidoEmPreparo() throws ItemInvalidoException {
+        Pedido pedido = emPreparo();
+
+        assertThrows(RecusaDoPedidoNegadaException.class, () -> pedido.recusarPedido(restaurante));
+        assertEquals(StatusPedido.EM_PREPARO, pedido.getStatus());
+    }
+
+    @Test
+    void clienteNaoDeveAceitarOProprioPedido() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+
+        assertThrows(AvancoStatusNegadoException.class, () -> pedido.avancarPedido(cliente));
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+    }
+
+    // ---------- motoboy ----------
+
+    @Test
+    void naoDeveSairParaEntregaSemRetirarPedido() throws ItemInvalidoException {
+        Pedido pedido = aguardandoRetirada();
+
+        AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
+                () -> pedido.avancarPedido(motoboy));
+        assertEquals("Não é permitido retirar o pedido sem um motoboy, utilize retirarPedido()", erro.getMessage());
+        assertEquals(StatusPedido.AGUARDANDO_RETIRADA, pedido.getStatus());
+        assertNull(pedido.getMotoboy());
+    }
+
+    @Test
+    void motoboyNaoDeveRetirarPedidoAindaEmPreparo() throws ItemInvalidoException {
+        Pedido pedido = emPreparo();
+
+        assertThrows(AvancoStatusNegadoException.class, () -> pedido.retirarPedido(motoboy));
+        assertEquals(StatusPedido.EM_PREPARO, pedido.getStatus());
+        assertNull(pedido.getMotoboy());
+    }
+
+    @Test
+    void outroMotoboyNaoDeveRetirarPedidoJaRetirado() throws ItemInvalidoException {
+        Pedido pedido = emEntrega();
+        Motoboy outroMotoboy = motoboyEm(ORIGEM);
+
+        assertThrows(AvancoStatusNegadoException.class, () -> pedido.retirarPedido(outroMotoboy));
+        assertSame(motoboy, pedido.getMotoboy());
+    }
+
+    @Test
+    void motoboyNaoDeveConfirmarAEntrega() throws ItemInvalidoException {
+        Pedido pedido = emEntrega();
+
+        assertThrows(AvancoStatusNegadoException.class, () -> pedido.avancarPedido(motoboy));
+        assertEquals(StatusPedido.EM_ENTREGA, pedido.getStatus());
     }
 
     // ---------- NÃO TESTADO: depende de outra branch ----------
