@@ -1,25 +1,31 @@
 /*
- * Autor: Davi Santos - Matrícula: 202565136AC
- * Projeto RUFood — DCC025 Orientação a Objetos (UFJF)
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
  */
 package com.rufood.service;
 
-import com.rufood.model.Usuario;
-
 import java.util.Optional;
 
+import com.rufood.exception.ValidacaoException;
+import com.rufood.model.Usuario;
+
 /**
- * Contrato de gerenciamento da sessão do usuário autenticado.
- * Evita estado estático mutável global, facilitando testes automatizados isolados.
+ * Controle temporário da sessão do usuário autenticado.
  */
-// TODO: Substituir pela implementação real do [Membro responsável / CON-02] na integração de autenticação
+// TODO (CON-02): Substituir ou integrar pelo gerenciador de sessão definitivo do módulo de login
 public class GerenciadorSessao {
 
     private Usuario usuarioLogado;
 
-    public void iniciarSessao(Usuario usuario) {
+    public void iniciarSessao(Usuario usuario) throws ValidacaoException {
         if (usuario == null) {
-            throw new IllegalArgumentException("O usuário para início de sessão não pode ser nulo.");
+            throw new ValidacaoException("O usuário para início de sessão é obrigatório.");
         }
         this.usuarioLogado = usuario;
     }
