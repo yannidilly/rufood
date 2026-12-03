@@ -1,7 +1,3 @@
-/*
- * Autor: Davi Santos - Matrícula: 202565136AC
- * Projeto RUFood — DCC025 Orientação a Objetos (UFJF)
- */
 package com.rufood;
 
 import com.rufood.model.Cliente;
@@ -9,7 +5,6 @@ import com.rufood.model.Endereco;
 import com.rufood.ui.JanelaPrincipal;
 
 public class Main {
-
     public static void main(String[] args) {
        JanelaPrincipal teste = new JanelaPrincipal();
        teste.desenha();
