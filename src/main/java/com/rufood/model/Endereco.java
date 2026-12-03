@@ -1,19 +1,17 @@
 package com.rufood.model;
 
 public class Endereco {
-    private double x;
-    private double y;
+    private int x;
+    private int y;
 
-    public Endereco(double x, double y) {
-        this.x = x;
-        this.y = y;
+    public Endereco(int x,int y){
+        this.x=x;
+        this.y=y;
     }
-
-    public double getX() {
+    public int getX(){
         return x;
     }
-
-    public double getY() {
+    public int getY(){
         return y;
     }
 

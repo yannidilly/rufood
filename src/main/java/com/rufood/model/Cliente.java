@@ -1,5 +1,7 @@
 package com.rufood.model;
 
+import com.rufood.exception.ValidacaoException;
+
 public class Cliente extends Usuario {
     private String cpf;
     private double saldo;
@@ -21,5 +23,11 @@ public class Cliente extends Usuario {
 
     public double getSaldo() {
         return saldo;
+    }
+
+    public void adicionarCredito(double valor) throws ValidacaoException {
+        if(valor <= 0 || !Double.isFinite(valor))
+            throw new ValidacaoException("O valor para adicionar crédito deve ser maior que zero.");
+        this.saldo += valor;
     }
 }
