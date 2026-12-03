@@ -69,6 +69,9 @@ public class Pedido {
       throw new AvancoStatusNegadoException(
           "Não é permitido enviar um pedido ao restaurante após ele já ter sido enviado");
     }
+    if (itens.size() == 0) {
+      throw new AvancoStatusNegadoException("Não é permitido enviar um pedido vazio ao restaurante");
+    }
     situacao.avancarStatus(cliente);
   }
 }
