@@ -36,14 +36,24 @@ public class Restaurante extends Usuario implements Avaliavel {
         if (secao == null) {
             throw new ValidacaoException("A seção informada não existe no cardápio.");
         }
-        if (buscarProduto(produto) != null) {
+        if (produto == null) {
+            throw new ValidacaoException("Informe um produto para adicionar à seção.");
+        }
+        if (produto.getRestaurante() != null && !this.equals(produto.getRestaurante())) {
+            throw new ValidacaoException("Esse produto já pertence ao cardápio de outro restaurante.");
+        }
+        if (buscarProdutoPorNome(produto.getNome()) != null) {
             throw new ValidacaoException("Já existe um produto com esse nome no cardápio.");
         }
         secao.adicionarProduto(produto);
+        produto.vincularRestaurante(this);
     }
 
-    // true se o produto (identificado pelo nome) está no cardápio e disponível para pedido
+    // true se o produto é deste restaurante, está no cardápio e está disponível para pedido
     public boolean estaDisponivel(Produto produto) {
+        if (produto == null || !this.equals(produto.getRestaurante())) {
+            return false;
+        }
         Produto doCardapio = buscarProduto(produto);
         return doCardapio != null && doCardapio.isDisponivel();
     }
@@ -55,6 +65,18 @@ public class Restaurante extends Usuario implements Avaliavel {
         for (Secao secao : cardapio) {
             for (Produto doCardapio : secao.getProdutos()) {
                 if (doCardapio.equals(produto)) {
+                    return doCardapio;
+                }
+            }
+        }
+        return null;
+    }
+
+    // regra de negócio do cardápio: não pode haver dois produtos com o mesmo nome (a identidade é o id)
+    private Produto buscarProdutoPorNome(String nome) {
+        for (Secao secao : cardapio) {
+            for (Produto doCardapio : secao.getProdutos()) {
+                if (doCardapio.getNome().equalsIgnoreCase(nome)) {
                     return doCardapio;
                 }
             }

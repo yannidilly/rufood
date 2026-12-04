@@ -10,16 +10,19 @@
  */
 package com.rufood.model;
 
-import java.util.Locale;
-
 import com.rufood.exception.ValidacaoException;
 
 public class Produto {
+    private static int proximoId;
+
+    private final int id;
     private final String nome;
     private final String descricao;
     private final double preco;
     private final boolean disponivel;
     private final boolean pratoDoDia;
+    // restaurante dono do produto: definido quando o produto entra no cardápio (Restaurante.adicionarProduto)
+    private Restaurante restaurante;
 
     public Produto(String nome, String descricao, double preco, boolean disponivel, boolean pratoDoDia)
             throws ValidacaoException {
@@ -32,11 +35,17 @@ public class Produto {
         if (!Double.isFinite(preco) || preco <= 0) {
             throw new ValidacaoException("O preço do produto deve ser positivo e finito.");
         }
+        proximoId++;
+        this.id = proximoId;
         this.nome = nome.trim();
         this.descricao = descricao.trim();
         this.preco = preco;
         this.disponivel = disponivel;
         this.pratoDoDia = pratoDoDia;
+    }
+
+    public int getId() {
+        return id;
     }
 
     public String getNome() {
@@ -59,8 +68,16 @@ public class Produto {
         return pratoDoDia;
     }
 
-    // O nome identifica o produto dentro do cardápio (sem diferenciar maiúsculas e minúsculas),
-    // assim uma versão editada ou lida do arquivo continua sendo o mesmo produto.
+    public Restaurante getRestaurante() {
+        return restaurante;
+    }
+
+    // package-private: só o Restaurante vincula o produto, ao cadastrá-lo no cardápio
+    void vincularRestaurante(Restaurante restaurante) {
+        this.restaurante = restaurante;
+    }
+
+    // O id identifica o produto: dois produtos com o mesmo nome continuam sendo produtos diferentes.
     @Override
     public boolean equals(Object outro) {
         if (this == outro) {
@@ -69,11 +86,11 @@ public class Produto {
         if (!(outro instanceof Produto)) {
             return false;
         }
-        return nome.equalsIgnoreCase(((Produto) outro).nome);
+        return id == ((Produto) outro).id;
     }
 
     @Override
     public int hashCode() {
-        return nome.toLowerCase(Locale.ROOT).hashCode();
+        return Integer.hashCode(id);
     }
 }

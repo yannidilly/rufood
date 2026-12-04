@@ -27,21 +27,35 @@ class PedidoTest {
     private static final Endereco LONGE = new Endereco(100, 100);
     private static final double FRETE = 12.50;
 
-    // O preço é simulado para facilitar as contas. O produto se chama "Produto", que é o nome cadastrado
-    // no cardápio do restaurante (setUp), e o addItem identifica o produto pelo nome.
-    private static Item item(double preco, int quantidade) {
-        Produto produto;
+    // O cliente só pede o que está no cardápio: o item é montado com um produto cadastrado no cardápio
+    // do restaurante (seção "Pratos"). Cada preço vira um produto ("Produto 10.0"), criado na primeira vez.
+    private static Item item(Restaurante restaurante, double preco, int quantidade) {
+        String nome = "Produto " + preco;
         try {
-            produto = new Produto("Produto", "Produto de teste", 1.0, true, false) {
-                @Override
-                public double getPreco() {
-                    return preco;
-                }
-            };
+            Produto produto = doCardapio(restaurante, nome);
+            if (produto == null) {
+                produto = new Produto(nome, "Produto de teste", preco, true, false);
+                restaurante.adicionarProduto("Pratos", produto);
+            }
+            return new Item(produto, quantidade);
         } catch (ValidacaoException e) {
             throw new IllegalStateException(e);
         }
-        return new Item(produto, quantidade);
+    }
+
+    private Item item(double preco, int quantidade) {
+        return item(restaurante, preco, quantidade);
+    }
+
+    private static Produto doCardapio(Restaurante restaurante, String nome) {
+        for (Secao secao : restaurante.getCardapio()) {
+            for (Produto produto : secao.getProdutos()) {
+                if (produto.getNome().equals(nome)) {
+                    return produto;
+                }
+            }
+        }
+        return null;
     }
 
     // DOM-07: Cupom ainda é um esqueleto (getDesconto sempre devolve 0), por isso o desconto é simulado aqui.
@@ -80,10 +94,9 @@ class PedidoTest {
         }
     }
 
-    // cadastra no cardápio o "Produto" usado por item() e um produto indisponível
+    // cria a seção usada por item() e cadastra um produto indisponível
     private static Restaurante comCardapio(Restaurante restaurante) throws ValidacaoException {
         restaurante.adicionarSecao("Pratos");
-        restaurante.adicionarProduto("Pratos", produto("Produto", true));
         restaurante.adicionarProduto("Pratos", produto("Esgotado", false));
         return restaurante;
     }
@@ -206,8 +219,9 @@ class PedidoTest {
 
     @Test
     void totalDeveCobrarApenasATaxaFixaDeFreteNoMesmoEndereco() throws ItemInvalidoException, ValidacaoException {
-        Pedido pedido = new Pedido(DESTINO, comCardapio(restauranteEm(DESTINO)));
-        pedido.addItem(item(20.0, 1));
+        Restaurante vizinho = comCardapio(restauranteEm(DESTINO));
+        Pedido pedido = new Pedido(DESTINO, vizinho);
+        pedido.addItem(item(vizinho, 20.0, 1));
 
         assertEquals(25.0, pedido.getTotal(), TOLERANCIA);
     }
@@ -465,38 +479,41 @@ class PedidoTest {
     void deveAdicionarItemComProdutoDoCardapioDoRestaurante() {
         Pedido pedido = pedidoSemCupom();
 
-        assertDoesNotThrow(() -> pedido.addItem(new Item(produto("Produto", true), 2)));
+        assertDoesNotThrow(() -> pedido.addItem(item(10.0, 2)));
         assertEquals(2, pedido.getVolume());
     }
 
     @Test
-    void deveIdentificarOProdutoPeloNomeSemDiferenciarMaiusculas() {
-        Pedido pedido = pedidoSemCupom();
+    void naoDeveAceitarProdutoDeOutroRestaurante() throws ValidacaoException {
+        Pedido pedidoDoBar = pedidoSemCupom();
+        Restaurante padaria = comCardapio(restauranteEm(ORIGEM));
 
-        assertDoesNotThrow(() -> pedido.addItem(new Item(produto("PRODUTO", true), 1)));
-        assertEquals(1, pedido.getVolume());
+        assertThrows(ItemInvalidoException.class, () -> pedidoDoBar.addItem(item(padaria, 10.0, 1)));
+        assertEquals(0, pedidoDoBar.getVolume());
     }
 
     @Test
-    void deveLancarItemInvalidoQuandoProdutoNaoForDoRestaurante() {
+    void naoDeveAceitarProdutoDeOutroRestauranteMesmoComNomeIgual() throws ValidacaoException {
+        Pedido pedidoDoBar = pedidoSemCupom();
+        Restaurante padaria = comCardapio(restauranteEm(ORIGEM));
+        item(10.0, 1); // o bar também tem um "Produto 10.0" no cardápio
+
+        assertThrows(ItemInvalidoException.class, () -> pedidoDoBar.addItem(item(padaria, 10.0, 1)));
+    }
+
+    @Test
+    void deveLancarItemInvalidoQuandoProdutoNaoEstiverEmNenhumCardapio() {
         Pedido pedido = pedidoSemCupom();
 
         assertThrows(ItemInvalidoException.class, () -> pedido.addItem(new Item(produto("Pizza", true), 1)));
     }
 
     @Test
-    void deveLancarItemInvalidoQuandoORestauranteNaoTiverCardapio() {
-        Pedido pedido = new Pedido(DESTINO, outroRestaurante);
-
-        assertThrows(ItemInvalidoException.class, () -> pedido.addItem(item(10.0, 1)));
-    }
-
-    @Test
     void deveLancarItemInvalidoQuandoProdutoEstiverIndisponivelNoCardapio() {
         Pedido pedido = pedidoSemCupom();
+        Produto esgotado = doCardapio(restaurante, "Esgotado");
 
-        // o item diz que está disponível, mas vale o que está no cardápio do restaurante
-        assertThrows(ItemInvalidoException.class, () -> pedido.addItem(new Item(produto("Esgotado", true), 1)));
+        assertThrows(ItemInvalidoException.class, () -> pedido.addItem(new Item(esgotado, 1)));
     }
 
     @Test
