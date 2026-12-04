@@ -15,6 +15,7 @@ import com.rufood.model.Endereco;
 import com.rufood.ui.JanelaPrincipal;
 
 public class Main {
+
     public static void main(String[] args) {
        JanelaPrincipal teste = new JanelaPrincipal();
        teste.desenha();
