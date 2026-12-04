@@ -3,7 +3,6 @@ package com.rufood.model;
 import java.util.ArrayList;
 import java.util.List;
 
-
 public class Motoboy extends Usuario implements Avaliavel {
     private String cpf;
     private boolean disponivel;
@@ -16,16 +15,15 @@ public class Motoboy extends Usuario implements Avaliavel {
         return "Motoboy: " + getNome();
     }
 
-    //Adicionar avaliacao -> interface Avaliavel
+    // Adicionar avaliacao -> interface Avaliavel
     @Override
-    public void adicionarAvaliacao(Avaliacao avaliacao){
-        if(avaliacao != null)
+    public void adicionarAvaliacao(Avaliacao avaliacao) {
+        if (avaliacao != null)
             avaliacoes.add(avaliacao);
     }
-
-    // Get Avaliacoes -> interface Avaliavel
-    @Override 
-    public List<Avaliacao> getAvaliacoes(){
+    // Retornar lista de avaliacoes -> interface Avaliavel
+    @Override
+    public List<Avaliacao> getAvaliacoes() {
         return new ArrayList<>(avaliacoes);
     }
 
@@ -36,7 +34,17 @@ public class Motoboy extends Usuario implements Avaliavel {
         this.freteMinimo = freteMinimo;
         this.volumeMaximo = volumeMaximo;
         this.disponivel = disponivel;
-        avaliacoes = new ArrayList<>();
+        this.avaliacoes = new ArrayList<>();
+    }
+
+    public Motoboy(int id, String nome, String email, String senha, Endereco endereco, String cpf,
+            double freteMinimo, int volumeMaximo, boolean disponivel) {
+        super(id, nome, email, senha, endereco);
+        this.cpf = cpf;
+        this.freteMinimo = freteMinimo;
+        this.volumeMaximo = volumeMaximo;
+        this.disponivel = disponivel;
+        this.avaliacoes = new ArrayList<>();
     }
 
     public String getCpf() {
