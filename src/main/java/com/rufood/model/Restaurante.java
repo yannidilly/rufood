@@ -1,8 +1,19 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.model;
 
 import java.util.ArrayList;
 import java.util.List;
 
+import com.rufood.exception.RestauranteFechadoException;
 import com.rufood.exception.ValidacaoException;
 
 public class Restaurante extends Usuario implements Avaliavel {
@@ -111,6 +122,26 @@ public class Restaurante extends Usuario implements Avaliavel {
 
     public int getLimitePedidos() {
         return limitePedidos;
+    }
+
+    public void configurarFuncionamento(String tipoComida, int horaAbertura, int horaFechamento, boolean aberto)
+            throws ValidacaoException {
+        if (tipoComida == null || tipoComida.isBlank()) {
+            throw new ValidacaoException("Informe o tipo de comida do restaurante.");
+        }
+        if (horaAbertura < 0 || horaAbertura > 23 || horaFechamento < 0 || horaFechamento > 23) {
+            throw new ValidacaoException("Informe horários entre 0 e 23 horas.");
+        }
+        setTipoComida(tipoComida.trim());
+        setHoraAbertura(horaAbertura);
+        setHoraFechamento(horaFechamento);
+        setAberto(aberto);
+    }
+
+    public void validarRecebimentoPedido() throws RestauranteFechadoException {
+        if (!isAberto()) {
+            throw new RestauranteFechadoException();
+        }
     }
 
     public void setTipoComida(String tipoComida) {
