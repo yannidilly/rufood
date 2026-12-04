@@ -13,6 +13,7 @@ package com.rufood.service;
 import java.util.List;
 
 import com.rufood.exception.PersistenciaException;
+import com.rufood.exception.RemocaoContaException;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Cliente;
 import com.rufood.model.Endereco;
@@ -23,28 +24,38 @@ import com.rufood.repository.Repositorio;
 import com.rufood.util.Validador;
 
 /**
- * Serviço de negócio responsável pela edição dos dados cadastrais das contas de usuário (CON-03)
- * para os três perfis do sistema: Cliente, Restaurante e Motoboy.
+ * Serviço de negócio responsável pelo gerenciamento de contas de usuário:
+ * edição cadastral (CON-03) e remoção segura de conta (CON-04) para Cliente, Restaurante e Motoboy.
  */
-
 public class ContaService {
 
     // TODO (PER-02): Injetar a implementação definitiva de Repositorio<Usuario> (UsuarioRepositorio) quando integrada na main
     private final Repositorio<Usuario> repositorioUsuarios;
     // TODO (CON-02): Integrar com o gerenciador de sessão definitivo do módulo de autenticação
     private final GerenciadorSessao gerenciadorSessao;
+    // TODO (DOM-05/DOM-06): Injetar verificador conectado ao repositório/serviço real de Pedidos
+    private final VerificadorIntegridadeConta verificadorIntegridade;
 
     public ContaService() {
-        this(null, new GerenciadorSessao());
+        this(null, new GerenciadorSessao(), VerificadorIntegridadeConta.semRestricoes());
     }
 
     public ContaService(Repositorio<Usuario> repositorioUsuarios) {
-        this(repositorioUsuarios, new GerenciadorSessao());
+        this(repositorioUsuarios, new GerenciadorSessao(), VerificadorIntegridadeConta.semRestricoes());
     }
 
     public ContaService(Repositorio<Usuario> repositorioUsuarios, GerenciadorSessao gerenciadorSessao) {
+        this(repositorioUsuarios, gerenciadorSessao, VerificadorIntegridadeConta.semRestricoes());
+    }
+
+    public ContaService(Repositorio<Usuario> repositorioUsuarios,
+                        GerenciadorSessao gerenciadorSessao,
+                        VerificadorIntegridadeConta verificadorIntegridade) {
         this.repositorioUsuarios = repositorioUsuarios;
         this.gerenciadorSessao = (gerenciadorSessao != null) ? gerenciadorSessao : new GerenciadorSessao();
+        this.verificadorIntegridade = (verificadorIntegridade != null)
+                ? verificadorIntegridade
+                : VerificadorIntegridadeConta.semRestricoes();
     }
 
     public Usuario buscarUsuarioObrigatorio(int idUsuario) throws ValidacaoException, PersistenciaException {
@@ -198,12 +209,61 @@ public class ContaService {
         persistirESincronizar(usuario);
     }
 
+    /**
+     * Remove a conta correspondente ao ID informado após validar existência e integridade
+     * (bloqueando a remoção caso haja pedidos em andamento). Se a conta removida estiver
+     * autenticada na sessão atual, a sessão é encerrada automaticamente.
+     */
+    public void removerConta(int idUsuario)
+            throws ValidacaoException, PersistenciaException, RemocaoContaException {
+        Usuario usuario = buscarUsuarioObrigatorio(idUsuario);
+        removerContaValidada(usuario);
+    }
+
+    /**
+     * Remove a conta informada após confirmar sua existência no repositório e validar regras
+     * de integridade (como ausência de pedidos em andamento).
+     */
+    public void removerConta(Usuario usuario)
+            throws ValidacaoException, PersistenciaException, RemocaoContaException {
+        validarUsuarioNaoNulo(usuario);
+        Usuario existente = buscarUsuarioObrigatorio(usuario.getId());
+        removerContaValidada(existente);
+    }
+
+    /**
+     * Remove a conta do usuário atualmente autenticado na sessão e encerra a sessão.
+     */
+    public void removerContaLogada()
+            throws ValidacaoException, PersistenciaException, RemocaoContaException {
+        Usuario logado = gerenciadorSessao.getUsuarioLogado()
+                .orElseThrow(() -> new RemocaoContaException(
+                        "Não há nenhum usuário autenticado na sessão atual para remover a conta."));
+        removerConta(logado.getId());
+    }
+
     public Repositorio<Usuario> getRepositorioUsuarios() {
         return repositorioUsuarios;
     }
 
     public GerenciadorSessao getGerenciadorSessao() {
         return gerenciadorSessao;
+    }
+
+    public VerificadorIntegridadeConta getVerificadorIntegridade() {
+        return verificadorIntegridade;
+    }
+
+    private void removerContaValidada(Usuario usuario)
+            throws PersistenciaException, RemocaoContaException {
+        verificadorIntegridade.validarPermissaoRemocao(usuario);
+        Repositorio<Usuario> repo = exigirRepositorio();
+        repo.remover(usuario.getId());
+
+        if (gerenciadorSessao.getUsuarioLogado().isPresent()
+                && gerenciadorSessao.getUsuarioLogado().get().getId() == usuario.getId()) {
+            gerenciadorSessao.encerrarSessao();
+        }
     }
 
     private Repositorio<Usuario> exigirRepositorio() throws PersistenciaException {
