@@ -1,3 +1,13 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.model;
 
 import java.util.ArrayList;
@@ -20,6 +30,27 @@ public class Restaurante extends Usuario implements Avaliavel {
         return new ArrayList<>(cardapio);
     }
 
+    public List<Produto> getPratosDoDia() {
+        List<Produto> pratosDoDia = new ArrayList<>();
+        for (Secao secao : cardapio) {
+            for (Produto produto : secao.getProdutos()) {
+                if (produto.isPratoDoDia()) {
+                    pratosDoDia.add(produto);
+                }
+            }
+        }
+        return pratosDoDia;
+    }
+
+    public void definirPratoDoDia(String nomeSecao, Produto produto, boolean pratoDoDia)
+            throws ValidacaoException {
+        Secao secao = buscarSecao(nomeSecao == null ? "" : nomeSecao.trim());
+        if (secao == null) {
+            throw new ValidacaoException("A seção informada não existe no cardápio.");
+        }
+        secao.definirPratoDoDia(produto, pratoDoDia);
+    }
+
     public void adicionarSecao(String nome) throws ValidacaoException {
         Secao novaSecao = new Secao(nome);
         if (buscarSecao(novaSecao.getNome()) != null) {
@@ -29,13 +60,7 @@ public class Restaurante extends Usuario implements Avaliavel {
     }
 
     public void adicionarProduto(String nomeSecao, Produto produto) throws ValidacaoException {
-        if (nomeSecao == null || nomeSecao.isBlank()) {
-            throw new ValidacaoException("Informe a seção do cardápio.");
-        }
-        Secao secao = buscarSecao(nomeSecao.trim());
-        if (secao == null) {
-            throw new ValidacaoException("A seção informada não existe no cardápio.");
-        }
+        Secao secao = exigirSecao(nomeSecao);
         if (produto == null) {
             throw new ValidacaoException("Informe um produto para adicionar à seção.");
         }
@@ -82,6 +107,26 @@ public class Restaurante extends Usuario implements Avaliavel {
             }
         }
         return null;
+    }
+
+    public void editarProduto(String nomeSecao, Produto produtoAtual, Produto produtoAtualizado)
+            throws ValidacaoException {
+        exigirSecao(nomeSecao).editarProduto(produtoAtual, produtoAtualizado);
+    }
+
+    public void removerProduto(String nomeSecao, Produto produto) throws ValidacaoException {
+        exigirSecao(nomeSecao).removerProduto(produto);
+    }
+
+    private Secao exigirSecao(String nomeSecao) throws ValidacaoException {
+        if (nomeSecao == null || nomeSecao.isBlank()) {
+            throw new ValidacaoException("Informe a seção do cardápio.");
+        }
+        Secao secao = buscarSecao(nomeSecao.trim());
+        if (secao == null) {
+            throw new ValidacaoException("A seção informada não existe no cardápio.");
+        }
+        return secao;
     }
 
     private Secao buscarSecao(String nome) {

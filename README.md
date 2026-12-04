@@ -35,6 +35,16 @@ java -cp target/classes com.rufood.Main
 
 Se aparecer `Hello world!`, o ambiente está pronto.
 
+### Contas de demonstração
+
+As contas abaixo são fictícias e estão em `data/usuarios.csv`, no formato do repositório de usuários. Use estas credenciais também no relatório de entrega.
+
+| Perfil | Login | Senha |
+| --- | --- | --- |
+| Cliente | `cliente@example.com` | `ClienteDemo123` |
+| Restaurante | `restaurante@example.com` | `RestauranteDemo123` |
+| Motoboy | `motoboy@example.com` | `MotoboyDemo123` |
+
 No VSCode, instale o **Extension Pack for Java** e clique em **Run** em cima do método `main`.
 
 ## Rodando os testes
@@ -68,10 +78,25 @@ Os cards estão no projeto **RUFood – Backlog** (aba Projects do GitHub). Cada
 - Todo membro precisa fazer commits (conta na nota) e entender todo o código (a entrevista é individual).
 - O código precisa compilar com `mvn compile` em Linux e Windows. Se não compilar, a nota é zero.
 
-# Dados dos Alunos
+### Padrão do código Java
+
+Coloque este comentário no início de cada arquivo `.java`, antes da declaração de pacote. Substitua os campos pelos nomes completos e pelas matrículas dos autores e repita a linha para cada autor.
+
+```java
+/*
+ * Autores
+ * Nome completo (matrícula)
+ */
+```
+
+- Use `PascalCase` em classes e interfaces, como `Restaurante` e `Avaliavel`.
+- Use `camelCase` em variáveis, atributos e métodos, como `limitePedidos` e `getLimitePedidos()`.
+- Use `MAIUSCULAS_COM_SUBLINHADO` em constantes e letras minúsculas nos nomes de pacotes.
+
+## Dados dos alunos
 
 - Bernardo Guimarães Paio Martins - 202535042
-- Davi Herinque da Costa Santos - 202565136AC
+- Davi Henrique Da Costa Santos - 202565136AC
 - Marcos César Castilhos Zamboni - 202565192AB
 - Diego Gilberto Marques - 202565516B
 - Mariana Silva Piffano - 202565610C
