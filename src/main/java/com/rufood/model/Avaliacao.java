@@ -3,6 +3,7 @@ package com.rufood.model;
 import java.time.LocalDateTime;
 
 import com.rufood.exception.ValidacaoException;
+import com.rufood.util.Validador;
 
 public class Avaliacao {
     private static final int MENOR_NOTA = 1;
@@ -35,13 +36,13 @@ public class Avaliacao {
         else
             this.horario = agora;
 
-        validarId(pedidoId, "ID do pedido");
+        Validador.validarPositivo(pedidoId, "ID do pedido");
         this.pedidoId = pedidoId;
 
-        validarId(clienteId, "ID do cliente");
+        Validador.validarPositivo(clienteId, "ID do cliente");
         this.clienteId = clienteId;
 
-        validarId(avaliadoId, "ID do avaliado");
+        Validador.validarPositivo(avaliadoId, "ID do avaliado");
         this.avaliadoId = avaliadoId;
 
     }
@@ -70,9 +71,4 @@ public class Avaliacao {
         return this.avaliadoId;
     }
 
-    private void validarId(int valor, String campo) throws ValidacaoException {
-        if(valor <= 0)
-            throw new ValidacaoException("O campo " + campo + " deve ser maior que zero.");
-    }
-    
 }
