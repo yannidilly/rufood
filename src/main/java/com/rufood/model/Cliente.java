@@ -11,6 +11,7 @@
 package com.rufood.model;
 
 import com.rufood.exception.ValidacaoException;
+import com.rufood.util.Validador;
 
 public class Cliente extends Usuario {
     private String cpf;
@@ -21,9 +22,10 @@ public class Cliente extends Usuario {
         return "Cliente: " + getNome();
     }
 
-    public Cliente(String nome, String email, String senha, Endereco endereco, String cpf, double saldo) {
+    public Cliente(String nome, String email, String senha, Endereco endereco, String cpf, double saldo)
+            throws ValidacaoException {
         super(nome, email, senha, endereco);
-        this.cpf = cpf;
+        setCpf(cpf);
         this.saldo = saldo;
     }
 
@@ -31,8 +33,9 @@ public class Cliente extends Usuario {
         return cpf;
     }
 
-    public void setCpf(String cpf) {
-        this.cpf = cpf;
+    public void setCpf(String cpf) throws ValidacaoException {
+        Validador.validarCpf(cpf);
+        this.cpf = cpf.trim();
     }
 
     public double getSaldo() {
