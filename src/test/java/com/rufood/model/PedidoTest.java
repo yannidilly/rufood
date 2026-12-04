@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
@@ -26,9 +27,8 @@ class PedidoTest {
     private static final Endereco LONGE = new Endereco(100, 100);
     private static final double FRETE = 12.50;
 
-    // DOM-04: Produto ainda é um esqueleto (getPreco sempre devolve 0), por isso o preço é simulado aqui.
-    // Quando o Produto real chegar, basta trocar o corpo deste método (e incluir o produto no cardápio
-    // do restaurante usado pelos testes, porque o addItem vai passar a fazer essa verificação).
+    // O preço é simulado para facilitar as contas. O produto se chama "Produto", que é o nome cadastrado
+    // no cardápio do restaurante (setUp), e o addItem identifica o produto pelo nome.
     private static Item item(double preco, int quantidade) {
         Produto produto;
         try {
@@ -71,6 +71,27 @@ class PedidoTest {
     private final Restaurante outroRestaurante = restauranteEm(ORIGEM);
     private final Cliente cliente = clienteEm(DESTINO);
     private final Motoboy motoboy = motoboyEm(LONGE);
+
+    private static Produto produto(String nome, boolean disponivel) {
+        try {
+            return new Produto(nome, "Produto de teste", 10.0, disponivel, false);
+        } catch (ValidacaoException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    // cadastra no cardápio o "Produto" usado por item() e um produto indisponível
+    private static Restaurante comCardapio(Restaurante restaurante) throws ValidacaoException {
+        restaurante.adicionarSecao("Pratos");
+        restaurante.adicionarProduto("Pratos", produto("Produto", true));
+        restaurante.adicionarProduto("Pratos", produto("Esgotado", false));
+        return restaurante;
+    }
+
+    @BeforeEach
+    void setUp() throws ValidacaoException {
+        comCardapio(restaurante);
+    }
 
     private Pedido pedidoComCupom(Cupom cupom) {
         Pedido pedido = new Pedido(DESTINO, restaurante);
@@ -184,8 +205,8 @@ class PedidoTest {
     }
 
     @Test
-    void totalDeveCobrarApenasATaxaFixaDeFreteNoMesmoEndereco() throws ItemInvalidoException {
-        Pedido pedido = new Pedido(DESTINO, restauranteEm(DESTINO));
+    void totalDeveCobrarApenasATaxaFixaDeFreteNoMesmoEndereco() throws ItemInvalidoException, ValidacaoException {
+        Pedido pedido = new Pedido(DESTINO, comCardapio(restauranteEm(DESTINO)));
         pedido.addItem(item(20.0, 1));
 
         assertEquals(25.0, pedido.getTotal(), TOLERANCIA);
@@ -438,25 +459,65 @@ class PedidoTest {
         assertEquals(StatusPedido.EM_ENTREGA, pedido.getStatus());
     }
 
-    // ---------- NÃO TESTADO: depende de outra branch ----------
+    // ---------- validação do cardápio no addItem ----------
 
     @Test
-    @Disabled("Depende de DOM-04: addItem ainda não verifica o cardápio do restaurante")
-    void deveLancarItemInvalidoQuandoProdutoNaoForDoRestaurante() {
-        // assertThrows(ItemInvalidoException.class, () -> pedido.addItem(itemDeOutroRestaurante))
-    }
-
-    @Test
-    @Disabled("Depende de DOM-04: addItem ainda não verifica o cardápio do restaurante")
-    void itemInvalidoNaoDeveAlterarVolumeNemTotal() {
-        // depois do ItemInvalidoException, getVolume e getTotal devem continuar iguais
-    }
-
-    @Test
-    @Disabled("Depende de DOM-04: addItem ainda não verifica o cardápio do restaurante")
     void deveAdicionarItemComProdutoDoCardapioDoRestaurante() {
-        // cadastrar um Produto real no cardápio do restaurante e adicionar ao pedido sem erro
+        Pedido pedido = pedidoSemCupom();
+
+        assertDoesNotThrow(() -> pedido.addItem(new Item(produto("Produto", true), 2)));
+        assertEquals(2, pedido.getVolume());
     }
+
+    @Test
+    void deveIdentificarOProdutoPeloNomeSemDiferenciarMaiusculas() {
+        Pedido pedido = pedidoSemCupom();
+
+        assertDoesNotThrow(() -> pedido.addItem(new Item(produto("PRODUTO", true), 1)));
+        assertEquals(1, pedido.getVolume());
+    }
+
+    @Test
+    void deveLancarItemInvalidoQuandoProdutoNaoForDoRestaurante() {
+        Pedido pedido = pedidoSemCupom();
+
+        assertThrows(ItemInvalidoException.class, () -> pedido.addItem(new Item(produto("Pizza", true), 1)));
+    }
+
+    @Test
+    void deveLancarItemInvalidoQuandoORestauranteNaoTiverCardapio() {
+        Pedido pedido = new Pedido(DESTINO, outroRestaurante);
+
+        assertThrows(ItemInvalidoException.class, () -> pedido.addItem(item(10.0, 1)));
+    }
+
+    @Test
+    void deveLancarItemInvalidoQuandoProdutoEstiverIndisponivelNoCardapio() {
+        Pedido pedido = pedidoSemCupom();
+
+        // o item diz que está disponível, mas vale o que está no cardápio do restaurante
+        assertThrows(ItemInvalidoException.class, () -> pedido.addItem(new Item(produto("Esgotado", true), 1)));
+    }
+
+    @Test
+    void itemInvalidoNaoDeveAlterarVolumeNemTotal() throws ItemInvalidoException {
+        Pedido pedido = pedidoComItem();
+        double totalAntes = pedido.getTotal();
+
+        assertThrows(ItemInvalidoException.class, () -> pedido.addItem(new Item(produto("Pizza", true), 3)));
+        assertEquals(1, pedido.getVolume());
+        assertEquals(totalAntes, pedido.getTotal(), TOLERANCIA);
+    }
+
+    @Test
+    void naoDeveAdicionarItemNulo() {
+        Pedido pedido = pedidoSemCupom();
+
+        assertThrows(AdicaoItemNegadaException.class, () -> pedido.addItem(null));
+        assertEquals(0, pedido.getVolume());
+    }
+
+    // ---------- NÃO TESTADO: depende de outra branch ----------
 
     @Test
     @Disabled("Depende de DOM-07: regras de desconto do cupom ainda serão refatoradas")

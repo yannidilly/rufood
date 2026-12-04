@@ -36,7 +36,30 @@ public class Restaurante extends Usuario implements Avaliavel {
         if (secao == null) {
             throw new ValidacaoException("A seção informada não existe no cardápio.");
         }
+        if (buscarProduto(produto) != null) {
+            throw new ValidacaoException("Já existe um produto com esse nome no cardápio.");
+        }
         secao.adicionarProduto(produto);
+    }
+
+    // true se o produto (identificado pelo nome) está no cardápio e disponível para pedido
+    public boolean estaDisponivel(Produto produto) {
+        Produto doCardapio = buscarProduto(produto);
+        return doCardapio != null && doCardapio.isDisponivel();
+    }
+
+    private Produto buscarProduto(Produto produto) {
+        if (produto == null) {
+            return null;
+        }
+        for (Secao secao : cardapio) {
+            for (Produto doCardapio : secao.getProdutos()) {
+                if (doCardapio.equals(produto)) {
+                    return doCardapio;
+                }
+            }
+        }
+        return null;
     }
 
     private Secao buscarSecao(String nome) {

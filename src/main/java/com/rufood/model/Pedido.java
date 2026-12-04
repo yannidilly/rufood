@@ -24,14 +24,17 @@ public class Pedido {
   }
 
   public void addItem(Item item) throws ItemInvalidoException {
-    // verificar se o produto do item existe naquele restaurante,
-    // se não existir não adiciona e lança o erro, depende de DOM-04
-    if (situacao.getStatus() == StatusPedido.PREENCHENDO_PEDIDO) {
-      itens.add(item);
-    } else {
+    if (situacao.getStatus() != StatusPedido.PREENCHENDO_PEDIDO) {
       throw new AdicaoItemNegadaException(
           "Não é permitido adicionar um item a um pedido que já foi enviado para o restaurante");
     }
+    if (item == null) {
+      throw new AdicaoItemNegadaException("Informe um item para adicionar ao pedido");
+    }
+    if (!restaurante.estaDisponivel(item.getProduto())) {
+      throw new ItemInvalidoException();
+    }
+    itens.add(item);
   }
 
   public int getVolume() {

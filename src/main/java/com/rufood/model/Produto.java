@@ -10,6 +10,8 @@
  */
 package com.rufood.model;
 
+import java.util.Locale;
+
 import com.rufood.exception.ValidacaoException;
 
 public class Produto {
@@ -55,5 +57,23 @@ public class Produto {
 
     public boolean isPratoDoDia() {
         return pratoDoDia;
+    }
+
+    // O nome identifica o produto dentro do cardápio (sem diferenciar maiúsculas e minúsculas),
+    // assim uma versão editada ou lida do arquivo continua sendo o mesmo produto.
+    @Override
+    public boolean equals(Object outro) {
+        if (this == outro) {
+            return true;
+        }
+        if (!(outro instanceof Produto)) {
+            return false;
+        }
+        return nome.equalsIgnoreCase(((Produto) outro).nome);
+    }
+
+    @Override
+    public int hashCode() {
+        return nome.toLowerCase(Locale.ROOT).hashCode();
     }
 }
