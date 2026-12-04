@@ -10,17 +10,25 @@
  */
 package com.rufood;
 
-import com.rufood.model.Cliente;
-import com.rufood.model.Endereco;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.rufood.model.Usuario;
+import com.rufood.service.AutenticacaoService;
+import com.rufood.service.CadastroService;
 import com.rufood.ui.JanelaPrincipal;
+import com.rufood.ui.TelaLogin;
 
 public class Main {
     public static void main(String[] args) {
-       JanelaPrincipal teste = new JanelaPrincipal();
-       teste.desenha();
+        // A mesma lista é usada pelo login e pelo cadastro: quem se cadastra já consegue entrar.
+        // Quando o repositório de usuários (PER-02) for integrado, a lista virá do arquivo.
+        List<Usuario> usuarios = new ArrayList<>();
+        AutenticacaoService autenticacao = new AutenticacaoService(usuarios);
+        CadastroService cadastro = new CadastroService(usuarios);
 
-       // Cliente de teste, só para ver a navegação funcionando
-       Cliente cliente = new Cliente("Ana", "ana@email.com", "123", new Endereco(2, 3), "529.982.247-25", 50.0);
-       teste.abrirAreaDoUsuario(cliente);
+        JanelaPrincipal janela = new JanelaPrincipal();
+        janela.desenha();
+        janela.mostrarTela(new TelaLogin(janela, autenticacao, cadastro));
     }
 }
