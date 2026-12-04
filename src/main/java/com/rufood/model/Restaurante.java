@@ -60,6 +60,19 @@ public class Restaurante extends Usuario implements Avaliavel {
     }
 
     public void adicionarProduto(String nomeSecao, Produto produto) throws ValidacaoException {
+        exigirSecao(nomeSecao).adicionarProduto(produto);
+    }
+
+    public void editarProduto(String nomeSecao, Produto produtoAtual, Produto produtoAtualizado)
+            throws ValidacaoException {
+        exigirSecao(nomeSecao).editarProduto(produtoAtual, produtoAtualizado);
+    }
+
+    public void removerProduto(String nomeSecao, Produto produto) throws ValidacaoException {
+        exigirSecao(nomeSecao).removerProduto(produto);
+    }
+
+    private Secao exigirSecao(String nomeSecao) throws ValidacaoException {
         if (nomeSecao == null || nomeSecao.isBlank()) {
             throw new ValidacaoException("Informe a seção do cardápio.");
         }
@@ -67,7 +80,7 @@ public class Restaurante extends Usuario implements Avaliavel {
         if (secao == null) {
             throw new ValidacaoException("A seção informada não existe no cardápio.");
         }
-        secao.adicionarProduto(produto);
+        return secao;
     }
 
     private Secao buscarSecao(String nome) {

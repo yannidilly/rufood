@@ -51,4 +51,21 @@ public class Secao {
         }
         produtos.add(produto);
     }
+
+    void editarProduto(Produto produtoAtual, Produto produtoAtualizado) throws ValidacaoException {
+        if (produtoAtualizado == null) {
+            throw new ValidacaoException("Informe os novos dados do produto.");
+        }
+        int indice = produtos.indexOf(produtoAtual);
+        if (indice < 0) {
+            throw new ValidacaoException("O produto selecionado não existe nesta seção.");
+        }
+        produtos.set(indice, produtoAtualizado);
+    }
+
+    void removerProduto(Produto produto) throws ValidacaoException {
+        if (!produtos.remove(produto)) {
+            throw new ValidacaoException("O produto selecionado não existe nesta seção.");
+        }
+    }
 }
