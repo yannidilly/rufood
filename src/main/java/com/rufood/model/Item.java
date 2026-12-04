@@ -19,7 +19,8 @@ public class Item {
   }
 
   public Produto getProduto() {
-    return produto;
+    Produto copiaProduto = this.produto;
+    return copiaProduto;
   }
 
   public int getQuantidade() {
