@@ -34,6 +34,17 @@ public class Secao {
         return new ArrayList<>(produtos);
     }
 
+    void definirPratoDoDia(Produto produto, boolean pratoDoDia) throws ValidacaoException {
+        int indice = produtos.indexOf(produto);
+        if (indice < 0) {
+            throw new ValidacaoException("O produto selecionado não existe nesta seção.");
+        }
+        if (produto.isPratoDoDia() != pratoDoDia) {
+            produtos.set(indice, new Produto(produto.getNome(), produto.getDescricao(),
+                    produto.getPreco(), produto.isDisponivel(), pratoDoDia));
+        }
+    }
+
     void adicionarProduto(Produto produto) throws ValidacaoException {
         if (produto == null) {
             throw new ValidacaoException("Informe um produto para adicionar à seção.");
