@@ -15,6 +15,7 @@ import java.util.List;
 
 import com.rufood.exception.RestauranteFechadoException;
 import com.rufood.exception.ValidacaoException;
+import com.rufood.util.Validador;
 
 public class Restaurante extends Usuario implements Avaliavel {
     private String cnpj;
@@ -76,9 +77,9 @@ public class Restaurante extends Usuario implements Avaliavel {
     }
 
     public Restaurante(String nome, String email, String senha, Endereco endereco, String cnpj, String tipoComida,
-            int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) {
+            int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) throws ValidacaoException {
         super(nome, email, senha, endereco);
-        this.cnpj = cnpj;
+        setCnpj(cnpj);
         this.tipoComida = tipoComida;
         this.horaAbertura = horaAbertura;
         this.horaFechamento = horaFechamento;
@@ -89,6 +90,11 @@ public class Restaurante extends Usuario implements Avaliavel {
 
     public String getCnpj() {
         return cnpj;
+    }
+
+    public void setCnpj(String cnpj) throws ValidacaoException {
+        Validador.validarCnpj(cnpj);
+        this.cnpj = cnpj.trim();
     }
 
     public String getTipoComida() {
