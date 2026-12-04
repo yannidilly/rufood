@@ -10,11 +10,9 @@ public abstract class Usuario {
 
     public abstract String descreverPerfil();
 
-  
     public Usuario(String nome, String email, String senha, Endereco endereco) {
         this(proximoID + 1, nome, email, senha, endereco);
     }
-
 
     protected Usuario(int id, String nome, String email, String senha, Endereco endereco) {
         this.id = id;

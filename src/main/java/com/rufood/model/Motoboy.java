@@ -1,23 +1,42 @@
 package com.rufood.model;
 
-public class Motoboy extends Usuario {
+import java.util.ArrayList;
+import java.util.List;
+
+
+public class Motoboy extends Usuario implements Avaliavel {
     private String cpf;
     private boolean disponivel;
     private double freteMinimo;
     private int volumeMaximo;
+    private List<Avaliacao> avaliacoes;
 
     @Override
     public String descreverPerfil() {
         return "Motoboy: " + getNome();
     }
 
-    public Motoboy(int id, String nome, String email, String senha, Endereco endereco, String cpf,
-            double freteMinimo, int volumeMaximo, boolean disponivel) {
-        super(id, nome, email, senha, endereco);
+    //Adicionar avaliacao -> interface Avaliavel
+    @Override
+    public void adicionarAvaliacao(Avaliacao avaliacao){
+        if(avaliacao != null)
+            avaliacoes.add(avaliacao);
+    }
+
+    // Get Avaliacoes -> interface Avaliavel
+    @Override 
+    public List<Avaliacao> getAvaliacoes(){
+        return new ArrayList<>(avaliacoes);
+    }
+
+    public Motoboy(String nome, String email, String senha, Endereco endereco, String cpf, double freteMinimo,
+            int volumeMaximo, boolean disponivel) {
+        super(nome, email, senha, endereco);
         this.cpf = cpf;
         this.freteMinimo = freteMinimo;
         this.volumeMaximo = volumeMaximo;
         this.disponivel = disponivel;
+        avaliacoes = new ArrayList<>();
     }
 
     public String getCpf() {

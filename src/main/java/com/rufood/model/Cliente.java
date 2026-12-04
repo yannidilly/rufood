@@ -1,4 +1,16 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.model;
+
+import com.rufood.exception.ValidacaoException;
 
 public class Cliente extends Usuario {
     private String cpf;
@@ -21,5 +33,11 @@ public class Cliente extends Usuario {
 
     public double getSaldo() {
         return saldo;
+    }
+
+    public void adicionarCredito(double valor) throws ValidacaoException {
+        if(valor <= 0 || !Double.isFinite(valor))
+            throw new ValidacaoException("O valor para adicionar crédito deve ser maior que zero.");
+        this.saldo += valor;
     }
 }

@@ -1,27 +1,90 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.model;
 
-public class Restaurante extends Usuario {
+import java.util.ArrayList;
+import java.util.List;
+
+import com.rufood.exception.RestauranteFechadoException;
+import com.rufood.exception.ValidacaoException;
+
+public class Restaurante extends Usuario implements Avaliavel {
     private String cnpj;
     private String tipoComida;
     private int horaAbertura;
     private int horaFechamento;
     private boolean aberto;
     private int limitePedidos;
+    private List<Avaliacao> avaliacoes;
+    private final List<Secao> cardapio = new ArrayList<>();
+
+    public List<Secao> getCardapio() {
+        return new ArrayList<>(cardapio);
+    }
+
+    public void adicionarSecao(String nome) throws ValidacaoException {
+        Secao novaSecao = new Secao(nome);
+        if (buscarSecao(novaSecao.getNome()) != null) {
+            throw new ValidacaoException("Já existe uma seção com esse nome no cardápio.");
+        }
+        cardapio.add(novaSecao);
+    }
+
+    public void adicionarProduto(String nomeSecao, Produto produto) throws ValidacaoException {
+        if (nomeSecao == null || nomeSecao.isBlank()) {
+            throw new ValidacaoException("Informe a seção do cardápio.");
+        }
+        Secao secao = buscarSecao(nomeSecao.trim());
+        if (secao == null) {
+            throw new ValidacaoException("A seção informada não existe no cardápio.");
+        }
+        secao.adicionarProduto(produto);
+    }
+
+    private Secao buscarSecao(String nome) {
+        for (Secao secao : cardapio) {
+            if (secao.getNome().equalsIgnoreCase(nome)) {
+                return secao;
+            }
+        }
+        return null;
+    }
 
     @Override
     public String descreverPerfil() {
         return "Restaurante: " + getNome();
     }
 
-       public Restaurante(int id, String nome, String email, String senha, Endereco endereco, String cnpj,
-            String tipoComida, int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) {
-        super(id, nome, email, senha, endereco);
+    //Adicionar avaliacao -> interface Avaliavel
+    @Override
+    public void adicionarAvaliacao(Avaliacao avaliacao){
+        if(avaliacao != null)
+            avaliacoes.add(avaliacao);
+    }
+    // Get Avaliacoes -> interface Avaliavel
+    @Override 
+    public List<Avaliacao> getAvaliacoes(){
+        return new ArrayList<>(avaliacoes);
+    }
+
+    public Restaurante(String nome, String email, String senha, Endereco endereco, String cnpj, String tipoComida,
+            int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) {
+        super(nome, email, senha, endereco);
         this.cnpj = cnpj;
         this.tipoComida = tipoComida;
         this.horaAbertura = horaAbertura;
         this.horaFechamento = horaFechamento;
         this.aberto = aberto;
         this.limitePedidos = limitePedidos;
+        avaliacoes = new ArrayList<>();
     }
 
     public String getCnpj() {
@@ -46,6 +109,26 @@ public class Restaurante extends Usuario {
 
     public int getLimitePedidos() {
         return limitePedidos;
+    }
+
+    public void configurarFuncionamento(String tipoComida, int horaAbertura, int horaFechamento, boolean aberto)
+            throws ValidacaoException {
+        if (tipoComida == null || tipoComida.isBlank()) {
+            throw new ValidacaoException("Informe o tipo de comida do restaurante.");
+        }
+        if (horaAbertura < 0 || horaAbertura > 23 || horaFechamento < 0 || horaFechamento > 23) {
+            throw new ValidacaoException("Informe horários entre 0 e 23 horas.");
+        }
+        setTipoComida(tipoComida.trim());
+        setHoraAbertura(horaAbertura);
+        setHoraFechamento(horaFechamento);
+        setAberto(aberto);
+    }
+
+    public void validarRecebimentoPedido() throws RestauranteFechadoException {
+        if (!isAberto()) {
+            throw new RestauranteFechadoException();
+        }
     }
 
     public void setTipoComida(String tipoComida) {

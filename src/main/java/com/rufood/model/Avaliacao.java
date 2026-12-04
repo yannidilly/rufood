@@ -3,6 +3,7 @@ package com.rufood.model;
 import java.time.LocalDateTime;
 
 import com.rufood.exception.ValidacaoException;
+import com.rufood.util.Validador;
 
 public class Avaliacao {
     private static final int MENOR_NOTA = 1;
@@ -20,7 +21,7 @@ public class Avaliacao {
         this(nota, comentario, LocalDateTime.now(), pedidoId, clienteId, avaliadoId);
     }
 
-    public Avaliacao(int nota, String comentario, LocalDateTime agora, int pedidoId, int clienteId, int avaliadoId) throws ValidacaoException{
+    public Avaliacao(int nota, String comentario, LocalDateTime agora, int pedidoId, int clienteId, int avaliadoId) throws ValidacaoException {
         if(nota < MENOR_NOTA || nota > MAIOR_NOTA)
             throw new ValidacaoException("Nota inválida: Deve estar entre 1 e 5");
         this.nota = nota;
@@ -35,9 +36,15 @@ public class Avaliacao {
         else
             this.horario = agora;
 
-        this.pedidoId = pedidoId; // Validar depois
-        this.clienteId = clienteId; // Validar depois
-        this.avaliadoId = avaliadoId; // Validar depois
+        Validador.validarPositivo(pedidoId, "ID do pedido");
+        this.pedidoId = pedidoId;
+
+        Validador.validarPositivo(clienteId, "ID do cliente");
+        this.clienteId = clienteId;
+
+        Validador.validarPositivo(avaliadoId, "ID do avaliado");
+        this.avaliadoId = avaliadoId;
+
     }
 
     public int getNota(){
