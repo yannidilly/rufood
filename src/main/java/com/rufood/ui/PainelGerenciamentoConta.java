@@ -1,21 +1,26 @@
 /*
- * Autor: Davi Santos - Matrícula: 202565136AC
- * Projeto RUFood — DCC025 Orientação a Objetos (UFJF)
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
  */
 package com.rufood.ui;
 
-import com.rufood.exception.DadosInvalidosException;
-import com.rufood.exception.RemocaoContaException;
-import com.rufood.exception.UsuarioNaoEncontradoException;
-import com.rufood.model.Cliente;
-import com.rufood.model.Endereco;
-import com.rufood.model.Motoboy;
-import com.rufood.model.Restaurante;
-import com.rufood.model.Usuario;
-import com.rufood.service.ContaService;
+import java.awt.BorderLayout;
+import java.awt.CardLayout;
+import java.awt.FlowLayout;
+import java.awt.GridLayout;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
+import java.util.Locale;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
@@ -23,23 +28,38 @@ import javax.swing.JPasswordField;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
-import java.awt.BorderLayout;
-import java.awt.FlowLayout;
-import java.awt.GridLayout;
-import java.awt.event.ActionEvent;
-import java.awt.event.ActionListener;
-import java.util.Locale;
+
+import com.rufood.exception.PersistenciaException;
+import com.rufood.exception.RemocaoContaException;
+import com.rufood.exception.RufoodException;
+import com.rufood.exception.ValidacaoException;
+import com.rufood.model.Cliente;
+import com.rufood.model.Endereco;
+import com.rufood.model.Motoboy;
+import com.rufood.model.Restaurante;
+import com.rufood.model.Usuario;
+import com.rufood.service.ContaService;
 
 /**
  * Painel gráfico reutilizável em Swing para gerenciamento da conta do usuário logado (GUI-06).
  * Estritamente desacoplado das regras de negócio: coleta dados, invoca {@link ContaService}
- * e apresenta feedback visual por meio de diálogos {@link JOptionPane}.
- * Utiliza exclusivamente Layout Managers padrão (proibido posicionamento absoluto).
+ * e apresenta feedback visual centralizado via {@link JOptionPane}.
+ * Utiliza exclusivamente Layout Managers padrão (sem posicionamento absoluto).
  */
-// TODO: Integrar este JPanel na janela principal do sistema [Membro responsável / GUI-01]
+// TODO [PLACEHOLDER - Aguardando GUI-01]: integrar este JPanel à navegação/aba de conta em JanelaPrincipal (ou TelaUsuario)
 public final class PainelGerenciamentoConta extends JPanel {
 
     private static final long serialVersionUID = 1L;
+
+    private static final String CARD_CLIENTE = "CLIENTE";
+    private static final String CARD_RESTAURANTE = "RESTAURANTE";
+    private static final String CARD_MOTOBOY = "MOTOBOY";
+    private static final String CARD_GENERICO = "GENERICO";
+
+    @FunctionalInterface
+    private interface AcaoNegocio {
+        void executar() throws RufoodException;
+    }
 
     private final transient ContaService contaService;
     private final transient Runnable aoRemoverContaCallback;
@@ -49,21 +69,35 @@ public final class PainelGerenciamentoConta extends JPanel {
     private final JLabel lblPerfilValor = new JLabel();
     private final JLabel lblResumoExtraValor = new JLabel();
 
+    // Dados comuns (Usuario)
     private final JTextField txtNome = new JTextField(22);
-    private final JTextField txtLogin = new JTextField(18);
-    private final JTextField txtTelefone = new JTextField(16);
-
-    private final JTextField txtLogradouro = new JTextField(22);
-    private final JTextField txtNumero = new JTextField(8);
-    private final JTextField txtBairro = new JTextField(16);
+    private final JTextField txtEmail = new JTextField(22);
     private final JTextField txtCoordenadaX = new JTextField(6);
     private final JTextField txtCoordenadaY = new JTextField(6);
 
-    private final JTextField txtDocumentoEspecifico = new JTextField(18);
-    private final JTextField txtCampoExtraPerfil = new JTextField(14);
-    private final JLabel lblDocumentoEspecifico = new JLabel("Documento:");
-    private final JLabel lblCampoExtraPerfil = new JLabel("Detalhe do Perfil:");
+    // Painel dinâmico de campos específicos por perfil (CardLayout)
+    private final CardLayout cardLayoutEspecifico = new CardLayout();
+    private final JPanel painelCamposEspecificos = new JPanel(cardLayoutEspecifico);
 
+    // Campos de Cliente
+    private final JTextField txtCpfCliente = new JTextField(16);
+    private final JTextField txtSaldoCliente = new JTextField(12);
+
+    // Campos de Restaurante
+    private final JTextField txtCnpjRestaurante = new JTextField(18);
+    private final JTextField txtTipoComida = new JTextField(18);
+    private final JTextField txtHoraAbertura = new JTextField(6);
+    private final JTextField txtHoraFechamento = new JTextField(6);
+    private final JTextField txtLimitePedidos = new JTextField(6);
+    private final JCheckBox chkRestauranteAberto = new JCheckBox("Restaurante aberto para pedidos");
+
+    // Campos de Motoboy
+    private final JTextField txtCpfMotoboy = new JTextField(16);
+    private final JTextField txtFreteMinimo = new JTextField(10);
+    private final JTextField txtVolumeMaximo = new JTextField(6);
+    private final JCheckBox chkMotoboyDisponivel = new JCheckBox("Disponível para entregas");
+
+    // Segurança e exclusão
     private final JPasswordField txtSenhaAtual = new JPasswordField(18);
     private final JPasswordField txtNovaSenha = new JPasswordField(18);
 
@@ -107,19 +141,20 @@ public final class PainelGerenciamentoConta extends JPanel {
         this.usuarioAtual = usuario;
         definirControlesHabilitados(true);
 
-        lblIdValor.setText(usuario.getId());
-        lblPerfilValor.setText(usuario.getPerfil());
+        lblIdValor.setText(Integer.toString(usuario.getId()));
+        lblPerfilValor.setText(usuario.descreverPerfil());
 
-        txtNome.setText(usuario.getNome());
-        txtLogin.setText(usuario.getLogin());
-        txtTelefone.setText(usuario.getTelefone());
+        txtNome.setText(usuario.getNome() != null ? usuario.getNome() : "");
+        txtEmail.setText(usuario.getEmail() != null ? usuario.getEmail() : "");
 
         Endereco endereco = usuario.getEndereco();
-        txtLogradouro.setText(endereco.getLogradouro());
-        txtNumero.setText(endereco.getNumero());
-        txtBairro.setText(endereco.getBairro());
-        txtCoordenadaX.setText(Integer.toString(endereco.getCoordenadaX()));
-        txtCoordenadaY.setText(Integer.toString(endereco.getCoordenadaY()));
+        if (endereco != null) {
+            txtCoordenadaX.setText(Integer.toString(endereco.getX()));
+            txtCoordenadaY.setText(Integer.toString(endereco.getY()));
+        } else {
+            txtCoordenadaX.setText("");
+            txtCoordenadaY.setText("");
+        }
 
         txtSenhaAtual.setText("");
         txtNovaSenha.setText("");
@@ -131,10 +166,14 @@ public final class PainelGerenciamentoConta extends JPanel {
         JTabbedPane abas = new JTabbedPane();
 
         JPanel abaCadastro = new JPanel(new BorderLayout(8, 8));
-        JPanel containerFormularios = new JPanel(new GridLayout(3, 1, 8, 8));
-        containerFormularios.add(criarPainelDadosComuns());
-        containerFormularios.add(criarPainelEndereco());
-        containerFormularios.add(criarPainelDadosEspecificos());
+        JPanel containerFormularios = new JPanel(new BorderLayout(8, 8));
+
+        JPanel blocoSuperior = new JPanel(new GridLayout(2, 1, 8, 8));
+        blocoSuperior.add(criarPainelDadosComuns());
+        blocoSuperior.add(criarPainelEndereco());
+
+        containerFormularios.add(blocoSuperior, BorderLayout.NORTH);
+        containerFormularios.add(criarPainelDadosEspecificos(), BorderLayout.CENTER);
 
         abaCadastro.add(new JScrollPane(containerFormularios), BorderLayout.CENTER);
         abaCadastro.add(criarBarraBotoesCadastro(), BorderLayout.SOUTH);
@@ -168,33 +207,21 @@ public final class PainelGerenciamentoConta extends JPanel {
     }
 
     private JPanel criarPainelDadosComuns() {
-        JPanel painel = new JPanel(new GridLayout(3, 2, 8, 6));
+        JPanel painel = new JPanel(new GridLayout(2, 2, 8, 6));
         painel.setBorder(BorderFactory.createTitledBorder("Dados Pessoais / Cadastrais"));
 
         painel.add(new JLabel("Nome completo / Fantasia:"));
         painel.add(txtNome);
 
-        painel.add(new JLabel("Login de acesso:"));
-        painel.add(txtLogin);
-
-        painel.add(new JLabel("Telefone:"));
-        painel.add(txtTelefone);
+        painel.add(new JLabel("E-mail de acesso:"));
+        painel.add(txtEmail);
 
         return painel;
     }
 
     private JPanel criarPainelEndereco() {
-        JPanel painel = new JPanel(new GridLayout(5, 2, 8, 6));
-        painel.setBorder(BorderFactory.createTitledBorder("Endereço e Coordenadas (km)"));
-
-        painel.add(new JLabel("Logradouro:"));
-        painel.add(txtLogradouro);
-
-        painel.add(new JLabel("Número:"));
-        painel.add(txtNumero);
-
-        painel.add(new JLabel("Bairro:"));
-        painel.add(txtBairro);
+        JPanel painel = new JPanel(new GridLayout(2, 2, 8, 6));
+        painel.setBorder(BorderFactory.createTitledBorder("Endereço — Coordenadas (km)"));
 
         painel.add(new JLabel("Coordenada X (inteiro em km):"));
         painel.add(txtCoordenadaX);
@@ -206,16 +233,51 @@ public final class PainelGerenciamentoConta extends JPanel {
     }
 
     private JPanel criarPainelDadosEspecificos() {
-        JPanel painel = new JPanel(new GridLayout(2, 2, 8, 6));
-        painel.setBorder(BorderFactory.createTitledBorder("Dados Específicos do Perfil"));
+        painelCamposEspecificos.setBorder(BorderFactory.createTitledBorder("Dados Específicos do Perfil"));
 
-        painel.add(lblDocumentoEspecifico);
-        painel.add(txtDocumentoEspecifico);
+        // Card Cliente
+        JPanel cardCliente = new JPanel(new GridLayout(2, 2, 8, 6));
+        txtSaldoCliente.setEditable(false);
+        cardCliente.add(new JLabel("CPF:"));
+        cardCliente.add(txtCpfCliente);
+        cardCliente.add(new JLabel("Saldo disponível (somente leitura):"));
+        cardCliente.add(txtSaldoCliente);
 
-        painel.add(lblCampoExtraPerfil);
-        painel.add(txtCampoExtraPerfil);
+        // Card Restaurante
+        JPanel cardRestaurante = new JPanel(new GridLayout(6, 2, 8, 6));
+        cardRestaurante.add(new JLabel("CNPJ:"));
+        cardRestaurante.add(txtCnpjRestaurante);
+        cardRestaurante.add(new JLabel("Tipo de comida:"));
+        cardRestaurante.add(txtTipoComida);
+        cardRestaurante.add(new JLabel("Hora de abertura (0 a 23):"));
+        cardRestaurante.add(txtHoraAbertura);
+        cardRestaurante.add(new JLabel("Hora de fechamento (0 a 23):"));
+        cardRestaurante.add(txtHoraFechamento);
+        cardRestaurante.add(new JLabel("Limite de pedidos em andamento:"));
+        cardRestaurante.add(txtLimitePedidos);
+        cardRestaurante.add(new JLabel("Status de funcionamento:"));
+        cardRestaurante.add(chkRestauranteAberto);
 
-        return painel;
+        // Card Motoboy
+        JPanel cardMotoboy = new JPanel(new GridLayout(4, 2, 8, 6));
+        cardMotoboy.add(new JLabel("CPF:"));
+        cardMotoboy.add(txtCpfMotoboy);
+        cardMotoboy.add(new JLabel("Frete mínimo (R$):"));
+        cardMotoboy.add(txtFreteMinimo);
+        cardMotoboy.add(new JLabel("Volume máximo de entrega:"));
+        cardMotoboy.add(txtVolumeMaximo);
+        cardMotoboy.add(new JLabel("Disponibilidade:"));
+        cardMotoboy.add(chkMotoboyDisponivel);
+
+        // Card Genérico
+        JPanel cardGenerico = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        cardGenerico.add(new JLabel("Este perfil não possui campos adicionais editáveis."));
+
+        painelCamposEspecificos.add(cardCliente, CARD_CLIENTE);
+        painelCamposEspecificos.add(cardRestaurante, CARD_RESTAURANTE);
+        painelCamposEspecificos.add(cardMotoboy, CARD_MOTOBOY);
+        painelCamposEspecificos.add(cardGenerico, CARD_GENERICO);
+        return painelCamposEspecificos;
     }
 
     private JPanel criarBarraBotoesCadastro() {
@@ -242,7 +304,7 @@ public final class PainelGerenciamentoConta extends JPanel {
         JPanel painelZonaPerigo = new JPanel(new BorderLayout(8, 8));
         painelZonaPerigo.setBorder(BorderFactory.createTitledBorder("Remoção Permanente de Conta"));
         JLabel avisoExclusao = new JLabel(
-                "A exclusão remove permanentemente seu cadastro do RUFood e encerra sua sessão.");
+                "A exclusão remove permanentemente seu cadastro do RUFood (se não houver pedidos em andamento) e encerra sua sessão.");
         JPanel barraExclusao = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         barraExclusao.add(btnRemoverConta);
 
@@ -263,86 +325,90 @@ public final class PainelGerenciamentoConta extends JPanel {
 
     private void preencherSecaoEspecificaPorPerfil(Usuario usuario) {
         if (usuario instanceof Cliente cliente) {
-            lblDocumentoEspecifico.setText("CPF (somente números ou formatado):");
-            txtDocumentoEspecifico.setText(cliente.getCpf());
-
-            lblCampoExtraPerfil.setText("Saldo disponível (somente leitura):");
-            txtCampoExtraPerfil.setText("R$ " + cliente.getSaldo());
-            txtCampoExtraPerfil.setEditable(false);
-
-            lblResumoExtraValor.setText("Saldo: R$ " + cliente.getSaldo());
+            txtCpfCliente.setText(cliente.getCpf() != null ? cliente.getCpf() : "");
+            txtSaldoCliente.setText(String.format(Locale.US, "R$ %.2f", cliente.getSaldo()));
+            lblResumoExtraValor.setText(String.format(Locale.US, "Saldo: R$ %.2f", cliente.getSaldo()));
+            cardLayoutEspecifico.show(painelCamposEspecificos, CARD_CLIENTE);
         } else if (usuario instanceof Restaurante restaurante) {
-            lblDocumentoEspecifico.setText("CNPJ:");
-            txtDocumentoEspecifico.setText(restaurante.getCnpj());
-
-            lblCampoExtraPerfil.setText("Limite de pedidos simultâneos:");
-            txtCampoExtraPerfil.setText(Integer.toString(restaurante.getLimitePedidosSimultaneos()));
-            txtCampoExtraPerfil.setEditable(true);
+            txtCnpjRestaurante.setText(restaurante.getCnpj() != null ? restaurante.getCnpj() : "");
+            txtTipoComida.setText(restaurante.getTipoComida() != null ? restaurante.getTipoComida() : "");
+            txtHoraAbertura.setText(Integer.toString(restaurante.getHoraAbertura()));
+            txtHoraFechamento.setText(Integer.toString(restaurante.getHoraFechamento()));
+            txtLimitePedidos.setText(Integer.toString(restaurante.getLimitePedidos()));
+            chkRestauranteAberto.setSelected(restaurante.isAberto());
 
             lblResumoExtraValor.setText(String.format(
                     Locale.US, "Média: %.1f ★ | %s",
                     restaurante.calcularMediaAvaliacoes(),
                     restaurante.isAberto() ? "Aberto" : "Fechado"));
+            cardLayoutEspecifico.show(painelCamposEspecificos, CARD_RESTAURANTE);
         } else if (usuario instanceof Motoboy motoboy) {
-            lblDocumentoEspecifico.setText("CPF:");
-            txtDocumentoEspecifico.setText(motoboy.getCpf());
-
-            lblCampoExtraPerfil.setText("Placa do veículo:");
-            txtCampoExtraPerfil.setText(motoboy.getPlacaVeiculo());
-            txtCampoExtraPerfil.setEditable(true);
+            txtCpfMotoboy.setText(motoboy.getCpf() != null ? motoboy.getCpf() : "");
+            txtFreteMinimo.setText(String.format(Locale.US, "%.2f", motoboy.getFreteMinimo()));
+            txtVolumeMaximo.setText(Integer.toString(motoboy.getVolumeMaximo()));
+            chkMotoboyDisponivel.setSelected(motoboy.isDisponivel());
 
             lblResumoExtraValor.setText(String.format(
-                    Locale.US, "Média: %.1f ★ | Gorjetas: R$ %s",
+                    Locale.US, "Média: %.1f ★ | %s",
                     motoboy.calcularMediaAvaliacoes(),
-                    motoboy.getSaldoGorjetas()));
+                    motoboy.isDisponivel() ? "Disponível" : "Indisponível"));
+            cardLayoutEspecifico.show(painelCamposEspecificos, CARD_MOTOBOY);
         } else {
-            lblDocumentoEspecifico.setText("Informação adicional:");
-            txtDocumentoEspecifico.setText("-");
-            txtDocumentoEspecifico.setEditable(false);
-
-            lblCampoExtraPerfil.setText("Complemento:");
-            txtCampoExtraPerfil.setText("-");
-            txtCampoExtraPerfil.setEditable(false);
-
             lblResumoExtraValor.setText("");
+            cardLayoutEspecifico.show(painelCamposEspecificos, CARD_GENERICO);
         }
     }
 
-    private Endereco construirEnderecoDosCampos() throws DadosInvalidosException {
+    private Endereco construirEnderecoDosCampos() throws ValidacaoException {
         int coordX = converterInteiroCampo(txtCoordenadaX.getText(), "Coordenada X");
         int coordY = converterInteiroCampo(txtCoordenadaY.getText(), "Coordenada Y");
-        return new Endereco(
-                txtLogradouro.getText(),
-                txtNumero.getText(),
-                txtBairro.getText(),
-                coordX,
-                coordY);
+        return new Endereco(coordX, coordY);
     }
 
-    private int converterInteiroCampo(String textoBruto, String nomeCampo)
-            throws DadosInvalidosException {
+    private int converterInteiroCampo(String textoBruto, String nomeCampo) throws ValidacaoException {
         if (textoBruto == null || textoBruto.trim().isEmpty()) {
-            throw new DadosInvalidosException("O campo '" + nomeCampo + "' deve ser preenchido.");
+            throw new ValidacaoException("O campo '" + nomeCampo + "' é obrigatório.");
         }
         try {
             return Integer.parseInt(textoBruto.trim());
         } catch (NumberFormatException ex) {
-            throw new DadosInvalidosException(
-                    "O campo '" + nomeCampo + "' deve conter um número inteiro válido.", ex);
+            throw new ValidacaoException("O campo '" + nomeCampo + "' deve conter um número inteiro válido.");
+        }
+    }
+
+    private double converterDecimalCampo(String textoBruto, String nomeCampo) throws ValidacaoException {
+        if (textoBruto == null || textoBruto.trim().isEmpty()) {
+            throw new ValidacaoException("O campo '" + nomeCampo + "' é obrigatório.");
+        }
+        try {
+            String normalizado = textoBruto.trim().replace(',', '.');
+            return Double.parseDouble(normalizado);
+        } catch (NumberFormatException ex) {
+            throw new ValidacaoException("O campo '" + nomeCampo + "' deve conter um valor numérico válido.");
         }
     }
 
     private void definirControlesHabilitados(boolean habilitado) {
         txtNome.setEditable(habilitado);
-        txtLogin.setEditable(habilitado);
-        txtTelefone.setEditable(habilitado);
-        txtLogradouro.setEditable(habilitado);
-        txtNumero.setEditable(habilitado);
-        txtBairro.setEditable(habilitado);
+        txtEmail.setEditable(habilitado);
         txtCoordenadaX.setEditable(habilitado);
         txtCoordenadaY.setEditable(habilitado);
-        txtDocumentoEspecifico.setEditable(habilitado);
-        txtCampoExtraPerfil.setEditable(habilitado);
+
+        txtCpfCliente.setEditable(habilitado);
+        txtSaldoCliente.setEditable(false);
+
+        txtCnpjRestaurante.setEditable(habilitado);
+        txtTipoComida.setEditable(habilitado);
+        txtHoraAbertura.setEditable(habilitado);
+        txtHoraFechamento.setEditable(habilitado);
+        txtLimitePedidos.setEditable(habilitado);
+        chkRestauranteAberto.setEnabled(habilitado);
+
+        txtCpfMotoboy.setEditable(habilitado);
+        txtFreteMinimo.setEditable(habilitado);
+        txtVolumeMaximo.setEditable(habilitado);
+        chkMotoboyDisponivel.setEnabled(habilitado);
+
         txtSenhaAtual.setEditable(habilitado);
         txtNovaSenha.setEditable(habilitado);
 
@@ -352,50 +418,88 @@ public final class PainelGerenciamentoConta extends JPanel {
         btnRemoverConta.setEnabled(habilitado);
     }
 
+    /**
+     * Tratamento centralizado de exceções de domínio da hierarquia {@link RufoodException}.
+     */
+    // TODO [PLACEHOLDER - Aguardando GUI-01]: delegar para Dialogos.executar quando a classe utilitária estiver na main
+    private void executarComTratamento(AcaoNegocio acao) {
+        try {
+            acao.executar();
+        } catch (ValidacaoException ex) {
+            JOptionPane.showMessageDialog(
+                    PainelGerenciamentoConta.this,
+                    ex.getMessage(),
+                    "Dados Inválidos",
+                    JOptionPane.WARNING_MESSAGE);
+        } catch (RemocaoContaException ex) {
+            JOptionPane.showMessageDialog(
+                    PainelGerenciamentoConta.this,
+                    ex.getMessage(),
+                    "Exclusão Bloqueada",
+                    JOptionPane.WARNING_MESSAGE);
+        } catch (PersistenciaException ex) {
+            JOptionPane.showMessageDialog(
+                    PainelGerenciamentoConta.this,
+                    ex.getMessage(),
+                    "Erro de Persistência",
+                    JOptionPane.ERROR_MESSAGE);
+        } catch (RufoodException ex) {
+            JOptionPane.showMessageDialog(
+                    PainelGerenciamentoConta.this,
+                    ex.getMessage(),
+                    "Erro no RUFood",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private final class SalvarAlteracoesListener implements ActionListener {
         @Override
         public void actionPerformed(ActionEvent evento) {
-            try {
+            executarComTratamento(() -> {
                 Endereco novoEndereco = construirEnderecoDosCampos();
                 String nome = txtNome.getText();
-                String login = txtLogin.getText();
-                String telefone = txtTelefone.getText();
+                String email = txtEmail.getText();
                 Usuario atualizado;
 
                 if (usuarioAtual instanceof Cliente) {
                     atualizado = contaService.editarCliente(
                             usuarioAtual.getId(),
                             nome,
-                            login,
-                            telefone,
+                            email,
                             novoEndereco,
-                            txtDocumentoEspecifico.getText());
+                            txtCpfCliente.getText());
                 } else if (usuarioAtual instanceof Restaurante) {
-                    int novoLimite = converterInteiroCampo(
-                            txtCampoExtraPerfil.getText(), "Limite de pedidos simultâneos");
+                    int horaAbertura = converterInteiroCampo(txtHoraAbertura.getText(), "Hora de abertura");
+                    int horaFechamento = converterInteiroCampo(txtHoraFechamento.getText(), "Hora de fechamento");
+                    int limitePedidos = converterInteiroCampo(txtLimitePedidos.getText(), "Limite de pedidos");
                     atualizado = contaService.editarRestaurante(
                             usuarioAtual.getId(),
                             nome,
-                            login,
-                            telefone,
+                            email,
                             novoEndereco,
-                            txtDocumentoEspecifico.getText(),
-                            novoLimite);
+                            txtCnpjRestaurante.getText(),
+                            txtTipoComida.getText(),
+                            horaAbertura,
+                            horaFechamento,
+                            chkRestauranteAberto.isSelected(),
+                            limitePedidos);
                 } else if (usuarioAtual instanceof Motoboy) {
+                    double freteMinimo = converterDecimalCampo(txtFreteMinimo.getText(), "Frete mínimo");
+                    int volumeMaximo = converterInteiroCampo(txtVolumeMaximo.getText(), "Volume máximo");
                     atualizado = contaService.editarMotoboy(
                             usuarioAtual.getId(),
                             nome,
-                            login,
-                            telefone,
+                            email,
                             novoEndereco,
-                            txtDocumentoEspecifico.getText(),
-                            txtCampoExtraPerfil.getText());
+                            txtCpfMotoboy.getText(),
+                            freteMinimo,
+                            volumeMaximo,
+                            chkMotoboyDisponivel.isSelected());
                 } else {
                     atualizado = contaService.editarDadosComuns(
                             usuarioAtual.getId(),
                             nome,
-                            login,
-                            telefone,
+                            email,
                             novoEndereco);
                 }
 
@@ -405,25 +509,7 @@ public final class PainelGerenciamentoConta extends JPanel {
                         "Dados cadastrais atualizados com sucesso!",
                         "Conta Atualizada",
                         JOptionPane.INFORMATION_MESSAGE);
-            } catch (DadosInvalidosException ex) {
-                JOptionPane.showMessageDialog(
-                        PainelGerenciamentoConta.this,
-                        ex.getMessage(),
-                        "Dados Inválidos",
-                        JOptionPane.WARNING_MESSAGE);
-            } catch (UsuarioNaoEncontradoException ex) {
-                JOptionPane.showMessageDialog(
-                        PainelGerenciamentoConta.this,
-                        ex.getMessage(),
-                        "Usuário Não Encontrado",
-                        JOptionPane.ERROR_MESSAGE);
-            } catch (IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(
-                        PainelGerenciamentoConta.this,
-                        ex.getMessage(),
-                        "Erro de Validação",
-                        JOptionPane.WARNING_MESSAGE);
-            }
+            });
         }
     }
 
@@ -437,7 +523,7 @@ public final class PainelGerenciamentoConta extends JPanel {
     private final class AlterarSenhaListener implements ActionListener {
         @Override
         public void actionPerformed(ActionEvent evento) {
-            try {
+            executarComTratamento(() -> {
                 String senhaAtual = new String(txtSenhaAtual.getPassword());
                 String novaSenha = new String(txtNovaSenha.getPassword());
                 contaService.alterarSenha(usuarioAtual.getId(), senhaAtual, novaSenha);
@@ -449,25 +535,7 @@ public final class PainelGerenciamentoConta extends JPanel {
                         "Senha alterada com sucesso!",
                         "Segurança da Conta",
                         JOptionPane.INFORMATION_MESSAGE);
-            } catch (DadosInvalidosException ex) {
-                JOptionPane.showMessageDialog(
-                        PainelGerenciamentoConta.this,
-                        ex.getMessage(),
-                        "Falha na Alteração de Senha",
-                        JOptionPane.WARNING_MESSAGE);
-            } catch (UsuarioNaoEncontradoException ex) {
-                JOptionPane.showMessageDialog(
-                        PainelGerenciamentoConta.this,
-                        ex.getMessage(),
-                        "Usuário Não Encontrado",
-                        JOptionPane.ERROR_MESSAGE);
-            } catch (IllegalArgumentException ex) {
-                JOptionPane.showMessageDialog(
-                        PainelGerenciamentoConta.this,
-                        ex.getMessage(),
-                        "Erro de Pré-condição",
-                        JOptionPane.WARNING_MESSAGE);
-            }
+            });
         }
     }
 
@@ -486,7 +554,7 @@ public final class PainelGerenciamentoConta extends JPanel {
                 return;
             }
 
-            try {
+            executarComTratamento(() -> {
                 contaService.removerConta(usuarioAtual.getId());
                 definirControlesHabilitados(false);
                 lblResumoExtraValor.setText("CONTA REMOVIDA — SESSÃO ENCERRADA");
@@ -496,19 +564,7 @@ public final class PainelGerenciamentoConta extends JPanel {
                         "Conta Removida",
                         JOptionPane.INFORMATION_MESSAGE);
                 aoRemoverContaCallback.run();
-            } catch (RemocaoContaException ex) {
-                JOptionPane.showMessageDialog(
-                        PainelGerenciamentoConta.this,
-                        ex.getMessage(),
-                        "Exclusão Bloqueada",
-                        JOptionPane.WARNING_MESSAGE);
-            } catch (UsuarioNaoEncontradoException ex) {
-                JOptionPane.showMessageDialog(
-                        PainelGerenciamentoConta.this,
-                        ex.getMessage(),
-                        "Usuário Não Encontrado",
-                        JOptionPane.ERROR_MESSAGE);
-            }
+            });
         }
     }
 }
