@@ -30,7 +30,7 @@ class MainTest {
         repo.salvar(existente);
         repo.salvar(restaurante);
 
-        Cliente ana = Main.carregarOuCriarClienteDemo(repo);
+        Cliente ana = Main.carregarOuCriarCliente(repo);
         assertNotEquals(1, ana.getId());
         assertNotEquals(2, ana.getId());
 
@@ -38,7 +38,7 @@ class MainTest {
 
         assertEquals(3, repo.listar().size());
         assertEquals("Cliente Demonstração", repo.buscar(1).getNome());
-        Cliente anaRecarregada = Main.carregarOuCriarClienteDemo(repo);
+        Cliente anaRecarregada = Main.carregarOuCriarCliente(repo);
         assertEquals(ana.getId(), anaRecarregada.getId());
         assertEquals(70.0, anaRecarregada.getSaldo(), 0.0001);
     }
