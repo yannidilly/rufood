@@ -80,15 +80,6 @@ Os cards estão no projeto **RUFood – Backlog** (aba Projects do GitHub). Cada
 
 ### Padrão do código Java
 
-Coloque este comentário no início de cada arquivo `.java`, antes da declaração de pacote. Substitua os campos pelos nomes completos e pelas matrículas dos autores e repita a linha para cada autor.
-
-```java
-/*
- * Autores
- * Nome completo (matrícula)
- */
-```
-
 - Use `PascalCase` em classes e interfaces, como `Restaurante` e `Avaliavel`.
 - Use `camelCase` em variáveis, atributos e métodos, como `limitePedidos` e `getLimitePedidos()`.
 - Use `MAIUSCULAS_COM_SUBLINHADO` em constantes e letras minúsculas nos nomes de pacotes.

@@ -1,6 +1,8 @@
 package com.rufood.model;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import com.rufood.exception.AvancoStatusNegadoException;
@@ -45,20 +47,10 @@ public class Pedido {
     return total;
   }
 
-  public double getTotal() {
+  public double getSubtotal() {
     double total = 0;
     for (Item item : itens) {
       total += item.getPreco();
-    }
-    double frete = Cobranca.calculaFrete(restaurante.getEndereco(), endereco);
-    // vai ser necessário refatorar a parte de cupom na DOM-07
-    if (cupom != null) {
-      total += frete - cupom.getDesconto();
-    } else {
-      total += frete;
-    }
-    if (total < 0) {
-      return 0;
     }
     return total;
   }
@@ -108,5 +100,37 @@ public class Pedido {
   public void retirarPedido(Motoboy motoboy) {
     situacao.avancarStatus(motoboy);
     this.motoboy = motoboy;
+  }
+
+  public double getFrete() {
+    return Cobranca.calculaFrete(restaurante.getEndereco(), endereco);
+  }
+
+  public double getDesconto() {
+    if (cupom == null) {
+      return 0;
+    }
+    return cupom.calcularDesconto(BigDecimal.valueOf(getSubtotal())).doubleValue();
+  }
+
+  public double getTotal() {
+    double total = getSubtotal() - getDesconto() + getFrete();
+    return Math.max(0, total);
+  }
+
+  public Cupom getCupom() {
+    return cupom;
+  }
+
+  public Restaurante getRestaurante() {
+    return restaurante;
+  }
+
+  public Endereco getEndereco() {
+    return endereco;
+  }
+
+  public List<Item> getItens() {
+    return Collections.unmodifiableList(itens);
   }
 }
