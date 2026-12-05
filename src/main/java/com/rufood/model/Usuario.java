@@ -27,7 +27,6 @@ public abstract class Usuario {
         this.email = email;
         this.senha = senha;
         this.endereco = endereco;
-
     }
 
     public int getId() {
