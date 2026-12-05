@@ -2,6 +2,7 @@ package com.rufood.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -23,29 +24,29 @@ class PedidosRestauranteServiceTest {
         Restaurante restaurante = restaurante(21, endereco);
         Restaurante mesmoRestaurante = restaurante(21, endereco);
         Restaurante outro = restaurante(22, endereco);
-        Cliente cliente = new Cliente("Cliente", "c@example.com", "", endereco, "52998224725", 50);
+        Cliente cliente = new Cliente("Cliente", "c@example.com", "", endereco, "52998224725", 200);
         Motoboy motoboy = new Motoboy("Motoboy", "m@example.com", "", endereco, "11144477735", 5, 10, true);
 
         Pedido entregue = novoPedido(restaurante, endereco, cliente);
-        entregue.avancarPedido(cliente);
+        entregue.confirmar(cliente, LocalDate.now());
         entregue.avancarPedido(restaurante);
         entregue.avancarPedido(restaurante);
         entregue.retirarPedido(motoboy);
         entregue.avancarPedido(cliente);
 
         Pedido emRetirada = novoPedido(restaurante, endereco, cliente);
-        emRetirada.avancarPedido(cliente);
+        emRetirada.confirmar(cliente, LocalDate.now());
         emRetirada.avancarPedido(restaurante);
         emRetirada.avancarPedido(restaurante);
 
         Pedido aguardando = novoPedido(restaurante, endereco, cliente);
-        aguardando.avancarPedido(cliente);
+        aguardando.confirmar(cliente, LocalDate.now());
         Pedido emPreparo = novoPedido(restaurante, endereco, cliente);
-        emPreparo.avancarPedido(cliente);
+        emPreparo.confirmar(cliente, LocalDate.now());
         emPreparo.avancarPedido(restaurante);
 
         Pedido alheio = novoPedido(outro, endereco, cliente);
-        alheio.avancarPedido(cliente);
+        alheio.confirmar(cliente, LocalDate.now());
         Pedido rascunho = novoPedido(restaurante, endereco, cliente);
 
         List<Pedido> pedidos = List.of(entregue, alheio, emRetirada, rascunho, aguardando, emPreparo);
