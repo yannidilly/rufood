@@ -35,6 +35,16 @@ java -cp target/classes com.rufood.Main
 
 Se aparecer `Hello world!`, o ambiente está pronto.
 
+### Contas de demonstração
+
+As contas abaixo são fictícias e estão em `data/usuarios.csv`, no formato do repositório de usuários. Use estas credenciais também no relatório de entrega.
+
+| Perfil | Login | Senha |
+| --- | --- | --- |
+| Cliente | `cliente@example.com` | `ClienteDemo123` |
+| Restaurante | `restaurante@example.com` | `RestauranteDemo123` |
+| Motoboy | `motoboy@example.com` | `MotoboyDemo123` |
+
 No VSCode, instale o **Extension Pack for Java** e clique em **Run** em cima do método `main`.
 
 ## Rodando os testes
