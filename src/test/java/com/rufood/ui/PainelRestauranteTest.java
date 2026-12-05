@@ -26,7 +26,7 @@ class PainelRestauranteTest {
     @Test
     void mostraProdutosDoCardapioEAplicaFuncionamento() throws Exception {
         Restaurante restaurante = new Restaurante("Restaurante", "r@example.com", "", new Endereco(1, 2),
-                "", "Variada", 10, 22, true, 10);
+                "11222333000181", "Variada", 10, 22, true, 10);
         restaurante.adicionarSecao("Combos");
         restaurante.adicionarProduto("Combos", new Produto("Sanduíche", "Descrição", 25, false, false));
 
@@ -60,7 +60,7 @@ class PainelRestauranteTest {
     @Test
     void destacaProdutosMarcadosDeSecoesDiferentes() throws Exception {
         Restaurante restaurante = new Restaurante("Restaurante", "r@example.com", "", new Endereco(1, 2),
-                "", "Variada", 10, 22, true, 10);
+                "11222333000181", "Variada", 10, 22, true, 10);
         restaurante.adicionarSecao("Combos");
         restaurante.adicionarProduto("Combos", new Produto("Sanduíche", "Descrição", 25, true, true));
         restaurante.adicionarSecao("Sobremesas");
