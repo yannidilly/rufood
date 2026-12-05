@@ -7,6 +7,8 @@ import com.rufood.exception.ValidacaoException;
 
 import com.rufood.exception.ValidacaoException;
 
+import com.rufood.exception.ValidacaoException;
+
 class AvaliacaoTest {
 
     @Test
