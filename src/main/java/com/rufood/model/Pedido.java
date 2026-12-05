@@ -1,6 +1,7 @@
 package com.rufood.model;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -9,16 +10,22 @@ import com.rufood.exception.AvancoStatusNegadoException;
 import com.rufood.exception.ItemInvalidoException;
 import com.rufood.exception.AdicaoItemNegadaException;
 import com.rufood.exception.AlteracaoPedidoNegadaException;
+import com.rufood.exception.CupomInvalidoException;
 
 public class Pedido {
   private List<Item> itens;
+  private final Cliente cliente;
   private Motoboy motoboy;
   private Cupom cupom;
   private Restaurante restaurante;
   private Endereco endereco;
   private SituacaoPedido situacao;
 
-  public Pedido(Endereco endereco, Restaurante restaurante) {
+  public Pedido(Cliente cliente, Endereco endereco, Restaurante restaurante) {
+    if (cliente == null) {
+      throw new IllegalArgumentException("Informe o cliente do pedido");
+    }
+    this.cliente = cliente;
     this.itens = new ArrayList<>();
     this.situacao = new SituacaoPedido();
     this.restaurante = restaurante;
@@ -36,7 +43,52 @@ public class Pedido {
     if (!restaurante.estaDisponivel(item.getProduto())) {
       throw new ItemInvalidoException();
     }
-    itens.add(item);
+    int posicao = posicaoDoProduto(item.getProduto());
+    if (posicao >= 0) {
+      Item atual = itens.get(posicao);
+      itens.set(posicao, new Item(atual.getProduto(), atual.getQuantidade() + item.getQuantidade()));
+    } else {
+      itens.add(item);
+    }
+  }
+
+  // Quantidade 0 remove o item do pedido
+  public void alterarQuantidade(Produto produto, int quantidade) {
+    exigirPreenchendo("Não é permitido alterar os itens de um pedido que já foi enviado para o restaurante");
+    int posicao = exigirProdutoNoPedido(produto);
+    if (quantidade == 0) {
+      itens.remove(posicao);
+      return;
+    }
+    itens.set(posicao, new Item(itens.get(posicao).getProduto(), quantidade));
+  }
+
+  public void removerItem(Produto produto) {
+    exigirPreenchendo("Não é permitido remover itens de um pedido que já foi enviado para o restaurante");
+    itens.remove(exigirProdutoNoPedido(produto));
+  }
+
+  private int posicaoDoProduto(Produto produto) {
+    for (int i = 0; i < itens.size(); i++) {
+      if (itens.get(i).getProduto().equals(produto)) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  private int exigirProdutoNoPedido(Produto produto) {
+    int posicao = produto == null ? -1 : posicaoDoProduto(produto);
+    if (posicao < 0) {
+      throw new AlteracaoPedidoNegadaException("Esse produto não está no pedido");
+    }
+    return posicao;
+  }
+
+  private void exigirPreenchendo(String mensagem) {
+    if (situacao.getStatus() != StatusPedido.PREENCHENDO_PEDIDO) {
+      throw new AlteracaoPedidoNegadaException(mensagem);
+    }
   }
 
   public int getVolume() {
@@ -88,6 +140,20 @@ public class Pedido {
     return motoboy;
   }
 
+  // Confere se o cupom é deste restaurante e está na validade antes de aplicar
+  public void aplicarCupom(Cupom cupom, LocalDate hoje) throws CupomInvalidoException {
+    exigirPreenchendo("Não é permitido alterar o cupom de um pedido que já foi enviado para o restaurante");
+    if (cupom == null) {
+      throw new CupomInvalidoException("Informe o cupom.");
+    }
+    cupom.aplicar(String.valueOf(restaurante.getId()), BigDecimal.valueOf(getSubtotal()), hoje);
+    this.cupom = cupom;
+  }
+
+  public void removerCupom() {
+    setCupom(null);
+  }
+
   public void setCupom(Cupom cupom) {
     if (situacao.getStatus() == StatusPedido.PREENCHENDO_PEDIDO) {
       this.cupom = cupom;
@@ -116,6 +182,10 @@ public class Pedido {
   public double getTotal() {
     double total = getSubtotal() - getDesconto() + getFrete();
     return Math.max(0, total);
+  }
+
+  public Cliente getCliente() {
+    return cliente;
   }
 
   public Cupom getCupom() {
