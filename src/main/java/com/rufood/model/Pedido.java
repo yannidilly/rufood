@@ -5,7 +5,10 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
 
+import com.rufood.exception.AcessoNegadoException;
 import com.rufood.exception.AvancoStatusNegadoException;
 import com.rufood.exception.ItemInvalidoException;
 import com.rufood.exception.AdicaoItemNegadaException;
@@ -16,8 +19,13 @@ import com.rufood.exception.RestauranteFechadoException;
 import com.rufood.exception.SaldoInsuficienteException;
 
 public class Pedido {
+  // Código de 4 dígitos que o cliente informa ao motoboy na entrega
+  private static final Supplier<String> GERADOR_CODIGO_ENTREGA =
+      () -> String.format("%04d", ThreadLocalRandom.current().nextInt(10000));
+
   private List<Item> itens;
   private final Cliente cliente;
+  private final String codigoEntrega;
   private Motoboy motoboy;
   private Cupom cupom;
   private Restaurante restaurante;
@@ -25,10 +33,16 @@ public class Pedido {
   private SituacaoPedido situacao;
 
   public Pedido(Cliente cliente, Endereco endereco, Restaurante restaurante) {
+    this(cliente, endereco, restaurante, GERADOR_CODIGO_ENTREGA);
+  }
+
+  // Permite fixar o código de entrega nos testes
+  Pedido(Cliente cliente, Endereco endereco, Restaurante restaurante, Supplier<String> geradorCodigoEntrega) {
     if (cliente == null) {
       throw new IllegalArgumentException("Informe o cliente do pedido");
     }
     this.cliente = cliente;
+    this.codigoEntrega = geradorCodigoEntrega.get();
     this.itens = new ArrayList<>();
     this.situacao = new SituacaoPedido();
     this.restaurante = restaurante;
@@ -218,6 +232,19 @@ public class Pedido {
   public double getTotal() {
     double total = getSubtotal() - getDesconto() + getFrete();
     return Math.max(0, total);
+  }
+
+  // CLI-07: o código de entrega é visível apenas ao cliente do pedido.
+  public String getCodigoEntrega(Usuario solicitante) throws AcessoNegadoException {
+    if (solicitante == null || !solicitante.equals(cliente)) {
+      throw new AcessoNegadoException("O código de entrega é visível apenas ao cliente do pedido.");
+    }
+    return codigoEntrega;
+  }
+
+  // Confere o código informado na entrega sem revelar o código correto
+  public boolean confereCodigoEntrega(String codigoInformado) {
+    return codigoInformado != null && codigoEntrega.equals(codigoInformado.trim());
   }
 
   public Cliente getCliente() {
