@@ -12,6 +12,7 @@ import javax.swing.JTabbedPane;
 
 import com.rufood.exception.PersistenciaException;
 import com.rufood.model.Cliente;
+import com.rufood.model.Pedido;
 import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
 import com.rufood.repository.CardapioRepositorio;
@@ -21,7 +22,7 @@ import com.rufood.service.BuscaRestauranteService.FonteRestaurantes;
 import com.rufood.service.ClienteService;
 import com.rufood.ui.PainelBuscaRestaurantes.CarregadorCardapio;
 
-/** Painel principal da área do cliente com busca/cardápio e gerenciamento de saldo (GUI-03). */
+/** Painel principal da área do cliente (GUI-03). */
 public class PainelCliente extends JPanel {
 
     public PainelCliente(Cliente cliente) {
@@ -34,7 +35,8 @@ public class PainelCliente extends JPanel {
                 new ClienteService(usuarioRepositorio),
                 new BuscaRestauranteService(),
                 () -> carregarRestaurantes(usuarioRepositorio),
-                restaurante -> cardapioRepositorio.carregarSecoesDoRestaurante(restaurante.getId()));
+                restaurante -> cardapioRepositorio.carregarSecoesDoRestaurante(restaurante.getId()),
+                new ArrayList<>());
     }
 
     public PainelCliente(
@@ -43,17 +45,40 @@ public class PainelCliente extends JPanel {
             BuscaRestauranteService buscaService,
             FonteRestaurantes fonteRestaurantes,
             CarregadorCardapio carregadorCardapio) {
+        this(cliente, clienteService, buscaService, fonteRestaurantes, carregadorCardapio, new ArrayList<>());
+    }
+
+    public PainelCliente(
+            Cliente cliente,
+            ClienteService clienteService,
+            BuscaRestauranteService buscaService,
+            FonteRestaurantes fonteRestaurantes,
+            CarregadorCardapio carregadorCardapio,
+            List<Pedido> pedidos) {
         super(new BorderLayout(8, 8));
         Objects.requireNonNull(cliente, "cliente");
+        Objects.requireNonNull(pedidos, "pedidos");
 
         JLabel cabecalho = new JLabel(cliente.descreverPerfil());
         cabecalho.setBorder(BorderFactory.createEmptyBorder(8, 12, 0, 12));
         add(cabecalho, BorderLayout.NORTH);
 
+        PainelPedidosCliente painelPedidos = new PainelPedidosCliente(pedidos);
+        PainelAvaliacaoCliente painelAvaliacao = new PainelAvaliacaoCliente(cliente, pedidos);
+        Runnable aoAtualizarPedidos = () -> {
+            painelPedidos.atualizar();
+            painelAvaliacao.atualizar();
+        };
+
         JTabbedPane abas = new JTabbedPane();
         abas.addTab(
                 "Restaurantes e Cardápio",
                 new PainelBuscaRestaurantes(cliente, buscaService, fonteRestaurantes, carregadorCardapio));
+        abas.addTab(
+                "Novo Pedido",
+                new PainelNovoPedidoCliente(cliente, fonteRestaurantes, carregadorCardapio, pedidos, aoAtualizarPedidos));
+        abas.addTab("Meus Pedidos", painelPedidos);
+        abas.addTab("Avaliação", painelAvaliacao);
         abas.addTab("Saldo", new PainelSaldoCliente(cliente, clienteService));
         add(abas, BorderLayout.CENTER);
     }
