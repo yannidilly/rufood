@@ -1,15 +1,7 @@
 package com.rufood.exception;
 
 public class QuantidadeNegativaException extends RuntimeException {
-  public QuantidadeNegativaException() {
-    super();
-  }
-
-  public QuantidadeNegativaException(String message) {
-    super(message);
-  }
-
-  public QuantidadeNegativaException(String message, Throwable cause) {
-    super(message, cause);
+  public QuantidadeNegativaException(String campo) {
+    super("Não é permitido o cadastro de uma quantidade negativa em " + campo);
   }
 }

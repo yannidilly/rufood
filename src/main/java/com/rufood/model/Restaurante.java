@@ -6,7 +6,7 @@ import java.util.List;
 import com.rufood.exception.RestauranteFechadoException;
 import com.rufood.exception.ValidacaoException;
 
-public class Restaurante extends Usuario implements Avaliavel {
+public class Restaurante extends Usuario implements Avaliavel, RestauranteConsultavel {
     private String cnpj;
     private String tipoComida;
     private int horaAbertura;
@@ -20,6 +20,27 @@ public class Restaurante extends Usuario implements Avaliavel {
         return new ArrayList<>(cardapio);
     }
 
+    public List<Produto> getPratosDoDia() {
+        List<Produto> pratosDoDia = new ArrayList<>();
+        for (Secao secao : cardapio) {
+            for (Produto produto : secao.getProdutos()) {
+                if (produto.isPratoDoDia()) {
+                    pratosDoDia.add(produto);
+                }
+            }
+        }
+        return pratosDoDia;
+    }
+
+    public void definirPratoDoDia(String nomeSecao, Produto produto, boolean pratoDoDia)
+            throws ValidacaoException {
+        Secao secao = buscarSecao(nomeSecao == null ? "" : nomeSecao.trim());
+        if (secao == null) {
+            throw new ValidacaoException("A seção informada não existe no cardápio.");
+        }
+        secao.definirPratoDoDia(produto, pratoDoDia);
+    }
+
     public void adicionarSecao(String nome) throws ValidacaoException {
         Secao novaSecao = new Secao(nome);
         if (buscarSecao(novaSecao.getNome()) != null) {
@@ -29,6 +50,19 @@ public class Restaurante extends Usuario implements Avaliavel {
     }
 
     public void adicionarProduto(String nomeSecao, Produto produto) throws ValidacaoException {
+        exigirSecao(nomeSecao).adicionarProduto(produto);
+    }
+
+    public void editarProduto(String nomeSecao, Produto produtoAtual, Produto produtoAtualizado)
+            throws ValidacaoException {
+        exigirSecao(nomeSecao).editarProduto(produtoAtual, produtoAtualizado);
+    }
+
+    public void removerProduto(String nomeSecao, Produto produto) throws ValidacaoException {
+        exigirSecao(nomeSecao).removerProduto(produto);
+    }
+
+    private Secao exigirSecao(String nomeSecao) throws ValidacaoException {
         if (nomeSecao == null || nomeSecao.isBlank()) {
             throw new ValidacaoException("Informe a seção do cardápio.");
         }
@@ -36,7 +70,7 @@ public class Restaurante extends Usuario implements Avaliavel {
         if (secao == null) {
             throw new ValidacaoException("A seção informada não existe no cardápio.");
         }
-        secao.adicionarProduto(produto);
+        return secao;
     }
 
     private Secao buscarSecao(String nome) {
@@ -53,14 +87,15 @@ public class Restaurante extends Usuario implements Avaliavel {
         return "Restaurante: " + getNome();
     }
 
+    //Adicionar avaliacao -> interface Avaliavel
     @Override
-    public void adicionarAvaliacao(Avaliacao avaliacao) {
-        if (avaliacao != null)
+    public void adicionarAvaliacao(Avaliacao avaliacao){
+        if(avaliacao != null)
             avaliacoes.add(avaliacao);
     }
-
-    @Override
-    public List<Avaliacao> getAvaliacoes() {
+    // Get Avaliacoes -> interface Avaliavel
+    @Override 
+    public List<Avaliacao> getAvaliacoes(){
         return new ArrayList<>(avaliacoes);
     }
 
@@ -73,19 +108,7 @@ public class Restaurante extends Usuario implements Avaliavel {
         this.horaFechamento = horaFechamento;
         this.aberto = aberto;
         this.limitePedidos = limitePedidos;
-        this.avaliacoes = new ArrayList<>();
-    }
-
-    public Restaurante(int id, String nome, String email, String senha, Endereco endereco, String cnpj,
-            String tipoComida, int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) {
-        super(id, nome, email, senha, endereco);
-        this.cnpj = cnpj;
-        this.tipoComida = tipoComida;
-        this.horaAbertura = horaAbertura;
-        this.horaFechamento = horaFechamento;
-        this.aberto = aberto;
-        this.limitePedidos = limitePedidos;
-        this.avaliacoes = new ArrayList<>();
+        avaliacoes = new ArrayList<>();
     }
 
     public String getCnpj() {
