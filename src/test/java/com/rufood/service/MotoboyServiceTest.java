@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Arrays;
 import java.util.List;
 
@@ -52,7 +53,7 @@ class MotoboyServiceTest {
     @BeforeEach
     void setUp() throws ValidacaoException {
         service = new MotoboyService();
-        cliente = new Cliente("Cliente Teste", "cliente@rufood.com", "senha123", DESTINO_4KM, "52998224725", 200.0);
+        cliente = new Cliente("Cliente Teste", "cliente@rufood.com", "senha123", DESTINO_4KM, "52998224725", 1000.0);
         restaurante = new Restaurante("Restaurante Central", "rest@rufood.com", "senha123", ORIGEM,
                 "11222333000181", "Caseira", 8, 22, true, 10);
         restaurante.adicionarSecao("Pratos");
@@ -66,7 +67,7 @@ class MotoboyServiceTest {
     }
 
     private Pedido criarPedidoPreenchendo(Endereco destino, int quantidade) throws RufoodException, ItemInvalidoException {
-        Pedido pedido = new Pedido(destino, restaurante);
+        Pedido pedido = new Pedido(cliente, destino, restaurante);
         pedido.addItem(new Item(produto, quantidade));
         return pedido;
     }
@@ -74,7 +75,7 @@ class MotoboyServiceTest {
     private Pedido criarPedidoAguardandoAceite(Endereco destino, int quantidade)
             throws RufoodException, ItemInvalidoException {
         Pedido pedido = criarPedidoPreenchendo(destino, quantidade);
-        pedido.avancarPedido(cliente);
+        pedido.confirmar(cliente, LocalDate.now());
         return pedido;
     }
 
