@@ -130,38 +130,34 @@ public class UsuarioRepositorio extends RepositorioArquivoPorId<Usuario> {
                 (int) Math.round(Double.parseDouble(campos[5])),
                 (int) Math.round(Double.parseDouble(campos[6])));
 
-        return switch (perfil) {
-            case CLIENTE -> new Cliente(id, nome, email, senha, endereco,
-                    campos[7], Double.parseDouble(campos[8]));
-            case RESTAURANTE -> {
-                String tipoComida = campos[8];
-                int horaAbertura = Integer.parseInt(campos[9]);
-                int horaFechamento = Integer.parseInt(campos[10]);
-                boolean aberto = lerBoolean(campos[11]);
-                int limitePedidos = Integer.parseInt(campos[12]);
-                try {
+        try {
+            return switch (perfil) {
+                case CLIENTE -> new Cliente(id, nome, email, senha, endereco,
+                        campos[7], Double.parseDouble(campos[8]));
+                case RESTAURANTE -> {
+                    String tipoComida = campos[8];
+                    int horaAbertura = Integer.parseInt(campos[9]);
+                    int horaFechamento = Integer.parseInt(campos[10]);
+                    boolean aberto = lerBoolean(campos[11]);
+                    int limitePedidos = Integer.parseInt(campos[12]);
                     Validador.validarObrigatorio(tipoComida, "Tipo de comida");
                     Validador.validarPositivo(limitePedidos, "Limite de pedidos");
-                } catch (ValidacaoException e) {
-                    throw new PersistenciaException("restaurante inválido no arquivo: " + e.getMessage(), e);
+                    yield new Restaurante(id, nome, email, senha, endereco,
+                            campos[7], tipoComida, horaAbertura, horaFechamento, aberto, limitePedidos);
                 }
-                yield new Restaurante(id, nome, email, senha, endereco,
-                        campos[7], tipoComida, horaAbertura, horaFechamento, aberto, limitePedidos);
-            }
-            case MOTOBOY -> {
-                double freteMinimo = Double.parseDouble(campos[8]);
-                int volumeMaximo = Integer.parseInt(campos[9]);
-                boolean disponivel = lerBoolean(campos[10]);
-                try {
+                case MOTOBOY -> {
+                    double freteMinimo = Double.parseDouble(campos[8]);
+                    int volumeMaximo = Integer.parseInt(campos[9]);
+                    boolean disponivel = lerBoolean(campos[10]);
                     Validador.validarPositivo(volumeMaximo, "Volume máximo");
-                } catch (ValidacaoException e) {
-                    throw new PersistenciaException("motoboy inválido no arquivo: " + e.getMessage(), e);
+                    yield new Motoboy(id, nome, email, senha, endereco,
+                            campos[7], freteMinimo, volumeMaximo, disponivel);
                 }
-                yield new Motoboy(id, nome, email, senha, endereco,
-                        campos[7], freteMinimo, volumeMaximo, disponivel);
-            }
-            default -> throw new PersistenciaException("perfil de usuário desconhecido: " + perfil);
-        };
+                default -> throw new PersistenciaException("perfil de usuário desconhecido: " + perfil);
+            };
+        } catch (ValidacaoException e) {
+            throw new PersistenciaException("usuário inválido no arquivo: " + e.getMessage(), e);
+        }
     }
 
     private int quantidadeDeCampos(String perfil) throws PersistenciaException {

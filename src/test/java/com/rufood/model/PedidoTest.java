@@ -87,16 +87,28 @@ class PedidoTest {
     }
 
     private static Motoboy motoboyEm(Endereco endereco) {
-        return new Motoboy("Motoboy", "motoboy@email.com", "senha", endereco, "11111111111", 5.0, 10, true);
+        try {
+            return new Motoboy("Motoboy", "motoboy@email.com", "senha", endereco, "11144477735", 5.0, 10, true);
+        } catch (ValidacaoException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static Cliente clienteEm(Endereco endereco) {
-        return new Cliente("Cliente", "cliente@email.com", "senha", endereco, "22222222222", 100.0);
+        try {
+            return new Cliente("Cliente", "cliente@email.com", "senha", endereco, "52998224725", 100.0);
+        } catch (ValidacaoException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static Restaurante restauranteEm(Endereco endereco) {
-        return new Restaurante("Restaurante", "restaurante@email.com", "senha", endereco, "33333333000133",
-                "Caseira", 8, 22, true, 10);
+        try {
+            return new Restaurante("Restaurante", "restaurante@email.com", "senha", endereco, "11222333000181",
+                    "Caseira", 8, 22, true, 10);
+        } catch (ValidacaoException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private final Restaurante restaurante = restauranteEm(ORIGEM);
