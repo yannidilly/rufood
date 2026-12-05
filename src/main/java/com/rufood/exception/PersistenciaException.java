@@ -19,4 +19,9 @@ public class PersistenciaException extends RufoodException {
     public PersistenciaException(String mensagem) {
         super(mensagem);
     }
+
+    public PersistenciaException(String mensagem, Throwable causa) {
+        super(mensagem);
+        initCause(causa); // RufoodException só aceita a mensagem no construtor
+    }
 }
