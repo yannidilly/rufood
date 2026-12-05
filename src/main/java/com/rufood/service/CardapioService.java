@@ -22,12 +22,10 @@ public class CardapioService {
 
     public Produto cadastrar(Restaurante restaurante, String secao, String nome, String descricao,
             double preco, boolean disponivel, boolean pratoDoDia) throws ValidacaoException, PersistenciaException {
-        synchronized (CardapioRepositorio.class) {
-            repositorio.carregar();
-            Produto produto = new Produto(nome, descricao, preco, disponivel, pratoDoDia);
-            alterar(restaurante, () -> restaurante.adicionarProduto(secao, produto));
-            return produto;
-        }
+        repositorio.carregar();
+        Produto produto = new Produto(nome, descricao, preco, disponivel, pratoDoDia);
+        alterar(restaurante, () -> restaurante.adicionarProduto(secao, produto));
+        return produto;
     }
 
     public void editar(Restaurante restaurante, String secao, Produto atual, String nome, String descricao,
@@ -43,15 +41,13 @@ public class CardapioService {
 
     private void alterar(Restaurante restaurante, Alteracao alteracao)
             throws ValidacaoException, PersistenciaException {
-        synchronized (CardapioRepositorio.class) {
-            List<Secao> anterior = restaurante.copiarCardapio();
-            alteracao.aplicar();
-            try {
-                repositorio.salvarCardapioDoRestaurante(restaurante);
-            } catch (PersistenciaException e) {
-                restaurante.substituirCardapio(anterior);
-                throw e;
-            }
+        List<Secao> anterior = restaurante.copiarCardapio();
+        alteracao.aplicar();
+        try {
+            repositorio.salvarCardapioDoRestaurante(restaurante);
+        } catch (PersistenciaException e) {
+            restaurante.substituirCardapio(anterior);
+            throw e;
         }
     }
 

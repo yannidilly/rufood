@@ -13,7 +13,7 @@ class CrudCardapioTest {
     @Test
     void cadastraEditaERemoveProdutoDaSecao() throws Exception {
         Restaurante restaurante = new Restaurante("Restaurante", "r@example.com", "", new Endereco(1, 2),
-                "", "Variada", 10, 22, true, 10);
+                "11222333000181", "Variada", 10, 22, true, 10);
         restaurante.adicionarSecao("Combos");
         Produto original = new Produto("Combo", "Sanduíche e suco", 25, true, false);
         restaurante.adicionarProduto("Combos", original);
