@@ -31,16 +31,11 @@ class MontarPedidoServiceTest {
     private static final double TOLERANCIA = 0.0001;
     private static final LocalDate HOJE = LocalDate.of(2026, 12, 5);
 
-    private final Restaurante restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha",
-            new Endereco(0, 0), "33333333000133", "Caseira", 8, 22, true, 10);
-    private final Restaurante outroRestaurante = new Restaurante("Outro", "outro@email.com", "senha",
-            new Endereco(0, 0), "44444444000144", "Caseira", 8, 22, true, 10);
-    private final Cliente cliente = new Cliente("Ana", "ana@email.com", "senha", new Endereco(2, 1),
-            "22222222222", 100.0);
-    private final Cliente outroCliente = new Cliente("Bia", "bia@email.com", "senha", new Endereco(5, 5),
-            "33333333333", 100.0);
-    private final Motoboy motoboy = new Motoboy("Motoboy", "motoboy@email.com", "senha", new Endereco(1, 1),
-            "11111111111", 5.0, 10, true);
+    private Restaurante restaurante;
+    private Restaurante outroRestaurante;
+    private Cliente cliente;
+    private Cliente outroCliente;
+    private Motoboy motoboy;
 
     private Produto prato;
     private List<Cupom> cupons;
@@ -48,6 +43,16 @@ class MontarPedidoServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha",
+            new Endereco(0, 0), "11222333000181", "Caseira", 8, 22, true, 10);
+        outroRestaurante = new Restaurante("Outro", "outro@email.com", "senha",
+            new Endereco(0, 0), "11444777000161", "Caseira", 8, 22, true, 10);
+        cliente = new Cliente("Ana", "ana@email.com", "senha", new Endereco(2, 1),
+            "52998224725", 100.0);
+        outroCliente = new Cliente("Bia", "bia@email.com", "senha", new Endereco(5, 5),
+            "11144477735", 100.0);
+        motoboy = new Motoboy("Motoboy", "motoboy@email.com", "senha", new Endereco(1, 1),
+            "71428793860", 5.0, 10, true);
         restaurante.adicionarSecao("Pratos");
         prato = new Produto("Prato feito", "Arroz, feijão e bife", 20.0, true, false);
         restaurante.adicionarProduto("Pratos", prato);

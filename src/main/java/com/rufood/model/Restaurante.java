@@ -161,9 +161,9 @@ public class Restaurante extends Usuario implements Avaliavel, RestauranteConsul
     }
 
     public Restaurante(String nome, String email, String senha, Endereco endereco, String cnpj, String tipoComida,
-            int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) {
+            int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) throws ValidacaoException {
         super(nome, email, senha, endereco);
-        this.cnpj = cnpj;
+        setCnpj(cnpj);
         this.tipoComida = tipoComida;
         this.horaAbertura = horaAbertura;
         this.horaFechamento = horaFechamento;
@@ -172,8 +172,26 @@ public class Restaurante extends Usuario implements Avaliavel, RestauranteConsul
         avaliacoes = new ArrayList<>();
     }
 
+    public Restaurante(int id, String nome, String email, String senha, Endereco endereco, String cnpj,
+            String tipoComida, int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos)
+            throws ValidacaoException {
+        super(id, nome, email, senha, endereco);
+        setCnpj(cnpj);
+        this.tipoComida = tipoComida;
+        this.horaAbertura = horaAbertura;
+        this.horaFechamento = horaFechamento;
+        this.aberto = aberto;
+        this.limitePedidos = limitePedidos;
+        this.avaliacoes = new ArrayList<>();
+    }
+
     public String getCnpj() {
         return cnpj;
+    }
+
+    public void setCnpj(String cnpj) throws ValidacaoException {
+        Validador.validarCnpj(cnpj);
+        this.cnpj = cnpj.trim();
     }
 
     public String getTipoComida() {

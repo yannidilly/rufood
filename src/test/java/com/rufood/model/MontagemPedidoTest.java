@@ -28,18 +28,21 @@ class MontagemPedidoTest {
     private static final Endereco ENTREGA = new Endereco(2, 1);
     private static final double FRETE = 9.50;
 
-    private final Restaurante restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha",
-            new Endereco(0, 0), "33333333000133", "Caseira", 8, 22, true, 10);
-    private final Restaurante outroRestaurante = new Restaurante("Outro", "outro@email.com", "senha",
-            new Endereco(0, 0), "44444444000144", "Caseira", 8, 22, true, 10);
-    private final Cliente cliente = new Cliente("Cliente", "cliente@email.com", "senha", ENTREGA,
-            "22222222222", 100.0);
+    private Restaurante restaurante;
+    private Restaurante outroRestaurante;
+    private Cliente cliente;
     private Produto prato;
     private Produto suco;
     private Pedido pedido;
 
     @BeforeEach
     void setUp() throws ValidacaoException {
+        restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha",
+            new Endereco(0, 0), "11222333000181", "Caseira", 8, 22, true, 10);
+        outroRestaurante = new Restaurante("Outro", "outro@email.com", "senha",
+            new Endereco(0, 0), "11444777000161", "Caseira", 8, 22, true, 10);
+        cliente = new Cliente("Cliente", "cliente@email.com", "senha", ENTREGA,
+            "52998224725", 100.0);
         restaurante.adicionarSecao("Pratos");
         prato = new Produto("Prato feito", "Arroz, feijão e bife", 20.0, true, false);
         suco = new Produto("Suco", "Laranja", 7.5, true, false);

@@ -24,14 +24,10 @@ class ConfirmarPedidoServiceTest {
     private static final double TOLERANCIA = 0.0001;
     private static final LocalDate HOJE = LocalDate.of(2026, 12, 5);
 
-    private final Restaurante restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha",
-            new Endereco(0, 0), "33333333000133", "Caseira", 8, 22, true, 10);
-    private final Cliente cliente = new Cliente("Ana", "ana@email.com", "senha", new Endereco(2, 1),
-            "22222222222", 100.0);
-    private final Cliente outroCliente = new Cliente("Bia", "bia@email.com", "senha", new Endereco(2, 1),
-            "33333333333", 100.0);
-    private final Motoboy motoboy = new Motoboy("Motoboy", "motoboy@email.com", "senha", new Endereco(1, 1),
-            "11111111111", 5.0, 10, true);
+    private Restaurante restaurante;
+    private Cliente cliente;
+    private Cliente outroCliente;
+    private Motoboy motoboy;
 
     private final MontarPedidoService montar = new MontarPedidoService(List::of, () -> HOJE);
     private final ConfirmarPedidoService service = new ConfirmarPedidoService(() -> HOJE);
@@ -39,6 +35,14 @@ class ConfirmarPedidoServiceTest {
 
     @BeforeEach
     void setUp() throws Exception {
+        restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha",
+            new Endereco(0, 0), "11222333000181", "Caseira", 8, 22, true, 10);
+        cliente = new Cliente("Ana", "ana@email.com", "senha", new Endereco(2, 1),
+            "52998224725", 100.0);
+        outroCliente = new Cliente("Bia", "bia@email.com", "senha", new Endereco(2, 1),
+            "11144477735", 100.0);
+        motoboy = new Motoboy("Motoboy", "motoboy@email.com", "senha", new Endereco(1, 1),
+            "71428793860", 5.0, 10, true);
         restaurante.adicionarSecao("Pratos");
         Produto prato = new Produto("Prato feito", "Arroz, feijão e bife", 20.0, true, false);
         restaurante.adicionarProduto("Pratos", prato);
@@ -59,7 +63,7 @@ class ConfirmarPedidoServiceTest {
     @Test
     void saldoInsuficienteDeveImpedirOPedido() throws Exception {
         Cliente semSaldo = new Cliente("Caio", "caio@email.com", "senha", new Endereco(2, 1),
-                "44444444444", 5.0);
+                "98765432100", 5.0);
         Pedido pedidoSemSaldo = montar.iniciarPedido(semSaldo, restaurante, null);
         montar.adicionarItem(semSaldo, pedidoSemSaldo, restaurante.getCardapio().get(0).getProdutos().get(0), 1);
 

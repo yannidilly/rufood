@@ -20,16 +20,19 @@ import com.rufood.exception.ValidacaoException;
 class LimitePedidosTest {
     private static final int LIMITE = 2;
 
-    private final Restaurante restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha",
-            new Endereco(0, 0), "33333333000133", "Caseira", 8, 22, true, LIMITE);
-    private final Cliente cliente = new Cliente("Cliente", "cliente@email.com", "senha", new Endereco(1, 1),
-            "22222222222", 1000.0);
-    private final Motoboy motoboy = new Motoboy("Motoboy", "motoboy@email.com", "senha", new Endereco(2, 2),
-            "11111111111", 5.0, 10, true);
+    private Restaurante restaurante;
+    private Cliente cliente;
+    private Motoboy motoboy;
     private Produto produto;
 
     @BeforeEach
     void setUp() throws ValidacaoException {
+        restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha",
+                new Endereco(0, 0), "11222333000181", "Caseira", 8, 22, true, LIMITE);
+        cliente = new Cliente("Cliente", "cliente@email.com", "senha", new Endereco(1, 1),
+                "52998224725", 1000.0);
+        motoboy = new Motoboy("Motoboy", "motoboy@email.com", "senha", new Endereco(2, 2),
+                "71428793860", 5.0, 10, true);
         restaurante.adicionarSecao("Pratos");
         produto = new Produto("Prato feito", "Arroz, feijão e bife", 20.0, true, false);
         restaurante.adicionarProduto("Pratos", produto);

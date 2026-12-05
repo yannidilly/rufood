@@ -31,19 +31,20 @@ class ConfirmarPedidoTest {
     private static final double FRETE = 9.50;
     private static final double PRATO = 20.0;
 
-    private final Restaurante restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha",
-            new Endereco(0, 0), "33333333000133", "Caseira", 8, 22, true, LIMITE);
+    private Restaurante restaurante;
     private Produto prato;
 
     @BeforeEach
     void setUp() throws ValidacaoException {
+        restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha",
+            new Endereco(0, 0), "11222333000181", "Caseira", 8, 22, true, LIMITE);
         restaurante.adicionarSecao("Pratos");
         prato = new Produto("Prato feito", "Arroz, feijão e bife", PRATO, true, false);
         restaurante.adicionarProduto("Pratos", prato);
     }
 
-    private static Cliente clienteCom(double saldo) {
-        return new Cliente("Cliente", "cliente@email.com", "senha", ENTREGA, "22222222222", saldo);
+    private static Cliente clienteCom(double saldo) throws ValidacaoException {
+        return new Cliente("Cliente", "cliente@email.com", "senha", ENTREGA, "52998224725", saldo);
     }
 
     private Pedido pedidoDe(Cliente cliente, int pratos) throws Exception {
@@ -218,7 +219,7 @@ class ConfirmarPedidoTest {
     }
 
     @Test
-    void naoDeveConfirmarPedidoVazio() {
+    void naoDeveConfirmarPedidoVazio() throws ValidacaoException {
         Cliente cliente = clienteCom(100.0);
         Pedido pedido = new Pedido(cliente, ENTREGA, restaurante);
 
@@ -252,7 +253,7 @@ class ConfirmarPedidoTest {
     }
 
     @Test
-    void debitarSemSaldoDeveLancarExcecaoSemAlterarOSaldo() {
+    void debitarSemSaldoDeveLancarExcecaoSemAlterarOSaldo() throws ValidacaoException {
         Cliente cliente = clienteCom(10.0);
 
         assertThrows(SaldoInsuficienteException.class, () -> cliente.debitar(10.01));
@@ -260,7 +261,7 @@ class ConfirmarPedidoTest {
     }
 
     @Test
-    void debitarDeveRecusarValorZeroNegativoOuInvalido() {
+    void debitarDeveRecusarValorZeroNegativoOuInvalido() throws ValidacaoException {
         Cliente cliente = clienteCom(10.0);
 
         assertThrows(IllegalArgumentException.class, () -> cliente.debitar(0));
