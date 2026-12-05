@@ -4,14 +4,20 @@ public class Endereco {
     private int x;
     private int y;
 
-    public Endereco(int x,int y){
-        this.x=x;
-        this.y=y;
+    public Endereco(int x, int y) {
+        this.x = x;
+        this.y = y;
     }
-    public int getX(){
+
+    public Endereco(double x, double y) {
+        this((int) Math.round(x), (int) Math.round(y));
+    }
+
+    public int getX() {
         return x;
     }
-    public int getY(){
+
+    public int getY() {
         return y;
     }
 

@@ -1,13 +1,3 @@
-/*
- * Autores
- * Bernardo Guimarães Paio Martins (202535042)
- * Davi Henrique Da Costa Santos (202565136AC)
- * Marcos César Castilhos Zamboni (202565192AB)
- * Diego Gilberto Marques (202565516B)
- * Mariana Silva Piffano (202565610C)
- * Yanni Abritta Brito Dilly (202565107AC)
- * Davi Reis Ciribelli (202465105A)
- */
 package com.rufood.model;
 
 import com.rufood.exception.ValidacaoException;
@@ -25,13 +15,16 @@ public class Produto {
     // restaurante dono do produto: definido quando o produto entra no cardápio (Restaurante.adicionarProduto)
     private Restaurante restaurante;
 
+    // Cadastro novo: o id é gerado automaticamente.
     public Produto(String nome, String descricao, double preco, boolean disponivel, boolean pratoDoDia)
             throws ValidacaoException {
         this(proximoId + 1, nome, descricao, preco, disponivel, pratoDoDia);
     }
 
-    public Produto(int id, String nome, String descricao, double preco, boolean disponivel, boolean pratoDoDia)
-            throws ValidacaoException {
+    // Restauração a partir do arquivo: mantém o id gravado e garante que os próximos
+    // produtos cadastrados recebam ids ainda não usados.
+    public Produto(int id, String nome, String descricao, double preco, boolean disponivel,
+            boolean pratoDoDia) throws ValidacaoException {
         Validador.validarPositivo(id, "ID do produto");
         if (nome == null || nome.trim().length() < 2) {
             throw new ValidacaoException("O nome do produto deve ter pelo menos dois caracteres.");

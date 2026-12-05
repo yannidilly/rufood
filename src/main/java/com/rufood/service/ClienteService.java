@@ -18,6 +18,6 @@ public class ClienteService {
     public void adicionarCredito(Cliente cliente, double valor) throws ValidacaoException {
         validarCliente(cliente);
         cliente.adicionarCredito(valor);
-        // TODO (PER-02/PER-03): Salvar cliente atualizado no repositório
+
     }
 }

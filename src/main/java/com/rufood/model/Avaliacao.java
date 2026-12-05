@@ -70,5 +70,7 @@ public class Avaliacao {
     public int getAvaliadoId(){
         return this.avaliadoId;
     }
+    
+
 
 }
