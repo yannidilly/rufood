@@ -31,7 +31,6 @@ public class Pedido {
   private Restaurante restaurante;
   private Endereco endereco;
   private SituacaoPedido situacao;
-  private Cliente cliente;
   private final int id;
   private static int proximoID;
 

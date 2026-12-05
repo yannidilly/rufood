@@ -32,7 +32,7 @@ public class UsuarioRepositorio extends RepositorioArquivoPorId<Usuario> {
     private static final String MOTOBOY = "MOTOBOY";
 
     public UsuarioRepositorio() {
-        this(Path.of("data", "usuarios.csv"));
+        this(ArmazenamentoArquivo.caminhoPadrao("usuarios.csv"));
     }
 
     public UsuarioRepositorio(Path arquivo) {
