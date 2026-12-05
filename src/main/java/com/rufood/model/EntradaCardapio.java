@@ -24,6 +24,11 @@ public class EntradaCardapio implements ItemConsultavel {
         this.produto = Objects.requireNonNull(produto, "produto");
     }
 
+    // ESQUELETO: id da entrada = id do produto.
+    public int getId() {
+        return produto.getId();
+    }
+
     public int getRestauranteId() {
         return restauranteId;
     }

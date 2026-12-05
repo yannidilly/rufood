@@ -5,5 +5,9 @@ public class RufoodException extends Exception {
         super(mensagem);
     }
 
+    public RufoodException(String mensagem, Throwable causa) {
+        super(mensagem, causa);
+    }
+
     
 }

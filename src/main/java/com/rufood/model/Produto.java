@@ -44,6 +44,13 @@ public class Produto {
         this.pratoDoDia = pratoDoDia;
     }
 
+    // ESQUELETO: construtor com id explícito (usado ao carregar do arquivo).
+    // Ignora o id recebido por enquanto; a implementação real virá em outra branch.
+    public Produto(int id, String nome, String descricao, double preco, boolean disponivel, boolean pratoDoDia)
+            throws ValidacaoException {
+        this(nome, descricao, preco, disponivel, pratoDoDia);
+    }
+
     // cópia com outro valor de prato do dia: mantém o id e o restaurante, pois continua sendo o mesmo produto
     private Produto(Produto origem, boolean pratoDoDia) {
         this.id = origem.id;
