@@ -27,6 +27,12 @@ public class Cliente extends Usuario {
         this.saldo = saldo;
     }
 
+    public Cliente(int id, String nome, String email, String senha, Endereco endereco, String cpf, double saldo) {
+        super(id, nome, email, senha, endereco);
+        this.cpf = cpf;
+        this.saldo = saldo;
+    }
+
     public String getCpf() {
         return cpf;
     }
