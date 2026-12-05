@@ -1,13 +1,3 @@
-/*
- * Autores
- * Bernardo Guimarães Paio Martins (202535042)
- * Davi Henrique Da Costa Santos (202565136AC)
- * Marcos César Castilhos Zamboni (202565192AB)
- * Diego Gilberto Marques (202565516B)
- * Mariana Silva Piffano (202565610C)
- * Yanni Abritta Brito Dilly (202565107AC)
- * Davi Reis Ciribelli (202465105A)
- */
 package com.rufood.model;
 
 import java.util.ArrayList;
@@ -17,7 +7,7 @@ import com.rufood.exception.RestauranteFechadoException;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.util.Validador;
 
-public class Restaurante extends Usuario implements Avaliavel {
+public class Restaurante extends Usuario implements Avaliavel, RestauranteConsultavel {
     private String cnpj;
     private String tipoComida;
     private int horaAbertura;
@@ -61,12 +51,70 @@ public class Restaurante extends Usuario implements Avaliavel {
     }
 
     public void adicionarProduto(String nomeSecao, Produto produto) throws ValidacaoException {
-        exigirSecao(nomeSecao).adicionarProduto(produto);
+        Secao secao = exigirSecao(nomeSecao);
+        if (produto == null) {
+            throw new ValidacaoException("Informe um produto para adicionar à seção.");
+        }
+        if (produto.getRestaurante() != null && !this.equals(produto.getRestaurante())) {
+            throw new ValidacaoException("Esse produto já pertence ao cardápio de outro restaurante.");
+        }
+        if (buscarProdutoPorNome(produto.getNome()) != null) {
+            throw new ValidacaoException("Já existe um produto com esse nome no cardápio.");
+        }
+        secao.adicionarProduto(produto);
+        produto.vincularRestaurante(this);
+    }
+
+    // true se o produto é deste restaurante, está no cardápio e está disponível para pedido
+    public boolean estaDisponivel(Produto produto) {
+        if (produto == null || !this.equals(produto.getRestaurante())) {
+            return false;
+        }
+        Produto doCardapio = buscarProduto(produto);
+        return doCardapio != null && doCardapio.isDisponivel();
+    }
+
+    private Produto buscarProduto(Produto produto) {
+        if (produto == null) {
+            return null;
+        }
+        for (Secao secao : cardapio) {
+            for (Produto doCardapio : secao.getProdutos()) {
+                if (doCardapio.equals(produto)) {
+                    return doCardapio;
+                }
+            }
+        }
+        return null;
+    }
+
+    // regra de negócio do cardápio: não pode haver dois produtos com o mesmo nome (a identidade é o id)
+    private Produto buscarProdutoPorNome(String nome) {
+        for (Secao secao : cardapio) {
+            for (Produto doCardapio : secao.getProdutos()) {
+                if (doCardapio.getNome().equalsIgnoreCase(nome)) {
+                    return doCardapio;
+                }
+            }
+        }
+        return null;
     }
 
     public void editarProduto(String nomeSecao, Produto produtoAtual, Produto produtoAtualizado)
             throws ValidacaoException {
-        exigirSecao(nomeSecao).editarProduto(produtoAtual, produtoAtualizado);
+        Secao secao = exigirSecao(nomeSecao);
+        if (produtoAtualizado == null) {
+            throw new ValidacaoException("Informe os novos dados do produto.");
+        }
+        if (produtoAtualizado.getRestaurante() != null && !this.equals(produtoAtualizado.getRestaurante())) {
+            throw new ValidacaoException("Esse produto já pertence ao cardápio de outro restaurante.");
+        }
+        Produto mesmoNome = buscarProdutoPorNome(produtoAtualizado.getNome());
+        if (mesmoNome != null && !mesmoNome.equals(produtoAtual)) {
+            throw new ValidacaoException("Já existe um produto com esse nome no cardápio.");
+        }
+        secao.editarProduto(produtoAtual, produtoAtualizado);
+        produtoAtualizado.vincularRestaurante(this);
     }
 
     public void removerProduto(String nomeSecao, Produto produto) throws ValidacaoException {
@@ -111,15 +159,28 @@ public class Restaurante extends Usuario implements Avaliavel {
     }
 
     public Restaurante(String nome, String email, String senha, Endereco endereco, String cnpj, String tipoComida,
-            int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) {
+            int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) throws ValidacaoException {
         super(nome, email, senha, endereco);
-        this.cnpj = cnpj;
+        setCnpj(cnpj);
         this.tipoComida = tipoComida;
         this.horaAbertura = horaAbertura;
         this.horaFechamento = horaFechamento;
         this.aberto = aberto;
         this.limitePedidos = limitePedidos;
         avaliacoes = new ArrayList<>();
+    }
+
+    public Restaurante(int id, String nome, String email, String senha, Endereco endereco, String cnpj,
+            String tipoComida, int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos)
+            throws ValidacaoException {
+        super(id, nome, email, senha, endereco);
+        setCnpj(cnpj);
+        this.tipoComida = tipoComida;
+        this.horaAbertura = horaAbertura;
+        this.horaFechamento = horaFechamento;
+        this.aberto = aberto;
+        this.limitePedidos = limitePedidos;
+        this.avaliacoes = new ArrayList<>();
     }
 
     public String getCnpj() {

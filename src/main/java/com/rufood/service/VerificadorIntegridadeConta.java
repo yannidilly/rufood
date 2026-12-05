@@ -10,29 +10,81 @@
  */
 package com.rufood.service;
 
+import java.util.Collection;
 import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import com.rufood.exception.RemocaoContaException;
+import com.rufood.model.Motoboy;
+import com.rufood.model.Pedido;
+import com.rufood.model.Restaurante;
+import com.rufood.model.StatusPedido;
 import com.rufood.model.Usuario;
 
 /**
  * Contrato de verificação de integridade referencial antes da exclusão de uma conta de usuário (CON-04).
- * Permite desacoplar {@link ContaService} do módulo de pedidos enquanto {@code DOM-05}/{@code DOM-06}
- * não são integrados na {@code main}.
+ * Integrado às classes reais {@link Pedido} e {@link StatusPedido} (DOM-05/DOM-06) para impedir
+ * a remoção de contas vinculadas a pedidos em andamento.
  */
-// TODO [PLACEHOLDER - Aguardando DOM-06]: conectar à consulta real de pedidos em andamento quando SituacaoPedido e repositório de pedidos estiverem na main
 @FunctionalInterface
 public interface VerificadorIntegridadeConta {
 
     void validarPermissaoRemocao(Usuario usuario) throws RemocaoContaException;
 
     /**
-     * Placeholder padrão usado quando o módulo de pedidos em andamento ainda não foi conectado.
+     * Verifica se um {@link StatusPedido} representa um pedido atualmente em andamento.
      */
-    static VerificadorIntegridadeConta semRestricoes() {
-        return usuario -> {
-            // TODO [PLACEHOLDER - Aguardando DOM-06]: substituir pela verificação real contra SituacaoPedido e repositório de pedidos
-        };
+    static boolean isPedidoEmAndamento(StatusPedido status) {
+        return status != null
+                && status != StatusPedido.PREENCHENDO_PEDIDO
+                && !status.pedidoFinalizado()
+                && !status.pedidoCancelado();
+    }
+
+    /**
+     * Verifica se o usuário informado está vinculado a um pedido específico.
+     */
+    static boolean pedidoPertenceAoUsuario(Pedido pedido, Usuario usuario) {
+        if (pedido == null || usuario == null) {
+            return false;
+        }
+        if (usuario instanceof Restaurante && pedido.getRestaurante() != null) {
+            return pedido.getRestaurante().getId() == usuario.getId();
+        }
+        if (usuario instanceof Motoboy && pedido.getMotoboy() != null) {
+            return pedido.getMotoboy().getId() == usuario.getId();
+        }
+        return false;
+    }
+
+    /**
+     * Cria um verificador real baseado em uma coleção de {@link Pedido} e seus {@link StatusPedido}.
+     */
+    static VerificadorIntegridadeConta porPedidos(Collection<Pedido> pedidos) {
+        return porPedidos(() -> pedidos);
+    }
+
+    /**
+     * Cria um verificador real baseado em um fornecedor dinâmico de {@link Pedido} (ex.: repositório de pedidos).
+     */
+    static VerificadorIntegridadeConta porPedidos(Supplier<? extends Collection<Pedido>> fornecedorPedidos) {
+        return bloqueandoPedidosEmAndamento(usuario -> {
+            if (fornecedorPedidos == null) {
+                return false;
+            }
+            Collection<Pedido> pedidos = fornecedorPedidos.get();
+            if (pedidos == null) {
+                return false;
+            }
+            for (Pedido pedido : pedidos) {
+                if (pedido != null
+                        && isPedidoEmAndamento(pedido.getStatus())
+                        && pedidoPertenceAoUsuario(pedido, usuario)) {
+                    return true;
+                }
+            }
+            return false;
+        });
     }
 
     /**
@@ -47,6 +99,17 @@ public interface VerificadorIntegridadeConta {
                 throw new RemocaoContaException(
                         "Não é possível remover a conta (" + usuario.descreverPerfil()
                                 + ") enquanto houver pedidos em andamento.");
+            }
+        };
+    }
+
+    /**
+     * Verificador neutro para cenários onde não há pedidos cadastrados.
+     */
+    static VerificadorIntegridadeConta semPedidosAtivos() {
+        return usuario -> {
+            if (usuario == null) {
+                throw new RemocaoContaException("Não é possível verificar a remoção de um usuário nulo.");
             }
         };
     }

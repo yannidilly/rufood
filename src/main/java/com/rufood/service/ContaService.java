@@ -10,8 +10,10 @@
  */
 package com.rufood.service;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Supplier;
 
 import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.RemocaoContaException;
@@ -19,33 +21,43 @@ import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Cliente;
 import com.rufood.model.Endereco;
 import com.rufood.model.Motoboy;
+import com.rufood.model.Pedido;
 import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
 import com.rufood.repository.Repositorio;
+import com.rufood.repository.UsuarioRepositorio;
 import com.rufood.util.Validador;
 
 /**
  * Serviço de negócio responsável pelo gerenciamento de contas de usuário:
- * edição cadastral (CON-03) e remoção segura de conta (CON-04) para Cliente, Restaurante e Motoboy.
+ * edição cadastral (CON-03) e remoção segura de conta (CON-04) para Cliente, Restaurante e Motoboy,
+ * integrado à persistência em arquivo ({@link UsuarioRepositorio}), autenticação ({@link AutenticacaoService})
+ * e verificação de pedidos em andamento ({@link Pedido} / {@link com.rufood.model.StatusPedido}).
  */
 public class ContaService {
 
-    // TODO [PLACEHOLDER - Aguardando PER-02]: injetar a implementação definitiva de Repositorio<Usuario> (persistência de usuários em arquivo) quando entrar na main
     private final Repositorio<Usuario> repositorioUsuarios;
     private final AutenticacaoService autenticacaoService;
-    // TODO [PLACEHOLDER - Aguardando DOM-06]: injetar verificador conectado à situação real dos pedidos em andamento (SituacaoPedido + repositório de pedidos)
     private final VerificadorIntegridadeConta verificadorIntegridade;
 
     public ContaService() {
-        this(null, new AutenticacaoService(Collections.emptyList()), VerificadorIntegridadeConta.semRestricoes());
+        this(new UsuarioRepositorio(), new AutenticacaoService(Collections.emptyList()),
+                VerificadorIntegridadeConta.semPedidosAtivos());
     }
 
     public ContaService(Repositorio<Usuario> repositorioUsuarios) {
-        this(repositorioUsuarios, new AutenticacaoService(Collections.emptyList()), VerificadorIntegridadeConta.semRestricoes());
+        this(repositorioUsuarios, new AutenticacaoService(Collections.emptyList()),
+                VerificadorIntegridadeConta.semPedidosAtivos());
     }
 
     public ContaService(Repositorio<Usuario> repositorioUsuarios, AutenticacaoService autenticacaoService) {
-        this(repositorioUsuarios, autenticacaoService, VerificadorIntegridadeConta.semRestricoes());
+        this(repositorioUsuarios, autenticacaoService, VerificadorIntegridadeConta.semPedidosAtivos());
+    }
+
+    public ContaService(Repositorio<Usuario> repositorioUsuarios,
+                        AutenticacaoService autenticacaoService,
+                        Supplier<? extends Collection<Pedido>> fornecedorPedidos) {
+        this(repositorioUsuarios, autenticacaoService, VerificadorIntegridadeConta.porPedidos(fornecedorPedidos));
     }
 
     public ContaService(Repositorio<Usuario> repositorioUsuarios,
@@ -57,7 +69,7 @@ public class ContaService {
                 : new AutenticacaoService(Collections.emptyList());
         this.verificadorIntegridade = (verificadorIntegridade != null)
                 ? verificadorIntegridade
-                : VerificadorIntegridadeConta.semRestricoes();
+                : VerificadorIntegridadeConta.semPedidosAtivos();
     }
 
     public Usuario buscarUsuarioObrigatorio(int idUsuario) throws ValidacaoException, PersistenciaException {
@@ -213,8 +225,8 @@ public class ContaService {
 
     /**
      * Remove a conta correspondente ao ID informado após validar existência e integridade
-     * (bloqueando a remoção caso haja pedidos em andamento). Se a conta removida estiver
-     * autenticada na sessão atual ({@link AutenticacaoService}), a sessão é encerrada.
+     * (bloqueando a remoção caso haja pedidos em andamento). Atualiza a persistência real
+     * ({@link UsuarioRepositorio}) e encerra a sessão caso o usuário removido esteja autenticado.
      */
     public void removerConta(int idUsuario)
             throws ValidacaoException, PersistenciaException, RemocaoContaException {

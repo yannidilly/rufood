@@ -22,9 +22,17 @@ public class Cliente extends Usuario {
         return "Cliente: " + getNome();
     }
 
-    public Cliente(String nome, String email, String senha, Endereco endereco, String cpf, double saldo) {
+    public Cliente(String nome, String email, String senha, Endereco endereco, String cpf, double saldo)
+            throws ValidacaoException {
         super(nome, email, senha, endereco);
-        this.cpf = cpf;
+        setCpf(cpf);
+        this.saldo = saldo;
+    }
+
+    public Cliente(int id, String nome, String email, String senha, Endereco endereco, String cpf, double saldo)
+            throws ValidacaoException {
+        super(id, nome, email, senha, endereco);
+        setCpf(cpf);
         this.saldo = saldo;
     }
 
@@ -42,8 +50,9 @@ public class Cliente extends Usuario {
     }
 
     public void adicionarCredito(double valor) throws ValidacaoException {
-        if(valor <= 0 || !Double.isFinite(valor))
+        if (valor <= 0 || !Double.isFinite(valor)) {
             throw new ValidacaoException("O valor para adicionar crédito deve ser maior que zero.");
+        }
         this.saldo += valor;
     }
 }

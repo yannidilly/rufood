@@ -1,13 +1,3 @@
-/*
- * Autores
- * Bernardo Guimarães Paio Martins (202535042)
- * Davi Henrique Da Costa Santos (202565136AC)
- * Marcos César Castilhos Zamboni (202565192AB)
- * Diego Gilberto Marques (202565516B)
- * Mariana Silva Piffano (202565610C)
- * Yanni Abritta Brito Dilly (202565107AC)
- * Davi Reis Ciribelli (202465105A)
- */
 package com.rufood.model;
 
 import java.util.ArrayList;
@@ -42,13 +32,23 @@ public class Motoboy extends Usuario implements Avaliavel {
     }
 
     public Motoboy(String nome, String email, String senha, Endereco endereco, String cpf, double freteMinimo,
-            int volumeMaximo, boolean disponivel) {
+            int volumeMaximo, boolean disponivel) throws ValidacaoException {
         super(nome, email, senha, endereco);
-        this.cpf = cpf;
+        setCpf(cpf);
         this.freteMinimo = freteMinimo;
         this.volumeMaximo = volumeMaximo;
         this.disponivel = disponivel;
         avaliacoes = new ArrayList<>();
+    }
+
+    public Motoboy(int id, String nome, String email, String senha, Endereco endereco, String cpf,
+            double freteMinimo, int volumeMaximo, boolean disponivel) throws ValidacaoException {
+        super(id, nome, email, senha, endereco);
+        setCpf(cpf);
+        this.freteMinimo = freteMinimo;
+        this.volumeMaximo = volumeMaximo;
+        this.disponivel = disponivel;
+        this.avaliacoes = new ArrayList<>();
     }
 
     public String getCpf() {
