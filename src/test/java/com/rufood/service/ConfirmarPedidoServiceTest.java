@@ -3,7 +3,9 @@ package com.rufood.service;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -34,7 +36,8 @@ class ConfirmarPedidoServiceTest {
             "11111111111", 5.0, 10, true);
 
     private final MontarPedidoService montar = new MontarPedidoService(List::of, () -> HOJE);
-    private final ConfirmarPedidoService service = new ConfirmarPedidoService(() -> HOJE);
+    private final Clock relogio = Clock.fixed(HOJE.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
+    private final ConfirmarPedidoService service = new ConfirmarPedidoService(relogio);
     private Pedido pedido;
 
     @BeforeEach
