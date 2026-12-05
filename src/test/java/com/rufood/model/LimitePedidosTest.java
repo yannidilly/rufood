@@ -1,0 +1,220 @@
+package com.rufood.model;
+
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.rufood.exception.LimitePedidosException;
+import com.rufood.exception.RestauranteFechadoException;
+import com.rufood.exception.ValidacaoException;
+
+// REST-04: só pedidos EM_PREPARO contam para o limite; ao atingir, o restaurante deixa de receber pedidos
+// até algum sair de EM_PREPARO, e o cliente é avisado pela LimitePedidosException.
+class LimitePedidosTest {
+    private static final int LIMITE = 2;
+
+    private final Restaurante restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha",
+            new Endereco(0, 0), "33333333000133", "Caseira", 8, 22, true, LIMITE);
+    private final Cliente cliente = new Cliente("Cliente", "cliente@email.com", "senha", new Endereco(1, 1),
+            "22222222222", 100.0);
+    private final Motoboy motoboy = new Motoboy("Motoboy", "motoboy@email.com", "senha", new Endereco(2, 2),
+            "11111111111", 5.0, 10, true);
+    private Produto produto;
+
+    @BeforeEach
+    void setUp() throws ValidacaoException {
+        restaurante.adicionarSecao("Pratos");
+        produto = new Produto("Prato feito", "Arroz, feijão e bife", 20.0, true, false);
+        restaurante.adicionarProduto("Pratos", produto);
+    }
+
+    private Pedido pedidoComItem() throws Exception {
+        Pedido pedido = new Pedido(new Endereco(1, 1), restaurante);
+        pedido.addItem(new Item(produto, 1));
+        return pedido;
+    }
+
+    private Pedido aguardandoAceite() throws Exception {
+        Pedido pedido = pedidoComItem();
+        pedido.avancarPedido(cliente);
+        return pedido;
+    }
+
+    private Pedido emPreparo() throws Exception {
+        Pedido pedido = aguardandoAceite();
+        pedido.avancarPedido(restaurante);
+        return pedido;
+    }
+
+    private void lotar() throws Exception {
+        for (int i = 0; i < LIMITE; i++) {
+            emPreparo();
+        }
+    }
+
+    // ---------- contagem ----------
+
+    @Test
+    void restauranteNovoNaoDeveTerPedidosEmPreparo() {
+        assertEquals(0, restaurante.getPedidosEmPreparo());
+        assertFalse(restaurante.limiteAtingido());
+    }
+
+    @Test
+    void pedidoAguardandoAceiteNaoDeveContarParaOLimite() throws Exception {
+        aguardandoAceite();
+
+        assertEquals(1, restaurante.getPedidos().size());
+        assertEquals(0, restaurante.getPedidosEmPreparo());
+    }
+
+    @Test
+    void pedidoAindaPreenchendoNaoDeveSerRegistradoNoRestaurante() throws Exception {
+        pedidoComItem();
+
+        assertTrue(restaurante.getPedidos().isEmpty());
+    }
+
+    @Test
+    void pedidoEmPreparoDeveContarParaOLimite() throws Exception {
+        emPreparo();
+
+        assertEquals(1, restaurante.getPedidosEmPreparo());
+    }
+
+    @Test
+    void pedidosQueSairamDeEmPreparoNaoDevemContar() throws Exception {
+        Pedido aguardandoRetirada = emPreparo();
+        aguardandoRetirada.avancarPedido(restaurante);
+
+        Pedido entregue = emPreparo();
+        entregue.avancarPedido(restaurante);
+        entregue.retirarPedido(motoboy);
+        entregue.avancarPedido(cliente);
+
+        Pedido cancelado = aguardandoAceite();
+        cancelado.recusarPedido(restaurante);
+
+        assertEquals(StatusPedido.AGUARDANDO_RETIRADA, aguardandoRetirada.getStatus());
+        assertEquals(StatusPedido.ENTREGUE, entregue.getStatus());
+        assertEquals(StatusPedido.CANCELADO, cancelado.getStatus());
+        assertEquals(0, restaurante.getPedidosEmPreparo());
+    }
+
+    // ---------- bloqueio do envio ----------
+
+    @Test
+    void deveAtingirOLimiteQuandoPedidosEmPreparoChegamAoLimite() throws Exception {
+        lotar();
+
+        assertEquals(LIMITE, restaurante.getPedidosEmPreparo());
+        assertTrue(restaurante.limiteAtingido());
+    }
+
+    @Test
+    void naoDeveEnviarPedidoQuandoOLimiteForAtingido() throws Exception {
+        lotar();
+        Pedido pedido = pedidoComItem();
+
+        LimitePedidosException erro = assertThrows(LimitePedidosException.class,
+                () -> pedido.avancarPedido(cliente));
+        assertEquals("O restaurante atingiu o limite de pedidos em andamento. Tente novamente em alguns minutos.",
+                erro.getMessage());
+        assertEquals(StatusPedido.PREENCHENDO_PEDIDO, pedido.getStatus());
+        assertFalse(restaurante.getPedidos().contains(pedido));
+    }
+
+    @Test
+    void deveVoltarAReceberPedidosQuandoUmSairDeEmPreparo() throws Exception {
+        Pedido primeiro = emPreparo();
+        emPreparo();
+        Pedido pedido = pedidoComItem();
+        assertThrows(LimitePedidosException.class, () -> pedido.avancarPedido(cliente));
+
+        primeiro.avancarPedido(restaurante);
+
+        assertFalse(restaurante.limiteAtingido());
+        assertDoesNotThrow(() -> pedido.avancarPedido(cliente));
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+    }
+
+    @Test
+    void pedidosAguardandoAceiteNaoDevemImpedirNovosEnvios() throws Exception {
+        for (int i = 0; i < LIMITE + 1; i++) {
+            aguardandoAceite();
+        }
+
+        assertDoesNotThrow(() -> aguardandoAceite());
+    }
+
+    @Test
+    void restauranteFechadoDeveTerPrioridadeSobreOLimite() throws Exception {
+        lotar();
+        restaurante.setAberto(false);
+        Pedido pedido = pedidoComItem();
+
+        assertThrows(RestauranteFechadoException.class, () -> pedido.avancarPedido(cliente));
+        assertEquals(StatusPedido.PREENCHENDO_PEDIDO, pedido.getStatus());
+    }
+
+    // ---------- bloqueio do aceite ----------
+
+    @Test
+    void naoDeveAceitarPedidoQuandoOLimiteForAtingido() throws Exception {
+        Pedido pedido = aguardandoAceite();
+        lotar();
+
+        LimitePedidosException erro = assertThrows(LimitePedidosException.class,
+                () -> pedido.avancarPedido(restaurante));
+        assertEquals("Limite de pedidos em preparo atingido. Finalize um pedido em preparo antes de aceitar outro.",
+                erro.getMessage());
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+        assertEquals(LIMITE, restaurante.getPedidosEmPreparo());
+    }
+
+    @Test
+    void deveAceitarPedidoQuandoUmSairDeEmPreparo() throws Exception {
+        Pedido aguardando = aguardandoAceite();
+        Pedido primeiro = emPreparo();
+        emPreparo();
+
+        primeiro.avancarPedido(restaurante);
+
+        assertDoesNotThrow(() -> aguardando.avancarPedido(restaurante));
+        assertEquals(StatusPedido.EM_PREPARO, aguardando.getStatus());
+    }
+
+    @Test
+    void pedidoAguardandoAceiteAindaPodeSerRecusadoComOLimiteAtingido() throws Exception {
+        Pedido pedido = aguardandoAceite();
+        lotar();
+
+        pedido.recusarPedido(restaurante);
+
+        assertEquals(StatusPedido.CANCELADO, pedido.getStatus());
+    }
+
+    // ---------- configuração do limite ----------
+
+    @Test
+    void naoDeveAceitarLimiteZeroOuNegativo() {
+        assertThrows(ValidacaoException.class, () -> restaurante.setLimitePedidos(0));
+        assertThrows(ValidacaoException.class, () -> restaurante.setLimitePedidos(-1));
+        assertEquals(LIMITE, restaurante.getLimitePedidos());
+    }
+
+    @Test
+    void aumentarOLimiteDeveLiberarNovosPedidos() throws Exception {
+        lotar();
+
+        restaurante.setLimitePedidos(LIMITE + 1);
+
+        assertFalse(restaurante.limiteAtingido());
+        assertDoesNotThrow(() -> aguardandoAceite());
+    }
+}
