@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.rufood.exception.PersistenciaException;
+import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Endereco;
 import com.rufood.model.Produto;
 import com.rufood.model.Restaurante;
@@ -81,8 +82,8 @@ class CardapioServiceTest {
         return new CardapioService(new CardapioRepositorio(arquivo()));
     }
 
-    private Restaurante restaurante(int id) {
+    private Restaurante restaurante(int id) throws ValidacaoException {
         return new Restaurante(id, "Restaurante " + id, "r" + id + "@example.com", "",
-                new Endereco(1, 2), "", "Variada", 10, 22, true, 10);
+                new Endereco(1, 2), "11222333000181", "Variada", 10, 22, true, 10);
     }
 }
