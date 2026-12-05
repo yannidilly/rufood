@@ -35,8 +35,8 @@ class ConfirmarPedidoServiceTest {
     private final Motoboy motoboy = new Motoboy("Motoboy", "motoboy@email.com", "senha", new Endereco(1, 1),
             "11111111111", 5.0, 10, true);
 
-    private final MontarPedidoService montar = new MontarPedidoService(List::of, () -> HOJE);
     private final Clock relogio = Clock.fixed(HOJE.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
+    private final MontarPedidoService montar = new MontarPedidoService(List::of, relogio);
     private final ConfirmarPedidoService service = new ConfirmarPedidoService(relogio);
     private Pedido pedido;
 
