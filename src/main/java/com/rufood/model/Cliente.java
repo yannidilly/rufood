@@ -10,6 +10,7 @@
  */
 package com.rufood.model;
 
+import com.rufood.exception.SaldoInsuficienteException;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.util.Validador;
 
@@ -54,5 +55,20 @@ public class Cliente extends Usuario {
             throw new ValidacaoException("O valor para adicionar crédito deve ser maior que zero.");
         }
         this.saldo += valor;
+    }
+
+    // Compara em centavos para não recusar um pedido por erro de arredondamento do double.
+    public boolean temSaldoPara(double valor) {
+        return Math.round(saldo * 100) >= Math.round(valor * 100);
+    }
+
+    public void debitar(double valor) throws SaldoInsuficienteException {
+        if (valor <= 0 || !Double.isFinite(valor)) {
+            throw new IllegalArgumentException("O valor a debitar deve ser maior que zero.");
+        }
+        if (!temSaldoPara(valor)) {
+            throw new SaldoInsuficienteException();
+        }
+        this.saldo = Math.round((saldo - valor) * 100) / 100.0;
     }
 }

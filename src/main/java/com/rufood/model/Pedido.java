@@ -13,6 +13,7 @@ import com.rufood.exception.AlteracaoPedidoNegadaException;
 import com.rufood.exception.CupomInvalidoException;
 import com.rufood.exception.LimitePedidosException;
 import com.rufood.exception.RestauranteFechadoException;
+import com.rufood.exception.SaldoInsuficienteException;
 
 public class Pedido {
   private List<Item> itens;
@@ -109,9 +110,12 @@ public class Pedido {
     return total;
   }
 
-  public void avancarPedido(Usuario responsavel) throws RestauranteFechadoException, LimitePedidosException {
+  public void avancarPedido(Usuario responsavel) throws LimitePedidosException {
     if (itens.isEmpty()) {
       throw new AvancoStatusNegadoException("Não é permitido avançar o status com a lista de itens vazia");
+    }
+    if (situacao.getStatus() == StatusPedido.PREENCHENDO_PEDIDO) {
+      throw new AvancoStatusNegadoException("Não é permitido enviar o pedido sem pagar, utilize confirmar()");
     }
     if (situacao.getStatus() == StatusPedido.AGUARDANDO_RETIRADA) {
       throw new AvancoStatusNegadoException("Não é permitido retirar o pedido sem um motoboy, utilize retirarPedido()");
@@ -122,17 +126,37 @@ public class Pedido {
       String msg = "Esse restaurante não está autorizado a avançar esse pedido";
       throw new AvancoStatusNegadoException(msg);
     }
-    boolean pedidoEstaSendoEnviado = status == StatusPedido.PREENCHENDO_PEDIDO && responsavel instanceof Cliente;
-    boolean pedidoEstaSendoAceito = status == StatusPedido.AGUARDANDO_ACEITE && responsavel instanceof Restaurante;
-    if (pedidoEstaSendoEnviado) {
-      restaurante.validarRecebimentoPedido();
-    } else if (pedidoEstaSendoAceito) {
+    if (status == StatusPedido.AGUARDANDO_ACEITE && responsavel instanceof Restaurante) {
       restaurante.validarAceitePedido();
     }
     situacao.avancarStatus(responsavel);
-    if (pedidoEstaSendoEnviado) {
-      restaurante.registrarPedido(this);
+  }
+
+  // CLI-04: único jeito de enviar o pedido ao restaurante; o cliente confirma o pedido. Valida tudo antes de mexer no saldo: pedido com itens, restaurante
+  // aberto e abaixo do limite, cupom ainda válido e saldo suficiente. Só então envia (AGUARDANDO_ACEITE) e
+  // debita o total; se qualquer validação falhar, nem o pedido nem o saldo mudam.
+  public void confirmar(Cliente pagante, LocalDate hoje) throws SaldoInsuficienteException,
+      RestauranteFechadoException, LimitePedidosException, CupomInvalidoException {
+    if (pagante == null || !pagante.equals(cliente)) {
+      throw new AvancoStatusNegadoException("Esse pedido pertence a outro cliente");
     }
+    if (situacao.getStatus() != StatusPedido.PREENCHENDO_PEDIDO) {
+      throw new AvancoStatusNegadoException("Esse pedido já foi confirmado");
+    }
+    if (itens.isEmpty()) {
+      throw new AvancoStatusNegadoException("Adicione ao menos um item antes de confirmar o pedido");
+    }
+    restaurante.validarRecebimentoPedido();
+    if (cupom != null) {
+      cupom.aplicar(String.valueOf(restaurante.getId()), BigDecimal.valueOf(getSubtotal()), hoje);
+    }
+    double total = getTotal();
+    if (!cliente.temSaldoPara(total)) {
+      throw new SaldoInsuficienteException();
+    }
+    situacao.avancarStatus(cliente);
+    restaurante.registrarPedido(this);
+    cliente.debitar(total);
   }
 
   public void recusarPedido(Restaurante restaurante) {

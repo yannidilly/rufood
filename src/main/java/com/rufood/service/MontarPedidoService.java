@@ -18,7 +18,7 @@ import com.rufood.model.ResumoPedido;
 import com.rufood.model.Usuario;
 
 // CLI-03: o cliente monta o pedido (itens e quantidades), aplica um cupom e vê o resumo antes de confirmar.
-// A confirmação (saldo, restaurante aberto e limite) fica com a CLI-04.
+// A confirmação (saldo, restaurante aberto e limite) fica no ConfirmarPedidoService (CLI-04).
 public class MontarPedidoService {
 
     // Desacopla a origem dos cupons (arquivo ou memória) da montagem do pedido.

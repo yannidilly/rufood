@@ -156,7 +156,7 @@ class MontagemPedidoTest {
     @Test
     void naoDeveAlterarItensDepoisDoEnvio() throws Exception {
         pedido.addItem(new Item(prato, 1));
-        pedido.avancarPedido(cliente);
+        pedido.confirmar(cliente, HOJE);
 
         assertThrows(AlteracaoPedidoNegadaException.class, () -> pedido.alterarQuantidade(prato, 3));
         assertThrows(AlteracaoPedidoNegadaException.class, () -> pedido.removerItem(prato));
@@ -247,7 +247,7 @@ class MontagemPedidoTest {
     @Test
     void naoDeveAplicarCupomDepoisDoEnvio() throws Exception {
         pedido.addItem(new Item(prato, 1));
-        pedido.avancarPedido(cliente);
+        pedido.confirmar(cliente, HOJE);
         Cupom cupom = cupomFixo("5.00");
 
         assertThrows(AlteracaoPedidoNegadaException.class, () -> pedido.aplicarCupom(cupom, HOJE));
