@@ -10,10 +10,22 @@
  */
 package com.rufood.service;
 
+import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Cliente;
+import com.rufood.repository.UsuarioRepositorio;
 
 public class ClienteService {
+
+    private final UsuarioRepositorio usuarioRepositorio;
+
+    public ClienteService() {
+        this(null);
+    }
+
+    public ClienteService(UsuarioRepositorio usuarioRepositorio) {
+        this.usuarioRepositorio = usuarioRepositorio;
+    }
     
     private void validarCliente(Cliente cliente) throws ValidacaoException {
         if(cliente == null)
@@ -28,6 +40,13 @@ public class ClienteService {
     public void adicionarCredito(Cliente cliente, double valor) throws ValidacaoException {
         validarCliente(cliente);
         cliente.adicionarCredito(valor);
-        // TODO (PER-02/PER-03): Salvar cliente atualizado no repositório
+    }
+
+    public void adicionarCreditoEPersistir(Cliente cliente, double valor)
+            throws ValidacaoException, PersistenciaException {
+        adicionarCredito(cliente, valor);
+        if (usuarioRepositorio != null) {
+            usuarioRepositorio.salvar(cliente);
+        }
     }
 }
