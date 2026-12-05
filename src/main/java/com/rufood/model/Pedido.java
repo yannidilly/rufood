@@ -110,9 +110,12 @@ public class Pedido {
     return total;
   }
 
-  public void avancarPedido(Usuario responsavel) throws RestauranteFechadoException, LimitePedidosException {
+  public void avancarPedido(Usuario responsavel) throws LimitePedidosException {
     if (itens.isEmpty()) {
       throw new AvancoStatusNegadoException("Não é permitido avançar o status com a lista de itens vazia");
+    }
+    if (situacao.getStatus() == StatusPedido.PREENCHENDO_PEDIDO) {
+      throw new AvancoStatusNegadoException("Não é permitido enviar o pedido sem pagar, utilize confirmar()");
     }
     if (situacao.getStatus() == StatusPedido.AGUARDANDO_RETIRADA) {
       throw new AvancoStatusNegadoException("Não é permitido retirar o pedido sem um motoboy, utilize retirarPedido()");
@@ -123,20 +126,13 @@ public class Pedido {
       String msg = "Esse restaurante não está autorizado a avançar esse pedido";
       throw new AvancoStatusNegadoException(msg);
     }
-    boolean envio = status == StatusPedido.PREENCHENDO_PEDIDO && responsavel instanceof Cliente;
-    boolean aceite = status == StatusPedido.AGUARDANDO_ACEITE && responsavel instanceof Restaurante;
-    if (envio) {
-      restaurante.validarRecebimentoPedido();
-    } else if (aceite) {
+    if (status == StatusPedido.AGUARDANDO_ACEITE && responsavel instanceof Restaurante) {
       restaurante.validarAceitePedido();
     }
     situacao.avancarStatus(responsavel);
-    if (envio) {
-      restaurante.registrarPedido(this);
-    }
   }
 
-  // CLI-04: o cliente confirma o pedido. Valida tudo antes de mexer no saldo: pedido com itens, restaurante
+  // CLI-04: único jeito de enviar o pedido ao restaurante; o cliente confirma o pedido. Valida tudo antes de mexer no saldo: pedido com itens, restaurante
   // aberto e abaixo do limite, cupom ainda válido e saldo suficiente. Só então envia (AGUARDANDO_ACEITE) e
   // debita o total; se qualquer validação falhar, nem o pedido nem o saldo mudam.
   public void confirmar(Cliente pagante, LocalDate hoje) throws SaldoInsuficienteException,
@@ -158,7 +154,8 @@ public class Pedido {
     if (!cliente.temSaldoPara(total)) {
       throw new SaldoInsuficienteException();
     }
-    avancarPedido(cliente);
+    situacao.avancarStatus(cliente);
+    restaurante.registrarPedido(this);
     cliente.debitar(total);
   }
 
