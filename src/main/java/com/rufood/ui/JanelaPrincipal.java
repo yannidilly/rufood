@@ -1,19 +1,48 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.ui;
-import com.rufood.model.Restaurante;
-import com.rufood.model.Cliente;
-import com.rufood.model.Motoboy;
-import com.rufood.model.Usuario;
 
 import java.awt.BorderLayout;
 import java.awt.Dimension;
-import javax.swing.JLabel;
+import java.awt.FlowLayout;
+import java.util.List;
+
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
+
+import com.rufood.model.Cliente;
+import com.rufood.model.Motoboy;
+import com.rufood.model.Restaurante;
+import com.rufood.model.Usuario;
+import com.rufood.service.AutenticacaoService;
+import com.rufood.service.ContaService;
+import com.rufood.service.VerificadorIntegridadeConta;
+import com.rufood.repository.UsuarioRepositorio;
 
 public class JanelaPrincipal {
     private JFrame janela;
     private final int LARGURA = 900;
     private final int ALTURA = 600;
+    private ContaService contaService;
+
+    public JanelaPrincipal() {
+        this(null);
+    }
+
+    public JanelaPrincipal(ContaService contaService) {
+        this.contaService = contaService;
+    }
 
     // Cria e configura a janela principal do sistema
     public void desenha() {
@@ -21,30 +50,82 @@ public class JanelaPrincipal {
         janela.setSize(LARGURA, ALTURA);
         janela.setMinimumSize(new Dimension(LARGURA, ALTURA));
         janela.setLocationRelativeTo(null);
-        janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);   
-        janela.setLayout(new BorderLayout());                     
-        janela.setVisible(true);                                  
+        janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        janela.setLayout(new BorderLayout());
+        janela.setVisible(true);
     }
 
     // Troca a tela que aparece dentro da janela
     public void mostrarTela(JPanel tela) {
-        janela.getContentPane().removeAll();                      
-        janela.getContentPane().add(tela, BorderLayout.CENTER);   
-        janela.pack();                                            
+        janela.getContentPane().removeAll();
+        janela.getContentPane().add(tela, BorderLayout.CENTER);
+        janela.revalidate();
+        janela.repaint();
+        janela.pack();
     }
 
-    //navegacao por perfil
-    public void abrirAreaDoUsuario(Usuario usuario){
-        JPanel painel = new JPanel();
-
-        if(usuario instanceof Cliente ){
-            painel.add(new JLabel("Área do Cliente"));
-        }else if(usuario instanceof Restaurante ){
-            painel.add(new JLabel("Área do Restaurante"));
-        }else if(usuario instanceof Motoboy ){
-            painel.add(new JLabel("Área do Motoboy"));
+    // Navegação por perfil integrada ao gerenciamento de conta (GUI-06)
+    public void abrirAreaDoUsuario(Usuario usuario) {
+        JPanel conteudo;
+        if (usuario instanceof Restaurante restaurante) {
+            conteudo = new PainelRestaurante(restaurante);
+        } else {
+            JPanel painel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
+            if (usuario instanceof Cliente) {
+                painel.add(new JLabel("Área do Cliente"));
+            } else if (usuario instanceof Motoboy) {
+                painel.add(new JLabel("Área do Motoboy"));
+            }
+            painel.add(new JLabel(usuario.descreverPerfil()));
+            conteudo = painel;
         }
-        painel.add(new JLabel(usuario.descreverPerfil()));
+
+        JPanel container = new JPanel(new BorderLayout());
+        JPanel barraSuperior = new JPanel(new BorderLayout(8, 4));
+        barraSuperior.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));
+        barraSuperior.add(new JLabel(usuario.descreverPerfil()), BorderLayout.WEST);
+
+        JButton btnGerenciarConta = new JButton("Gerenciar Conta");
+        btnGerenciarConta.addActionListener(e -> abrirGerenciamentoConta(usuario));
+        barraSuperior.add(btnGerenciarConta, BorderLayout.EAST);
+
+        container.add(barraSuperior, BorderLayout.NORTH);
+        container.add(conteudo, BorderLayout.CENTER);
+        mostrarTela(container);
+    }
+
+    /**
+     * Abre a tela de gerenciamento de conta (GUI-06) dentro da janela principal.
+     */
+    public void abrirGerenciamentoConta(Usuario usuario) {
+        ContaService servico = obterOuCriarContaService(usuario);
+        abrirGerenciamentoConta(usuario, servico, () -> exibirSessaoEncerrada());
+    }
+
+    public void abrirGerenciamentoConta(Usuario usuario, ContaService servico, Runnable aoRemoverConta) {
+        PainelGerenciamentoConta painelConta = new PainelGerenciamentoConta(
+                usuario,
+                servico,
+                aoRemoverConta,
+                () -> abrirAreaDoUsuario(usuario));
+        mostrarTela(painelConta);
+    }
+
+    private ContaService obterOuCriarContaService(Usuario usuario) {
+        if (contaService != null) {
+            return contaService;
+        }
+        UsuarioRepositorio repositorio = new UsuarioRepositorio();
+        AutenticacaoService autenticacao = new AutenticacaoService(List.of(usuario));
+        // TODO [PLACEHOLDER - Aguardando PER-03]: conectar VerificadorIntegridadeConta ao PedidoRepositorio quando persistência de pedidos estiver na main
+        contaService = new ContaService(repositorio, autenticacao, VerificadorIntegridadeConta.semPedidosAtivos());
+        return contaService;
+    }
+
+    private void exibirSessaoEncerrada() {
+        // TODO [PLACEHOLDER - Aguardando GUI-02]: redirecionar automaticamente para TelaLogin após encerramento de sessão
+        JPanel painel = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 24));
+        painel.add(new JLabel("Conta removida com sucesso. Sessão encerrada."));
         mostrarTela(painel);
     }
 }

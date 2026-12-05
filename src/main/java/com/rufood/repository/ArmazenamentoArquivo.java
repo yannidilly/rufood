@@ -1,6 +1,14 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.repository;
-
-import com.rufood.exception.PersistenciaException;
 
 import java.io.IOException;
 import java.nio.charset.MalformedInputException;
@@ -12,14 +20,15 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.rufood.exception.PersistenciaException;
+
 public final class ArmazenamentoArquivo {
 
     private ArmazenamentoArquivo() {
     }
 
     // Lê todas as linhas, inclusive as vazias
-    public static List<String> lerLinhas(Path arquivo) throws PersistenciaException //aqui foi usadlo uma lista, pois as linhas podem ser vazias, e o array não permite isso
-     {
+    public static List<String> lerLinhas(Path arquivo) throws PersistenciaException {
         if (Files.notExists(arquivo)) {
             return new ArrayList<>();
         }
@@ -34,7 +43,7 @@ public final class ArmazenamentoArquivo {
         }
     }
 
-    // substitui o conteúdo do arquivo pelas linhas informadas, criando a pasta se preciso
+    // Substitui o conteúdo do arquivo pelas linhas informadas, criando a pasta se preciso
     public static void escreverLinhas(Path arquivo, List<String> linhas)
             throws PersistenciaException {
         Path temporario = null;

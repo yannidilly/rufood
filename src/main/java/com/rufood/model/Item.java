@@ -1,5 +1,6 @@
 package com.rufood.model;
 
+import com.rufood.exception.QuantidadeInvalidaException;
 import com.rufood.exception.QuantidadeNegativaException;
 
 public class Item {
@@ -11,6 +12,9 @@ public class Item {
     if (quantidade < 0) {
       throw new QuantidadeNegativaException("quantidade");
     }
+    if (quantidade == 0) {
+      throw new QuantidadeInvalidaException("A quantidade do item deve ser maior que zero");
+    }
     this.quantidade = quantidade;
   }
 
@@ -20,6 +24,10 @@ public class Item {
 
   public double getPreco() {
     return produto.getPreco() * quantidade;
+  }
+
+  public double getPrecoUnitario() {
+    return produto.getPreco();
   }
 
   public int getQuantidade() {

@@ -12,6 +12,9 @@ public class SituacaoPedido {
   }
 
   public SituacaoPedido(StatusPedido status) {
+    if (status == null) {
+      throw new IllegalArgumentException("Informe o status do pedido");
+    }
     this.status = status;
   }
 

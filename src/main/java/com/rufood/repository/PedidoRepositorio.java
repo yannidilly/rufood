@@ -1,6 +1,7 @@
 package com.rufood.repository;
 
 import com.rufood.exception.PersistenciaException;
+import com.rufood.exception.AcessoNegadoException;
 import com.rufood.model.Cliente;
 import com.rufood.model.Cupom;
 import com.rufood.model.EntradaCardapio;
@@ -88,7 +89,15 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
                 p.getMotoboy() == null ? 0 : p.getMotoboy().getId(),
                 p.getSituacao().getStatus().name(),
                 p.getCupom() == null ? "" : p.getCupom().getCodigo(),
-                p.getEndereco().getX(), p.getEndereco().getY(), p.getCodigoEntrega());
+                p.getEndereco().getX(), p.getEndereco().getY(), codigoEntregaParaSalvar(p));
+    }
+
+    private String codigoEntregaParaSalvar(Pedido pedido) {
+        try {
+            return pedido.getCodigoEntrega(pedido.getCliente());
+        } catch (AcessoNegadoException e) {
+            throw new IllegalStateException("Não foi possível acessar o código do pedido para persistência.", e);
+        }
     }
 
     @Override

@@ -44,18 +44,20 @@ class PersistenciaEstadoCompletoTest {
         AvaliacaoRepositorio avaliacaoRepo = new AvaliacaoRepositorio(pastaTemp.resolve("avaliacoes.csv"));
         PedidoItemRepositorio itemRepo = new PedidoItemRepositorio(pastaTemp.resolve("pedido_itens.csv"));
 
-        Cliente cliente = new Cliente("Ana", "ana@rufood.com", "123", new Endereco(0, 0), "111", 20.0);
+        Cliente cliente = new Cliente("Ana", "ana@rufood.com", "123", new Endereco(0, 0), "52998224725", 20.0);
         Restaurante restaurante = new Restaurante("Cantina", "cantina@rufood.com", "123",
-                new Endereco(3, 4), "222", "Caseira", 10, 22, true, 5);
+                new Endereco(3, 4), "11222333000181", "Caseira", 10, 22, true, 5);
         Motoboy motoboy = new Motoboy("Beto", "beto@rufood.com", "123",
-                new Endereco(1, 1), "333", 5.0, 10, true);
+                new Endereco(1, 1), "11144477735", 5.0, 10, true);
 
         ClienteService clienteService = new ClienteService(usuarioRepo);
         clienteService.adicionarCreditoEPersistir(cliente, 30.0);
         usuarioRepo.salvar(restaurante);
         usuarioRepo.salvar(motoboy);
 
+        restaurante.adicionarSecao("Pratos");
         Produto produto = new Produto("PF", "Arroz e feijao", 25.0, true, true);
+        restaurante.adicionarProduto("Pratos", produto);
         EntradaCardapio entrada = new EntradaCardapio(restaurante.getId(), "Pratos", produto);
         cardapioRepo.salvar(entrada);
 
