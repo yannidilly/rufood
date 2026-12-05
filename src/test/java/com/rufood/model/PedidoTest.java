@@ -124,13 +124,13 @@ class PedidoTest {
     }
 
     private Pedido pedidoComCupom(Cupom cupom) {
-        Pedido pedido = new Pedido(DESTINO, restaurante);
+        Pedido pedido = new Pedido(DESTINO, restaurante, cliente);
         pedido.setCupom(cupom);
         return pedido;
     }
 
     private Pedido pedidoSemCupom() {
-        return new Pedido(DESTINO, restaurante);
+        return new Pedido(DESTINO, restaurante, cliente);
     }
 
     private Pedido pedidoComItem() throws ItemInvalidoException {
@@ -237,7 +237,7 @@ class PedidoTest {
     @Test
     void totalDeveCobrarApenasATaxaFixaDeFreteNoMesmoEndereco() throws ItemInvalidoException, ValidacaoException {
         Restaurante vizinho = comCardapio(restauranteEm(DESTINO));
-        Pedido pedido = new Pedido(DESTINO, vizinho);
+        Pedido pedido = new Pedido(DESTINO, vizinho, cliente);
         pedido.addItem(item(vizinho, 20.0, 1));
 
         assertEquals(25.0, pedido.getTotal(), TOLERANCIA);
@@ -245,7 +245,7 @@ class PedidoTest {
 
     @Test
     void freteDeveIrDoRestauranteAteOEnderecoDeEntrega() {
-        Pedido pedido = new Pedido(DESTINO, restauranteEm(ORIGEM));
+        Pedido pedido = new Pedido(DESTINO, restauranteEm(ORIGEM), cliente);
 
         assertEquals(FRETE, pedido.getTotal(), TOLERANCIA);
     }

@@ -17,12 +17,17 @@ public class Pedido {
   private Restaurante restaurante;
   private Endereco endereco;
   private SituacaoPedido situacao;
+  private Cliente cliente;
+  private final int id;
+  private static int proximoID;
 
-  public Pedido(Endereco endereco, Restaurante restaurante) {
+  public Pedido(Endereco endereco, Restaurante restaurante, Cliente cliente) {
     this.itens = new ArrayList<>();
     this.situacao = new SituacaoPedido();
     this.restaurante = restaurante;
     this.endereco = endereco;
+    this.cliente = cliente;
+    this.id = proximoID++;
   }
 
   public void addItem(Item item) throws ItemInvalidoException {
@@ -132,5 +137,13 @@ public class Pedido {
 
   public List<Item> getItens() {
     return Collections.unmodifiableList(itens);
+  }
+
+  public Cliente getCliente(){
+    return this.cliente;
+  }
+
+  public int getId() {
+    return this.id;
   }
 }
