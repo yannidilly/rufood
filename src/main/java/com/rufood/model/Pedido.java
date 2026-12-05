@@ -15,6 +15,9 @@ import com.rufood.exception.LimitePedidosException;
 import com.rufood.exception.RestauranteFechadoException;
 
 public class Pedido {
+  private static int proximoId;
+  private final int id;
+  private final String codigoEntrega;
   private List<Item> itens;
   private final Cliente cliente;
   private Motoboy motoboy;
@@ -28,10 +31,44 @@ public class Pedido {
       throw new IllegalArgumentException("Informe o cliente do pedido");
     }
     this.cliente = cliente;
+    this.id = ++proximoId;
+    this.codigoEntrega = "";
     this.itens = new ArrayList<>();
     this.situacao = new SituacaoPedido();
     this.restaurante = restaurante;
     this.endereco = endereco;
+  }
+
+  // Restaura um pedido persistido mantendo suas referências e seu estado.
+  public Pedido(int id, Endereco endereco, Motoboy motoboy, Cliente cliente, Cupom cupom,
+      Restaurante restaurante, List<Item> itens, SituacaoPedido situacao, String codigoEntrega) {
+    if (id <= 0 || cliente == null || restaurante == null || endereco == null || situacao == null) {
+      throw new IllegalArgumentException("Dados obrigatórios do pedido são inválidos");
+    }
+    this.id = id;
+    if (id > proximoId) {
+      proximoId = id;
+    }
+    this.codigoEntrega = codigoEntrega == null ? "" : codigoEntrega;
+    this.cliente = cliente;
+    this.endereco = endereco;
+    this.motoboy = motoboy;
+    this.cupom = cupom;
+    this.restaurante = restaurante;
+    this.itens = itens == null ? new ArrayList<>() : new ArrayList<>(itens);
+    this.situacao = situacao;
+  }
+
+  public int getId() {
+    return id;
+  }
+
+  public SituacaoPedido getSituacao() {
+    return situacao;
+  }
+
+  public String getCodigoEntrega() {
+    return codigoEntrega;
   }
 
   public void addItem(Item item) throws ItemInvalidoException {
