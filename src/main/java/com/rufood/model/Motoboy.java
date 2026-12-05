@@ -42,9 +42,9 @@ public class Motoboy extends Usuario implements Avaliavel {
     }
 
     public Motoboy(String nome, String email, String senha, Endereco endereco, String cpf, double freteMinimo,
-            int volumeMaximo, boolean disponivel) throws ValidacaoException {
+            int volumeMaximo, boolean disponivel) {
         super(nome, email, senha, endereco);
-        setCpf(cpf);
+        this.cpf = cpf;
         this.freteMinimo = freteMinimo;
         this.volumeMaximo = volumeMaximo;
         this.disponivel = disponivel;

@@ -22,10 +22,9 @@ public class Cliente extends Usuario {
         return "Cliente: " + getNome();
     }
 
-    public Cliente(String nome, String email, String senha, Endereco endereco, String cpf, double saldo)
-            throws ValidacaoException {
+    public Cliente(String nome, String email, String senha, Endereco endereco, String cpf, double saldo) {
         super(nome, email, senha, endereco);
-        setCpf(cpf);
+        this.cpf = cpf;
         this.saldo = saldo;
     }
 

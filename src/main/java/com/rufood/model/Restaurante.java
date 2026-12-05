@@ -111,9 +111,9 @@ public class Restaurante extends Usuario implements Avaliavel {
     }
 
     public Restaurante(String nome, String email, String senha, Endereco endereco, String cnpj, String tipoComida,
-            int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) throws ValidacaoException {
+            int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) {
         super(nome, email, senha, endereco);
-        setCnpj(cnpj);
+        this.cnpj = cnpj;
         this.tipoComida = tipoComida;
         this.horaAbertura = horaAbertura;
         this.horaFechamento = horaFechamento;
