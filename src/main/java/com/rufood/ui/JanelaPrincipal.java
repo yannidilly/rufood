@@ -27,6 +27,7 @@ import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
 import com.rufood.service.AutenticacaoService;
 import com.rufood.service.ContaService;
+import com.rufood.service.CupomService;
 import com.rufood.service.VerificadorIntegridadeConta;
 import com.rufood.repository.UsuarioRepositorio;
 
@@ -35,6 +36,7 @@ public class JanelaPrincipal {
     private final int LARGURA = 900;
     private final int ALTURA = 600;
     private ContaService contaService;
+    private final CupomService cupons = new CupomService();
 
     public JanelaPrincipal() {
         this(null);
@@ -68,7 +70,7 @@ public class JanelaPrincipal {
     public void abrirAreaDoUsuario(Usuario usuario) {
         JPanel conteudo;
         if (usuario instanceof Restaurante restaurante) {
-            conteudo = new PainelRestaurante(restaurante);
+            conteudo = new PainelRestaurante(restaurante, cupons);
         } else {
             JPanel painel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
             if (usuario instanceof Cliente) {
