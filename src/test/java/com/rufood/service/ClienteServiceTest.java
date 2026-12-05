@@ -67,7 +67,7 @@ class ClienteServiceTest {
         }
     }
 
-    private Cliente novoCliente(double saldoInicial) {
+    private Cliente novoCliente(double saldoInicial) throws ValidacaoException {
         return new Cliente("Ana", "ana@rufood.com", "123", new Endereco(2, 3), "52998224725", saldoInicial);
     }
 
@@ -132,7 +132,7 @@ class ClienteServiceTest {
     }
 
     @Test
-    void deveLancarValidacaoENaoSalvarQuandoClienteNuloOuValorInvalido() {
+    void deveLancarValidacaoENaoSalvarQuandoClienteNuloOuValorInvalido() throws ValidacaoException {
         UsuarioRepositorioEmMemoria repositorio = new UsuarioRepositorioEmMemoria();
         ClienteService service = new ClienteService(repositorio);
         Cliente cliente = novoCliente(20.0);
@@ -146,7 +146,7 @@ class ClienteServiceTest {
     }
 
     @Test
-    void devePropagarPersistenciaExceptionQuandoRepositorioFalharAoSalvar() {
+    void devePropagarPersistenciaExceptionQuandoRepositorioFalharAoSalvar() throws ValidacaoException {
         UsuarioRepositorioEmMemoria repositorio = new UsuarioRepositorioEmMemoria();
         repositorio.falharAoSalvar = true;
         ClienteService service = new ClienteService(repositorio);

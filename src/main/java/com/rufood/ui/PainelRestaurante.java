@@ -2,37 +2,40 @@ package com.rufood.ui;
 
 import java.awt.BorderLayout;
 
-import javax.swing.DefaultListModel;
-import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
 
-import com.rufood.model.Produto;
 import com.rufood.model.Restaurante;
-import com.rufood.model.Secao;
+import com.rufood.repository.CardapioRepositorio;
+import com.rufood.service.CardapioService;
+import com.rufood.service.CupomService;
 
 public class PainelRestaurante extends JPanel {
     public PainelRestaurante(Restaurante restaurante) {
-        super(new BorderLayout());
-        JTabbedPane abas = new JTabbedPane();
-        abas.addTab("Cardápio", criarListaCardapio(restaurante));
-        abas.addTab("Funcionamento", new PainelFuncionamentoRestaurante(restaurante));
-        add(abas, BorderLayout.CENTER);
+        this(restaurante, new CupomService());
     }
 
-    private JScrollPane criarListaCardapio(Restaurante restaurante) {
-        DefaultListModel<String> linhas = new DefaultListModel<>();
-        for (Secao secao : restaurante.getCardapio()) {
-            linhas.addElement(secao.getNome());
-            for (Produto produto : secao.getProdutos()) {
-                String estado = produto.isDisponivel() ? "disponível" : "indisponível";
-                linhas.addElement(String.format("  %s | R$ %.2f | %s", produto.getNome(), produto.getPreco(), estado));
+    PainelRestaurante(Restaurante restaurante, CupomService cupons) {
+        this(restaurante, new CardapioService(new CardapioRepositorio()), cupons);
+    }
+
+    PainelRestaurante(Restaurante restaurante, CardapioService cardapio) {
+        this(restaurante, cardapio, new CupomService());
+    }
+
+    private PainelRestaurante(Restaurante restaurante, CardapioService cardapio, CupomService cupons) {
+        super(new BorderLayout());
+        JTabbedPane abas = new JTabbedPane();
+        abas.addTab("Cardápio", new PainelCardapioRestaurante(restaurante, cardapio));
+        abas.addTab("Funcionamento", new PainelFuncionamentoRestaurante(restaurante));
+        abas.addTab("Cupons", new PainelCuponsRestaurante(restaurante, cupons));
+        PainelPedidosRestaurante pedidos = new PainelPedidosRestaurante(restaurante);
+        abas.addTab("Pedidos", pedidos);
+        abas.addChangeListener(evento -> {
+            if (abas.getSelectedComponent() == pedidos) {
+                pedidos.atualizar();
             }
-        }
-        if (linhas.isEmpty()) {
-            linhas.addElement("Nenhuma seção cadastrada.");
-        }
-        return new JScrollPane(new JList<>(linhas));
+        });
+        add(abas, BorderLayout.CENTER);
     }
 }

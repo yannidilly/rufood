@@ -2,6 +2,7 @@ package com.rufood.ui;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -21,6 +22,7 @@ import javax.swing.SpinnerNumberModel;
 
 import com.rufood.exception.ItemInvalidoException;
 import com.rufood.exception.PersistenciaException;
+import com.rufood.exception.RufoodException;
 import com.rufood.model.Cliente;
 import com.rufood.model.Item;
 import com.rufood.model.Pedido;
@@ -188,7 +190,7 @@ public class PainelNovoPedidoCliente extends JPanel {
             return;
         }
         if (pedidoAtual == null) {
-            pedidoAtual = new Pedido(cliente.getEndereco(), opcao.restaurante(), cliente);
+            pedidoAtual = new Pedido(cliente, cliente.getEndereco(), opcao.restaurante());
         }
         int quantidade = (Integer) spinnerQuantidade.getValue();
         try {
@@ -206,7 +208,7 @@ public class PainelNovoPedidoCliente extends JPanel {
             return;
         }
         try {
-            pedidoAtual.avancarPedido(cliente);
+            pedidoAtual.confirmar(cliente, LocalDate.now());
             pedidos.add(pedidoAtual);
             mensagem.setText("Pedido #" + pedidoAtual.getId() + " enviado (" + pedidoAtual.getStatus() + ").");
             pedidoAtual = null;
@@ -215,7 +217,7 @@ public class PainelNovoPedidoCliente extends JPanel {
             if (aoCriarPedido != null) {
                 aoCriarPedido.run();
             }
-        } catch (RuntimeException e) {
+        } catch (RufoodException | RuntimeException e) {
             mensagem.setText(e.getMessage());
         }
     }

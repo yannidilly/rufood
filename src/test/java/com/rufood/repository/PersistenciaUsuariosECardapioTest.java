@@ -39,7 +39,7 @@ class PersistenciaUsuariosECardapioTest {
     Path pastaTemp;
 
     @Test
-    void devePersistirERestaurarUsuariosComIdsEstaveis() throws PersistenciaException {
+    void devePersistirERestaurarUsuariosComIdsEstaveis() throws PersistenciaException, ValidacaoException {
         Path arquivo = pastaTemp.resolve("usuarios.csv");
         UsuarioRepositorio repo = new UsuarioRepositorio(arquivo);
 
@@ -72,7 +72,7 @@ class PersistenciaUsuariosECardapioTest {
     }
 
     @Test
-    void deveImpedirEmailDuplicadoEConsultarPorId() throws PersistenciaException {
+    void deveImpedirEmailDuplicadoEConsultarPorId() throws PersistenciaException, ValidacaoException {
         Path arquivo = pastaTemp.resolve("usuarios.csv");
         UsuarioRepositorio repo = new UsuarioRepositorio(arquivo);
 

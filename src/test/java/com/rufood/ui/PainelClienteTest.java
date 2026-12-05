@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.Component;
 import java.awt.Container;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,13 +51,13 @@ class PainelClienteTest {
         repositorio.salvar(cliente);
 
         Restaurante pizzaria = new Restaurante("Pizzaria Central", "pizza@rufood.com", "123",
-                new Endereco(2, 3), "11111111000101", "Pizza", 18, 23, true, 5);
+                new Endereco(2, 3), "11222333000181", "Pizza", 18, 23, true, 5);
         pizzaria.adicionarSecao("Pizzas");
         pizzaria.adicionarProduto("Pizzas", new Produto("Mussarela", "Queijo", 45.0, true, true));
         pizzaria.adicionarProduto("Pizzas", new Produto("Calabresa", "Calabresa", 48.0, false, false));
 
         Restaurante sushi = new Restaurante("Sushi House", "sushi@rufood.com", "123",
-                new Endereco(4, 5), "22222222000102", "Japonesa", 11, 22, true, 4);
+                new Endereco(4, 5), "11444777000161", "Japonesa", 11, 22, true, 4);
         sushi.adicionarSecao("Combinados");
         sushi.adicionarProduto("Combinados", new Produto("Combo 12", "Salmão", 60.0, true, false));
 
@@ -129,7 +130,7 @@ class PainelClienteTest {
         Cliente cliente = new Cliente("Ana", "ana@rufood.com", "123",
                 new Endereco(1, 2), "52998224725", 100.0);
         Restaurante restaurante = new Restaurante("Cantina", "cantina@rufood.com", "123",
-                new Endereco(2, 3), "11111111000101", "Caseira", 10, 22, true, 5);
+                new Endereco(2, 3), "11222333000181", "Caseira", 10, 22, true, 5);
         Produto prato = new Produto("PF", "Arroz e feijão", 20.0, true, true);
         restaurante.adicionarSecao("Pratos");
         restaurante.adicionarProduto("Pratos", prato);
@@ -138,10 +139,10 @@ class PainelClienteTest {
                 new Endereco(3, 4), "11144477735", 5.0, 10, true);
 
         // Garante pedidoEntregue com id >= 1 (Avaliacao exige pedidoId positivo)
-        new Pedido(cliente.getEndereco(), restaurante, cliente);
-        Pedido pedidoEntregue = new Pedido(cliente.getEndereco(), restaurante, cliente);
+        new Pedido(cliente, cliente.getEndereco(), restaurante);
+        Pedido pedidoEntregue = new Pedido(cliente, cliente.getEndereco(), restaurante);
         pedidoEntregue.addItem(new Item(prato, 1));
-        pedidoEntregue.avancarPedido(cliente);
+        pedidoEntregue.confirmar(cliente, LocalDate.now());
         pedidoEntregue.avancarPedido(restaurante);
         pedidoEntregue.avancarPedido(restaurante);
         pedidoEntregue.retirarPedido(motoboy);

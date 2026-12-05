@@ -6,36 +6,51 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
 import java.awt.Container;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
+import javax.swing.JComboBox;
 import javax.swing.JList;
 import javax.swing.JTabbedPane;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import com.rufood.model.Endereco;
 import com.rufood.model.Produto;
 import com.rufood.model.Restaurante;
+import com.rufood.repository.CardapioRepositorio;
+import com.rufood.service.CardapioService;
 
 class PainelRestauranteTest {
+    @TempDir
+    Path pasta;
+
+    private CardapioService gravarCardapio(Restaurante restaurante) throws Exception {
+        CardapioRepositorio repositorio = new CardapioRepositorio(pasta.resolve("cardapio.csv"));
+        repositorio.salvarCardapioDoRestaurante(restaurante);
+        return new CardapioService(repositorio);
+    }
     @Test
     void mostraProdutosDoCardapioEAplicaFuncionamento() throws Exception {
         Restaurante restaurante = new Restaurante("Restaurante", "r@example.com", "", new Endereco(1, 2),
-                "", "Variada", 10, 22, true, 10);
+                "11222333000181", "Variada", 10, 22, true, 10);
         restaurante.adicionarSecao("Combos");
         restaurante.adicionarProduto("Combos", new Produto("Sanduíche", "Descrição", 25, false, false));
 
+        CardapioService servico = gravarCardapio(restaurante);
         SwingUtilities.invokeAndWait(() -> {
-            JTabbedPane abas = buscar(new PainelRestaurante(restaurante), JTabbedPane.class).getFirst();
+            JTabbedPane abas = buscar(new PainelRestaurante(restaurante, servico), JTabbedPane.class).getFirst();
             JList<?> lista = buscar((Container) abas.getComponentAt(0), JList.class).getFirst();
-            assertEquals("Combos", lista.getModel().getElementAt(0));
-            assertTrue(lista.getModel().getElementAt(1).toString().contains("Sanduíche"));
-            assertTrue(lista.getModel().getElementAt(1).toString().contains("indisponível"));
+            JComboBox<?> secoes = buscar((Container) abas.getComponentAt(0), JComboBox.class).getFirst();
+            assertEquals("Combos", secoes.getSelectedItem());
+            assertTrue(lista.getModel().getElementAt(0).toString().contains("Sanduíche"));
+            assertTrue(lista.getModel().getElementAt(0).toString().contains("indisponível"));
 
             Container funcionamento = (Container) abas.getComponentAt(1);
             List<JTextField> campos = buscar(funcionamento, JTextField.class);
@@ -54,6 +69,25 @@ class PainelRestauranteTest {
             buscar(funcionamento, JButton.class).getFirst().doClick();
             assertEquals(22, restaurante.getHoraAbertura());
             assertFalse(restaurante.isAberto());
+        });
+    }
+
+    @Test
+    void destacaProdutosMarcadosDeSecoesDiferentes() throws Exception {
+        Restaurante restaurante = new Restaurante("Restaurante", "r@example.com", "", new Endereco(1, 2),
+                "11222333000181", "Variada", 10, 22, true, 10);
+        restaurante.adicionarSecao("Combos");
+        restaurante.adicionarProduto("Combos", new Produto("Sanduíche", "Descrição", 25, true, true));
+        restaurante.adicionarSecao("Sobremesas");
+        restaurante.adicionarProduto("Sobremesas", new Produto("Bolo", "Descrição", 12, true, true));
+        restaurante.adicionarProduto("Sobremesas", new Produto("Torta", "Descrição", 14, true, false));
+
+        CardapioService servico = gravarCardapio(restaurante);
+        SwingUtilities.invokeAndWait(() -> {
+            List<JList> listas = buscar(new PainelRestaurante(restaurante, servico), JList.class);
+            assertEquals(2, listas.get(1).getModel().getSize());
+            assertEquals("Sanduíche", listas.get(1).getModel().getElementAt(0));
+            assertEquals("Bolo", listas.get(1).getModel().getElementAt(1));
         });
     }
 

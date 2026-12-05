@@ -11,7 +11,7 @@ class PratosDoDiaTest {
     @Test
     void destacaProdutosMarcadosDeQualquerSecaoEAtualizaAoDesmarcar() throws Exception {
         Restaurante restaurante = new Restaurante("Restaurante", "r@example.com", "", new Endereco(1, 2),
-                "", "Variada", 10, 22, true, 10);
+                "11222333000181", "Variada", 10, 22, true, 10);
         restaurante.adicionarSecao("Combos");
         restaurante.adicionarSecao("Sobremesas");
 
