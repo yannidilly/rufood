@@ -1,33 +1,41 @@
 package com.rufood.model;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
+import com.rufood.exception.AvancoStatusNegadoException;
 import com.rufood.exception.ItemInvalidoException;
+import com.rufood.exception.AdicaoItemNegadaException;
+import com.rufood.exception.AlteracaoPedidoNegadaException;
 
 public class Pedido {
   private List<Item> itens;
-  @SuppressWarnings("unused")
   private Motoboy motoboy;
-  @SuppressWarnings("unused")
-  private Cliente cliente;
   private Cupom cupom;
   private Restaurante restaurante;
   private Endereco endereco;
+  private SituacaoPedido situacao;
 
-  // Cupom é um parâmetro opcional, se não passar nada vai funcionar como null
-  public Pedido(Endereco endereco, Motoboy motoboy, Cliente cliente, Cupom cupom, Restaurante restaurante) {
+  public Pedido(Endereco endereco, Restaurante restaurante) {
     this.itens = new ArrayList<>();
-    this.motoboy = motoboy;
-    this.cliente = cliente;
-    this.cupom = cupom;
+    this.situacao = new SituacaoPedido();
     this.restaurante = restaurante;
     this.endereco = endereco;
   }
 
   public void addItem(Item item) throws ItemInvalidoException {
-    // verificar se o produto do item existe naquele restaurante,
-    // se não existir não adiciona e lança o erro, depende de DOM-04
+    if (situacao.getStatus() != StatusPedido.PREENCHENDO_PEDIDO) {
+      throw new AdicaoItemNegadaException(
+          "Não é permitido adicionar um item a um pedido que já foi enviado para o restaurante");
+    }
+    if (item == null) {
+      throw new AdicaoItemNegadaException("Informe um item para adicionar ao pedido");
+    }
+    if (!restaurante.estaDisponivel(item.getProduto())) {
+      throw new ItemInvalidoException();
+    }
     itens.add(item);
   }
 
@@ -39,21 +47,90 @@ public class Pedido {
     return total;
   }
 
-  public double getTotal() {
+  public double getSubtotal() {
     double total = 0;
     for (Item item : itens) {
       total += item.getPreco();
     }
-    double frete = Cobranca.calculaFrete(restaurante.getEndereco(), endereco);
-    // vai ser necessário refatorar a parte de cupom na DOM-07
-    if (cupom != null) {
-      total += frete - cupom.getDesconto();
-    } else {
-      total += frete;
+    return total;
+  }
+
+  public void avancarPedido(Usuario responsavel) {
+    if (itens.isEmpty()) {
+      throw new AvancoStatusNegadoException("Não é permitido avançar o status com a lista de itens vazia");
     }
-    if (total < 0) {
+    if (situacao.getStatus() == StatusPedido.AGUARDANDO_RETIRADA) {
+      throw new AvancoStatusNegadoException("Não é permitido retirar o pedido sem um motoboy, utilize retirarPedido()");
+    }
+    StatusPedido status = situacao.getStatus();
+    boolean etapaDoRestaurante = status == StatusPedido.AGUARDANDO_ACEITE || status == StatusPedido.EM_PREPARO;
+    if (etapaDoRestaurante && responsavel instanceof Restaurante && !this.restaurante.equals(responsavel)) {
+      String msg = "Esse restaurante não está autorizado a avançar esse pedido";
+      throw new AvancoStatusNegadoException(msg);
+    }
+    situacao.avancarStatus(responsavel);
+  }
+
+  public void recusarPedido(Restaurante restaurante) {
+    if (this.restaurante.equals(restaurante)) {
+      situacao.recusarPedido();
+    } else {
+      String msg = "Esse usuário não está autorizado a cancelar esse pedido";
+      throw new AvancoStatusNegadoException(msg);
+    }
+  }
+
+  public StatusPedido getStatus() {
+    return situacao.getStatus();
+  }
+
+  public Motoboy getMotoboy() {
+    return motoboy;
+  }
+
+  public void setCupom(Cupom cupom) {
+    if (situacao.getStatus() == StatusPedido.PREENCHENDO_PEDIDO) {
+      this.cupom = cupom;
+    } else {
+      throw new AlteracaoPedidoNegadaException(
+          "Não é permitido alterar o cupom de um pedido que já foi enviado para o restaurante");
+    }
+  }
+
+  public void retirarPedido(Motoboy motoboy) {
+    situacao.avancarStatus(motoboy);
+    this.motoboy = motoboy;
+  }
+
+  public double getFrete() {
+    return Cobranca.calculaFrete(restaurante.getEndereco(), endereco);
+  }
+
+  public double getDesconto() {
+    if (cupom == null) {
       return 0;
     }
-    return total;
+    return cupom.calcularDesconto(BigDecimal.valueOf(getSubtotal())).doubleValue();
+  }
+
+  public double getTotal() {
+    double total = getSubtotal() - getDesconto() + getFrete();
+    return Math.max(0, total);
+  }
+
+  public Cupom getCupom() {
+    return cupom;
+  }
+
+  public Restaurante getRestaurante() {
+    return restaurante;
+  }
+
+  public Endereco getEndereco() {
+    return endereco;
+  }
+
+  public List<Item> getItens() {
+    return Collections.unmodifiableList(itens);
   }
 }
