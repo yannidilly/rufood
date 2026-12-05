@@ -100,6 +100,54 @@ public class MotoboyService {
         return listarPedidosDisponiveis(usuario, repositorioPedidos.listar());
     }
 
+    /**
+     * Atribui um pedido disponível ao motoboy e avança sua situação para {@link StatusPedido#EM_ENTREGA}.
+     *
+     * @param usuario usuário autenticado com perfil {@link Motoboy}
+     * @param pedido pedido a ser assumido para entrega
+     * @throws ValidacaoException se o usuário não for {@link Motoboy}, estiver indisponível,
+     *                            o pedido for nulo, já possuir motoboy ou não estiver em {@link StatusPedido#AGUARDANDO_RETIRADA}
+     */
+    public void assumirEntrega(Usuario usuario, Pedido pedido) throws ValidacaoException {
+        validarAcessoMotoboy(usuario);
+        Motoboy motoboy = (Motoboy) usuario;
+
+        if (!motoboy.isDisponivel()) {
+            throw new ValidacaoException("Motoboy indisponível para assumir entregas.");
+        }
+        if (pedido == null) {
+            throw new ValidacaoException("Informe um pedido válido para assumir a entrega.");
+        }
+        if (pedido.getMotoboy() != null) {
+            throw new ValidacaoException("Este pedido já possui um motoboy atribuído.");
+        }
+        if (pedido.getStatus() != StatusPedido.AGUARDANDO_RETIRADA) {
+            throw new ValidacaoException("O pedido não está disponível para retirada.");
+        }
+
+        pedido.retirarPedido(motoboy);
+    }
+
+    /**
+     * Atribui um pedido disponível ao motoboy, avança sua situação para {@link StatusPedido#EM_ENTREGA}
+     * e persiste a alteração no repositório.
+     *
+     * @param usuario usuário autenticado com perfil {@link Motoboy}
+     * @param pedido pedido a ser assumido para entrega
+     * @param repositorioPedidos repositório de pedidos para persistência
+     * @throws ValidacaoException se alguma validação de regra de negócio falhar ou o repositório for nulo
+     * @throws PersistenciaException se ocorrer erro ao salvar o pedido atualizado
+     */
+    public void assumirEntrega(Usuario usuario, Pedido pedido, Repositorio<Pedido> repositorioPedidos)
+            throws ValidacaoException, PersistenciaException {
+        validarAcessoMotoboy(usuario);
+        if (repositorioPedidos == null) {
+            throw new ValidacaoException("Informe um repositório de pedidos válido.");
+        }
+        assumirEntrega(usuario, pedido);
+        repositorioPedidos.salvar(pedido);
+    }
+
     private boolean isPedidoElegivel(Motoboy motoboy, Pedido pedido) {
         if (pedido == null || pedido.getRestaurante() == null || pedido.getEndereco() == null
                 || pedido.getRestaurante().getEndereco() == null) {

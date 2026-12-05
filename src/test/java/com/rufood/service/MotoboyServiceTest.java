@@ -33,6 +33,7 @@ import com.rufood.model.Motoboy;
 import com.rufood.model.Pedido;
 import com.rufood.model.Produto;
 import com.rufood.model.Restaurante;
+import com.rufood.model.StatusPedido;
 import com.rufood.repository.Repositorio;
 import com.rufood.service.MotoboyService.PedidoDisponivel;
 
@@ -240,5 +241,90 @@ class MotoboyServiceTest {
 
         assertEquals(1, resultado.size());
         assertSame(pedido, resultado.get(0).pedido());
+    }
+
+    @Test
+    void deveAssumirEntregaDePedidoDisponivelEAtualizarStatusParaEmEntrega()
+            throws RufoodException, ItemInvalidoException {
+        Motoboy motoboy = criarMotoboy(true, 8.0, 5);
+        Pedido pedido = criarPedidoAguardandoRetirada(DESTINO_4KM, 2);
+
+        service.assumirEntrega(motoboy, pedido);
+
+        assertEquals(StatusPedido.EM_ENTREGA, pedido.getStatus());
+        assertSame(motoboy, pedido.getMotoboy());
+    }
+
+    @Test
+    void deveLancarValidacaoExceptionAoAssumirPedidoComStatusInvalido()
+            throws RufoodException, ItemInvalidoException {
+        Motoboy motoboy = criarMotoboy(true, 8.0, 5);
+        Motoboy outroMotoboy = criarMotoboy(true, 8.0, 5);
+
+        Pedido aguardandoAceite = criarPedidoAguardandoAceite(DESTINO_4KM, 1);
+        Pedido emPreparo = criarPedidoEmPreparo(DESTINO_4KM, 1);
+        Pedido entregue = criarPedidoEntregue(DESTINO_4KM, 1, outroMotoboy);
+
+        assertThrows(ValidacaoException.class, () -> service.assumirEntrega(motoboy, aguardandoAceite));
+        assertThrows(ValidacaoException.class, () -> service.assumirEntrega(motoboy, emPreparo));
+        assertThrows(ValidacaoException.class, () -> service.assumirEntrega(motoboy, entregue));
+    }
+
+    @Test
+    void deveLancarValidacaoExceptionAoAssumirPedidoQueJaPossuiMotoboy()
+            throws RufoodException, ItemInvalidoException {
+        Motoboy motoboy = criarMotoboy(true, 8.0, 5);
+        Motoboy outroMotoboy = criarMotoboy(true, 8.0, 5);
+        Pedido pedidoJaAssumido = criarPedidoEmEntrega(DESTINO_4KM, 2, outroMotoboy);
+
+        assertThrows(ValidacaoException.class, () -> service.assumirEntrega(motoboy, pedidoJaAssumido));
+        assertSame(outroMotoboy, pedidoJaAssumido.getMotoboy());
+    }
+
+    @Test
+    void deveLancarValidacaoExceptionAoAssumirEntregaComMotoboyIndisponivelOuDadosInvalidos()
+            throws RufoodException, ItemInvalidoException {
+        Motoboy indisponivel = criarMotoboy(false, 8.0, 5);
+        Motoboy disponivel = criarMotoboy(true, 8.0, 5);
+        Pedido pedido = criarPedidoAguardandoRetirada(DESTINO_4KM, 2);
+
+        assertThrows(ValidacaoException.class, () -> service.assumirEntrega(indisponivel, pedido));
+        assertThrows(ValidacaoException.class, () -> service.assumirEntrega(disponivel, (Pedido) null));
+        assertThrows(ValidacaoException.class, () -> service.assumirEntrega(cliente, pedido));
+        assertThrows(ValidacaoException.class, () -> service.assumirEntrega(disponivel, pedido, null));
+    }
+
+    @Test
+    void deveSalvarPedidoNoRepositorioAoAssumirEntrega() throws RufoodException, ItemInvalidoException {
+        Motoboy motoboy = criarMotoboy(true, 8.0, 5);
+        Pedido pedido = criarPedidoAguardandoRetirada(DESTINO_4KM, 2);
+        final Pedido[] salvo = new Pedido[1];
+
+        Repositorio<Pedido> repositorio = new Repositorio<>() {
+            @Override
+            public void salvar(Pedido objeto) throws PersistenciaException {
+                salvo[0] = objeto;
+            }
+
+            @Override
+            public Pedido buscar(int id) throws PersistenciaException {
+                return null;
+            }
+
+            @Override
+            public List<Pedido> listar() throws PersistenciaException {
+                return List.of(pedido);
+            }
+
+            @Override
+            public void remover(int id) throws PersistenciaException {
+            }
+        };
+
+        service.assumirEntrega(motoboy, pedido, repositorio);
+
+        assertSame(pedido, salvo[0]);
+        assertEquals(StatusPedido.EM_ENTREGA, pedido.getStatus());
+        assertSame(motoboy, pedido.getMotoboy());
     }
 }
