@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+import com.rufood.exception.QuantidadeInvalidaException;
 import com.rufood.exception.QuantidadeNegativaException;
 import com.rufood.exception.ValidacaoException;
 
@@ -63,11 +64,26 @@ class ItemTest {
     }
 
     @Test
-    void deveAceitarQuantidadeZero() {
-        Item item = new Item(produtoComPreco(10.0), 0);
+    void deveRecusarQuantidadeZero() {
+        Produto produto = produtoComPreco(10.0);
 
-        assertEquals(0, item.getQuantidade());
-        assertEquals(0.0, item.getPreco(), TOLERANCIA);
+        QuantidadeInvalidaException erro = assertThrows(QuantidadeInvalidaException.class,
+                () -> new Item(produto, 0));
+        assertEquals("A quantidade do item deve ser maior que zero", erro.getMessage());
+    }
+
+    @Test
+    void quantidadeNegativaTambemDeveSerUmaQuantidadeInvalida() {
+        Produto produto = produtoComPreco(10.0);
+
+        assertThrows(QuantidadeInvalidaException.class, () -> new Item(produto, -1));
+    }
+
+    @Test
+    void precoUnitarioDeveSerOPrecoDoProdutoIndependenteDaQuantidade() {
+        Item item = new Item(produtoComPreco(19.90), 3);
+
+        assertEquals(19.90, item.getPrecoUnitario(), TOLERANCIA);
     }
 
     // ---------- NÃO TESTADO: depende de outra branch ----------
