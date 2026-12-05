@@ -10,6 +10,7 @@
  */
 package com.rufood.service;
 
+import java.util.Collections;
 import java.util.List;
 
 import com.rufood.exception.PersistenciaException;
@@ -29,30 +30,31 @@ import com.rufood.util.Validador;
  */
 public class ContaService {
 
-    // TODO (PER-02): Injetar a implementação definitiva de Repositorio<Usuario> (UsuarioRepositorio) quando integrada na main
+    // TODO [PLACEHOLDER - Aguardando PER-02]: injetar a implementação definitiva de Repositorio<Usuario> (persistência de usuários em arquivo) quando entrar na main
     private final Repositorio<Usuario> repositorioUsuarios;
-    // TODO (CON-02): Integrar com o gerenciador de sessão definitivo do módulo de autenticação
-    private final GerenciadorSessao gerenciadorSessao;
-    // TODO (DOM-05/DOM-06): Injetar verificador conectado ao repositório/serviço real de Pedidos
+    private final AutenticacaoService autenticacaoService;
+    // TODO [PLACEHOLDER - Aguardando DOM-06]: injetar verificador conectado à situação real dos pedidos em andamento (SituacaoPedido + repositório de pedidos)
     private final VerificadorIntegridadeConta verificadorIntegridade;
 
     public ContaService() {
-        this(null, new GerenciadorSessao(), VerificadorIntegridadeConta.semRestricoes());
+        this(null, new AutenticacaoService(Collections.emptyList()), VerificadorIntegridadeConta.semRestricoes());
     }
 
     public ContaService(Repositorio<Usuario> repositorioUsuarios) {
-        this(repositorioUsuarios, new GerenciadorSessao(), VerificadorIntegridadeConta.semRestricoes());
+        this(repositorioUsuarios, new AutenticacaoService(Collections.emptyList()), VerificadorIntegridadeConta.semRestricoes());
     }
 
-    public ContaService(Repositorio<Usuario> repositorioUsuarios, GerenciadorSessao gerenciadorSessao) {
-        this(repositorioUsuarios, gerenciadorSessao, VerificadorIntegridadeConta.semRestricoes());
+    public ContaService(Repositorio<Usuario> repositorioUsuarios, AutenticacaoService autenticacaoService) {
+        this(repositorioUsuarios, autenticacaoService, VerificadorIntegridadeConta.semRestricoes());
     }
 
     public ContaService(Repositorio<Usuario> repositorioUsuarios,
-                        GerenciadorSessao gerenciadorSessao,
+                        AutenticacaoService autenticacaoService,
                         VerificadorIntegridadeConta verificadorIntegridade) {
         this.repositorioUsuarios = repositorioUsuarios;
-        this.gerenciadorSessao = (gerenciadorSessao != null) ? gerenciadorSessao : new GerenciadorSessao();
+        this.autenticacaoService = (autenticacaoService != null)
+                ? autenticacaoService
+                : new AutenticacaoService(Collections.emptyList());
         this.verificadorIntegridade = (verificadorIntegridade != null)
                 ? verificadorIntegridade
                 : VerificadorIntegridadeConta.semRestricoes();
@@ -82,7 +84,7 @@ public class ContaService {
         validarEndereco(novoEndereco);
 
         aplicarDadosComuns(usuario, novoNome, emailValidado, novoEndereco);
-        persistirESincronizar(usuario);
+        persistirSeConfigurado(usuario);
         return usuario;
     }
 
@@ -108,7 +110,7 @@ public class ContaService {
         aplicarDadosComuns(cliente, novoNome, emailValidado, novoEndereco);
         cliente.setCpf(novoCpf.trim());
 
-        persistirESincronizar(cliente);
+        persistirSeConfigurado(cliente);
         return cliente;
     }
 
@@ -148,7 +150,7 @@ public class ContaService {
         restaurante.setCnpj(novoCnpj.trim());
         restaurante.setLimitePedidos(novoLimitePedidos);
 
-        persistirESincronizar(restaurante);
+        persistirSeConfigurado(restaurante);
         return restaurante;
     }
 
@@ -186,7 +188,7 @@ public class ContaService {
         motoboy.setVolumeMaximo(novoVolumeMaximo);
         motoboy.setDisponivel(disponivel);
 
-        persistirESincronizar(motoboy);
+        persistirSeConfigurado(motoboy);
         return motoboy;
     }
 
@@ -206,13 +208,13 @@ public class ContaService {
         Validador.validarObrigatorio(novaSenha, "Nova senha");
 
         usuario.setSenha(novaSenha.trim());
-        persistirESincronizar(usuario);
+        persistirSeConfigurado(usuario);
     }
 
     /**
      * Remove a conta correspondente ao ID informado após validar existência e integridade
      * (bloqueando a remoção caso haja pedidos em andamento). Se a conta removida estiver
-     * autenticada na sessão atual, a sessão é encerrada automaticamente.
+     * autenticada na sessão atual ({@link AutenticacaoService}), a sessão é encerrada.
      */
     public void removerConta(int idUsuario)
             throws ValidacaoException, PersistenciaException, RemocaoContaException {
@@ -232,13 +234,15 @@ public class ContaService {
     }
 
     /**
-     * Remove a conta do usuário atualmente autenticado na sessão e encerra a sessão.
+     * Remove a conta do usuário atualmente autenticado em {@link AutenticacaoService} e encerra a sessão.
      */
     public void removerContaLogada()
             throws ValidacaoException, PersistenciaException, RemocaoContaException {
-        Usuario logado = gerenciadorSessao.getUsuarioLogado()
-                .orElseThrow(() -> new RemocaoContaException(
-                        "Não há nenhum usuário autenticado na sessão atual para remover a conta."));
+        Usuario logado = autenticacaoService.getUsuarioLogado();
+        if (logado == null) {
+            throw new RemocaoContaException(
+                    "Não há nenhum usuário autenticado na sessão atual para remover a conta.");
+        }
         removerConta(logado.getId());
     }
 
@@ -246,8 +250,8 @@ public class ContaService {
         return repositorioUsuarios;
     }
 
-    public GerenciadorSessao getGerenciadorSessao() {
-        return gerenciadorSessao;
+    public AutenticacaoService getAutenticacaoService() {
+        return autenticacaoService;
     }
 
     public VerificadorIntegridadeConta getVerificadorIntegridade() {
@@ -260,9 +264,9 @@ public class ContaService {
         Repositorio<Usuario> repo = exigirRepositorio();
         repo.remover(usuario.getId());
 
-        if (gerenciadorSessao.getUsuarioLogado().isPresent()
-                && gerenciadorSessao.getUsuarioLogado().get().getId() == usuario.getId()) {
-            gerenciadorSessao.encerrarSessao();
+        Usuario logado = autenticacaoService.getUsuarioLogado();
+        if (logado != null && logado.getId() == usuario.getId()) {
+            autenticacaoService.sair();
         }
     }
 
@@ -318,13 +322,9 @@ public class ContaService {
         usuario.setEndereco(endereco);
     }
 
-    private void persistirESincronizar(Usuario usuario) throws ValidacaoException, PersistenciaException {
+    private void persistirSeConfigurado(Usuario usuario) throws PersistenciaException {
         if (repositorioUsuarios != null) {
             repositorioUsuarios.salvar(usuario);
-        }
-        if (gerenciadorSessao.getUsuarioLogado().isPresent()
-                && gerenciadorSessao.getUsuarioLogado().get().getId() == usuario.getId()) {
-            gerenciadorSessao.iniciarSessao(usuario);
         }
     }
 }

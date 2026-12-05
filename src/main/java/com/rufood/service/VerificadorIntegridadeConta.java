@@ -20,18 +20,18 @@ import com.rufood.model.Usuario;
  * Permite desacoplar {@link ContaService} do módulo de pedidos enquanto {@code DOM-05}/{@code DOM-06}
  * não são integrados na {@code main}.
  */
-// TODO (DOM-05/DOM-06): Conectar à consulta real de pedidos em andamento quando Pedido e seu repositório estiverem na main
+// TODO [PLACEHOLDER - Aguardando DOM-06]: conectar à consulta real de pedidos em andamento quando SituacaoPedido e repositório de pedidos estiverem na main
 @FunctionalInterface
 public interface VerificadorIntegridadeConta {
 
     void validarPermissaoRemocao(Usuario usuario) throws RemocaoContaException;
 
     /**
-     * Placeholder padrão usado quando o módulo de pedidos ainda não foi conectado.
+     * Placeholder padrão usado quando o módulo de pedidos em andamento ainda não foi conectado.
      */
     static VerificadorIntegridadeConta semRestricoes() {
         return usuario -> {
-            // TODO (DOM-05/DOM-06): Substituir pela verificação real contra o repositório de pedidos
+            // TODO [PLACEHOLDER - Aguardando DOM-06]: substituir pela verificação real contra SituacaoPedido e repositório de pedidos
         };
     }
 
