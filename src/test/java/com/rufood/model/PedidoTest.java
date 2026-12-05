@@ -3,9 +3,12 @@ package com.rufood.model;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import org.junit.jupiter.api.Disabled;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.Test;
 
+import com.rufood.exception.CupomInvalidoException;
 import com.rufood.exception.ItemInvalidoException;
 import com.rufood.exception.ValidacaoException;
 
@@ -37,14 +40,28 @@ class PedidoTest {
         return new Item(produto, quantidade);
     }
 
-    // DOM-07: Cupom ainda é um esqueleto (getDesconto sempre devolve 0), por isso o desconto é simulado aqui.
+    // Cupom de teste com desconto arbitrário para verificar o limite não-negativo de Pedido.getTotal().
     private static Cupom cupomComDesconto(double desconto) {
-        return new Cupom() {
-            @Override
-            public double getDesconto() {
-                return desconto;
-            }
-        };
+        try {
+            return new Cupom("TESTE", "1", LocalDate.now().plusDays(1)) {
+                @Override
+                public BigDecimal calcularDesconto(BigDecimal subtotal) {
+                    return BigDecimal.valueOf(desconto);
+                }
+
+                @Override
+                public String getTipo() {
+                    return "TESTE";
+                }
+
+                @Override
+                public BigDecimal getValor() {
+                    return BigDecimal.valueOf(desconto);
+                }
+            };
+        } catch (CupomInvalidoException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static Motoboy motoboyEm(Endereco endereco) {
@@ -245,8 +262,18 @@ class PedidoTest {
     }
 
     @Test
-    @Disabled("Depende de DOM-07: regras de desconto do cupom ainda serão refatoradas")
-    void totalDeveSeguirAsRegrasDoCupomReal() {
-        // trocar cupomComDesconto pelos cupons reais (fixo e percentual) e conferir os valores
+    void totalDeveSeguirAsRegrasDoCupomReal() throws ItemInvalidoException, CupomInvalidoException {
+        LocalDate amanha = LocalDate.now().plusDays(1);
+        Pedido pedidoFixo = pedidoComCupom(new CupomFixo("FIXO15", "1", amanha, BigDecimal.valueOf(15.0)));
+        pedidoFixo.addItem(item(20.0, 2)); // subtotal 40, desconto 15 -> 25 + frete
+        assertEquals(25.0 + FRETE, pedidoFixo.getTotal(), TOLERANCIA);
+
+        Pedido pedidoFixoLimitado = pedidoComCupom(new CupomFixo("FIXO100", "1", amanha, BigDecimal.valueOf(100.0)));
+        pedidoFixoLimitado.addItem(item(20.0, 1)); // desconto limitado ao subtotal (20) -> 0 + frete
+        assertEquals(FRETE, pedidoFixoLimitado.getTotal(), TOLERANCIA);
+
+        Pedido pedidoPercentual = pedidoComCupom(new CupomPercentual("DEZ10", "1", amanha, BigDecimal.valueOf(10)));
+        pedidoPercentual.addItem(item(25.0, 2)); // subtotal 50, desconto 5 -> 45 + frete
+        assertEquals(45.0 + FRETE, pedidoPercentual.getTotal(), TOLERANCIA);
     }
 }
