@@ -6,7 +6,7 @@ import java.util.List;
 import com.rufood.exception.RestauranteFechadoException;
 import com.rufood.exception.ValidacaoException;
 
-public class Restaurante extends Usuario implements Avaliavel {
+public class Restaurante extends Usuario implements Avaliavel, RestauranteConsultavel {
     private String cnpj;
     private String tipoComida;
     private int horaAbertura;
