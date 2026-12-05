@@ -97,7 +97,7 @@ class ContaServiceTest {
         repo.salvar(restaurante);
         repo.salvar(motoboy);
 
-        Pedido pedido = new Pedido(cliente.getEndereco(), restaurante);
+        Pedido pedido = new Pedido(cliente, cliente.getEndereco(), restaurante);
         pedido.addItem(new Item(prato, 1));
         pedido.avancarPedido(cliente); // AGUARDANDO_ACEITE
 

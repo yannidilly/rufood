@@ -105,7 +105,7 @@ class BuscaRestauranteServiceTest {
         Produto xBurguer = new Produto("X-Burguer", "Pão, carne e queijo", 15.0, true, false);
         zeLanches.adicionarProduto("Lanches", xBurguer);
         for (int i = 0; i < zeLanches.getLimitePedidos(); i++) {
-            Pedido pedido = new Pedido(new Endereco(0, 0), zeLanches);
+            Pedido pedido = new Pedido(cliente, new Endereco(0, 0), zeLanches);
             pedido.addItem(new Item(xBurguer, 1));
             pedido.avancarPedido(cliente);
             pedido.avancarPedido(zeLanches);
