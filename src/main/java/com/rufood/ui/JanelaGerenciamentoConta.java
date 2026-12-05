@@ -17,10 +17,7 @@ import java.awt.event.ItemEvent;
 import java.awt.event.ItemListener;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 
 import javax.swing.BorderFactory;
 import javax.swing.DefaultComboBoxModel;
@@ -36,23 +33,22 @@ import javax.swing.SwingUtilities;
 import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.RufoodException;
 import com.rufood.exception.ValidacaoException;
-import com.rufood.model.Avaliacao;
 import com.rufood.model.Cliente;
 import com.rufood.model.Endereco;
 import com.rufood.model.Motoboy;
 import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
 import com.rufood.repository.Repositorio;
+import com.rufood.repository.UsuarioRepositorio;
+import com.rufood.service.AutenticacaoService;
 import com.rufood.service.ContaService;
-import com.rufood.service.GerenciadorSessao;
 import com.rufood.service.VerificadorIntegridadeConta;
 
 /**
- * Janela Swing avulsa para visualização e teste imediato do {@link PainelGerenciamentoConta} (GUI-06).
- * Permite alternar entre perfis de demonstração (Cliente, Restaurante e Motoboy) enquanto o fluxo
- * completo de login e navegação em {@link JanelaPrincipal} não estiver acoplado.
+ * Janela Swing avulsa para demonstração direta do {@link PainelGerenciamentoConta} (GUI-06)
+ * utilizando {@link UsuarioRepositorio} (PER-02), {@link AutenticacaoService} (CON-02)
+ * e {@link ContaService} (CON-03 e CON-04).
  */
-// TODO [PLACEHOLDER - Aguardando GUI-01/GUI-02]: abrir PainelGerenciamentoConta a partir de JanelaPrincipal após autenticação em TelaLogin
 public final class JanelaGerenciamentoConta extends JFrame {
 
     private static final long serialVersionUID = 1L;
@@ -178,7 +174,7 @@ public final class JanelaGerenciamentoConta extends JFrame {
                     && evento.getItem() instanceof Usuario selecionado
                     && painelConta != null) {
                 try {
-                    contaService.getGerenciadorSessao().iniciarSessao(selecionado);
+                    contaService.getAutenticacaoService().entrar(selecionado.getEmail(), selecionado.getSenha());
                     painelConta.carregarDadosUsuario(selecionado);
                     pack();
                 } catch (ValidacaoException ex) {
@@ -192,82 +188,37 @@ public final class JanelaGerenciamentoConta extends JFrame {
         }
     }
 
-    // TODO [PLACEHOLDER - Aguardando PER-02]: substituir pelo UsuarioRepositorio definitivo com persistência em arquivo
-    private static final class RepositorioUsuariosDemonstracao implements Repositorio<Usuario> {
-        private final Map<Integer, Usuario> usuarios = new LinkedHashMap<>();
-
-        @Override
-        public void salvar(Usuario objeto) {
-            usuarios.put(objeto.getId(), objeto);
-        }
-
-        @Override
-        public Usuario buscar(int id) {
-            return usuarios.get(id);
-        }
-
-        @Override
-        public List<Usuario> listar() {
-            return new ArrayList<>(usuarios.values());
-        }
-
-        @Override
-        public void remover(int id) {
-            usuarios.remove(id);
-        }
-    }
-
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             try {
-                // TODO [PLACEHOLDER - Aguardando PER-02]: usar repositório em arquivo de usuários
-                Repositorio<Usuario> repositorio = new RepositorioUsuariosDemonstracao();
-                // TODO [PLACEHOLDER - Aguardando CON-02]: usar gerenciador de sessão oficial do módulo de login
-                GerenciadorSessao sessao = new GerenciadorSessao();
+                UsuarioRepositorio repositorio = new UsuarioRepositorio();
+                List<Usuario> usuarios = repositorio.listar();
+                if (usuarios.isEmpty()) {
+                    Cliente cliente = new Cliente(
+                            "Ana Carolina Souza", "ana.souza@rufood.com", "123456",
+                            new Endereco(5, 1), "529.982.247-25", 85.50);
+                    Restaurante restaurante = new Restaurante(
+                            "Cantina Universitária UFJF", "cantina@rufood.com", "123456",
+                            new Endereco(2, 3), "11.222.333/0001-81", "Brasileira", 10, 22, true, 8);
+                    Motoboy motoboy = new Motoboy(
+                            "Carlos Eduardo Lima", "carlos.moto@rufood.com", "123456",
+                            new Endereco(3, 2), "111.444.777-35", 7.50, 10, true);
+                    repositorio.salvar(cliente);
+                    repositorio.salvar(restaurante);
+                    repositorio.salvar(motoboy);
+                    usuarios = repositorio.listar();
+                }
 
-                Cliente cliente = new Cliente(
-                        "Ana Carolina Souza",
-                        "ana.souza@rufood.com",
-                        "123456",
-                        new Endereco(5, 1),
-                        "529.982.247-25",
-                        85.50);
+                Usuario inicial = usuarios.get(0);
+                AutenticacaoService autenticacao = new AutenticacaoService(usuarios);
+                autenticacao.entrar(inicial.getEmail(), inicial.getSenha());
 
-                Restaurante restaurante = new Restaurante(
-                        "Cantina Universitária UFJF",
-                        "cantina@rufood.com",
-                        "123456",
-                        new Endereco(2, 3),
-                        "11.222.333/0001-81",
-                        "Brasileira",
-                        10,
-                        22,
-                        true,
-                        8);
-                restaurante.adicionarAvaliacao(new Avaliacao(5, "Comida excelente!", 1, cliente.getId(), restaurante.getId()));
-
-                Motoboy motoboy = new Motoboy(
-                        "Carlos Eduardo Lima",
-                        "carlos.moto@rufood.com",
-                        "123456",
-                        new Endereco(3, 2),
-                        "111.444.777-35",
-                        7.50,
-                        10,
-                        true);
-                motoboy.adicionarAvaliacao(new Avaliacao(5, "Entrega rápida!", 1, cliente.getId(), motoboy.getId()));
-
-                repositorio.salvar(cliente);
-                repositorio.salvar(restaurante);
-                repositorio.salvar(motoboy);
-                sessao.iniciarSessao(cliente);
-
-                // TODO [PLACEHOLDER - Aguardando DOM-05/DOM-06]: conectar VerificadorIntegridadeConta à consulta real de pedidos em andamento
+                // TODO [PLACEHOLDER - Aguardando PER-03]: conectar VerificadorIntegridadeConta ao PedidoRepositorio quando persistência de pedidos estiver na main
                 ContaService service = new ContaService(
                         repositorio,
-                        sessao,
-                        VerificadorIntegridadeConta.semRestricoes());
-                JanelaGerenciamentoConta janela = new JanelaGerenciamentoConta(cliente, service);
+                        autenticacao,
+                        VerificadorIntegridadeConta.semPedidosAtivos());
+                JanelaGerenciamentoConta janela = new JanelaGerenciamentoConta(inicial, service);
                 janela.setVisible(true);
             } catch (RufoodException ex) {
                 JOptionPane.showMessageDialog(

@@ -41,12 +41,12 @@ import com.rufood.model.Usuario;
 import com.rufood.service.ContaService;
 
 /**
- * Painel gráfico reutilizável em Swing para gerenciamento da conta do usuário logado (GUI-06).
- * Estritamente desacoplado das regras de negócio: coleta dados, invoca {@link ContaService}
+ * Painel gráfico reutilizável em Swing para gerenciamento da conta do usuário logado (GUI-06),
+ * integrado à {@link JanelaPrincipal} e ao {@link ContaService} (CON-03 e CON-04).
+ * Estritamente desacoplado das regras de negócio: coleta dados, invoca o serviço real
  * e apresenta feedback visual centralizado via {@link JOptionPane}.
  * Utiliza exclusivamente Layout Managers padrão (sem posicionamento absoluto).
  */
-// TODO [PLACEHOLDER - Aguardando GUI-01]: integrar este JPanel à navegação/aba de conta em JanelaPrincipal (ou TelaUsuario)
 public final class PainelGerenciamentoConta extends JPanel {
 
     private static final long serialVersionUID = 1L;
@@ -63,6 +63,7 @@ public final class PainelGerenciamentoConta extends JPanel {
 
     private final transient ContaService contaService;
     private final transient Runnable aoRemoverContaCallback;
+    private final transient Runnable aoVoltarCallback;
     private transient Usuario usuarioAtual;
 
     private final JLabel lblIdValor = new JLabel();
@@ -101,18 +102,26 @@ public final class PainelGerenciamentoConta extends JPanel {
     private final JPasswordField txtSenhaAtual = new JPasswordField(18);
     private final JPasswordField txtNovaSenha = new JPasswordField(18);
 
+    private final JButton btnVoltar = new JButton("Voltar");
     private final JButton btnSalvarDados = new JButton("Salvar Alterações");
     private final JButton btnRestaurarCampos = new JButton("Restaurar Dados");
     private final JButton btnAlterarSenha = new JButton("Atualizar Senha");
     private final JButton btnRemoverConta = new JButton("Excluir Minha Conta");
 
     public PainelGerenciamentoConta(Usuario usuarioLogado, ContaService contaService) {
-        this(usuarioLogado, contaService, () -> { });
+        this(usuarioLogado, contaService, () -> { }, null);
     }
 
     public PainelGerenciamentoConta(Usuario usuarioLogado,
                                     ContaService contaService,
                                     Runnable aoRemoverContaCallback) {
+        this(usuarioLogado, contaService, aoRemoverContaCallback, null);
+    }
+
+    public PainelGerenciamentoConta(Usuario usuarioLogado,
+                                    ContaService contaService,
+                                    Runnable aoRemoverContaCallback,
+                                    Runnable aoVoltarCallback) {
         super(new BorderLayout(10, 10));
         if (usuarioLogado == null) {
             throw new IllegalArgumentException("O usuário logado não pode ser nulo.");
@@ -127,6 +136,7 @@ public final class PainelGerenciamentoConta extends JPanel {
         this.usuarioAtual = usuarioLogado;
         this.contaService = contaService;
         this.aoRemoverContaCallback = aoRemoverContaCallback;
+        this.aoVoltarCallback = aoVoltarCallback;
 
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
         montarEstruturaVisual();
@@ -186,6 +196,8 @@ public final class PainelGerenciamentoConta extends JPanel {
     }
 
     private JPanel criarPainelCabecalhoResumo() {
+        JPanel topo = new JPanel(new BorderLayout(8, 4));
+
         JPanel painelResumo = new JPanel(new GridLayout(1, 3, 10, 4));
         painelResumo.setBorder(BorderFactory.createTitledBorder("Identificação da Sessão"));
 
@@ -203,7 +215,14 @@ public final class PainelGerenciamentoConta extends JPanel {
         painelResumo.add(blocoId);
         painelResumo.add(blocoPerfil);
         painelResumo.add(blocoExtra);
-        return painelResumo;
+
+        topo.add(painelResumo, BorderLayout.CENTER);
+        if (aoVoltarCallback != null) {
+            JPanel painelBotaoVoltar = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+            painelBotaoVoltar.add(btnVoltar);
+            topo.add(painelBotaoVoltar, BorderLayout.EAST);
+        }
+        return topo;
     }
 
     private JPanel criarPainelDadosComuns() {
@@ -317,6 +336,11 @@ public final class PainelGerenciamentoConta extends JPanel {
     }
 
     private void registrarEventos() {
+        btnVoltar.addActionListener(e -> {
+            if (aoVoltarCallback != null) {
+                aoVoltarCallback.run();
+            }
+        });
         btnSalvarDados.addActionListener(new SalvarAlteracoesListener());
         btnRestaurarCampos.addActionListener(new RestaurarCamposListener());
         btnAlterarSenha.addActionListener(new AlterarSenhaListener());
@@ -421,7 +445,6 @@ public final class PainelGerenciamentoConta extends JPanel {
     /**
      * Tratamento centralizado de exceções de domínio da hierarquia {@link RufoodException}.
      */
-    // TODO [PLACEHOLDER - Aguardando GUI-01]: delegar para Dialogos.executar quando a classe utilitária estiver na main
     private void executarComTratamento(AcaoNegocio acao) {
         try {
             acao.executar();
@@ -461,19 +484,19 @@ public final class PainelGerenciamentoConta extends JPanel {
                 String email = txtEmail.getText();
                 Usuario atualizado;
 
-                if (usuarioAtual instanceof Cliente) {
+                if (usuarioAtual instanceof Cliente cliente) {
                     atualizado = contaService.editarCliente(
-                            usuarioAtual.getId(),
+                            cliente,
                             nome,
                             email,
                             novoEndereco,
                             txtCpfCliente.getText());
-                } else if (usuarioAtual instanceof Restaurante) {
+                } else if (usuarioAtual instanceof Restaurante restaurante) {
                     int horaAbertura = converterInteiroCampo(txtHoraAbertura.getText(), "Hora de abertura");
                     int horaFechamento = converterInteiroCampo(txtHoraFechamento.getText(), "Hora de fechamento");
                     int limitePedidos = converterInteiroCampo(txtLimitePedidos.getText(), "Limite de pedidos");
                     atualizado = contaService.editarRestaurante(
-                            usuarioAtual.getId(),
+                            restaurante,
                             nome,
                             email,
                             novoEndereco,
@@ -483,11 +506,11 @@ public final class PainelGerenciamentoConta extends JPanel {
                             horaFechamento,
                             chkRestauranteAberto.isSelected(),
                             limitePedidos);
-                } else if (usuarioAtual instanceof Motoboy) {
+                } else if (usuarioAtual instanceof Motoboy motoboy) {
                     double freteMinimo = converterDecimalCampo(txtFreteMinimo.getText(), "Frete mínimo");
                     int volumeMaximo = converterInteiroCampo(txtVolumeMaximo.getText(), "Volume máximo");
                     atualizado = contaService.editarMotoboy(
-                            usuarioAtual.getId(),
+                            motoboy,
                             nome,
                             email,
                             novoEndereco,
@@ -497,7 +520,7 @@ public final class PainelGerenciamentoConta extends JPanel {
                             chkMotoboyDisponivel.isSelected());
                 } else {
                     atualizado = contaService.editarDadosComuns(
-                            usuarioAtual.getId(),
+                            usuarioAtual,
                             nome,
                             email,
                             novoEndereco);
@@ -526,7 +549,7 @@ public final class PainelGerenciamentoConta extends JPanel {
             executarComTratamento(() -> {
                 String senhaAtual = new String(txtSenhaAtual.getPassword());
                 String novaSenha = new String(txtNovaSenha.getPassword());
-                contaService.alterarSenha(usuarioAtual.getId(), senhaAtual, novaSenha);
+                contaService.alterarSenha(usuarioAtual, senhaAtual, novaSenha);
 
                 txtSenhaAtual.setText("");
                 txtNovaSenha.setText("");
@@ -555,7 +578,7 @@ public final class PainelGerenciamentoConta extends JPanel {
             }
 
             executarComTratamento(() -> {
-                contaService.removerConta(usuarioAtual.getId());
+                contaService.removerConta(usuarioAtual);
                 definirControlesHabilitados(false);
                 lblResumoExtraValor.setText("CONTA REMOVIDA — SESSÃO ENCERRADA");
                 JOptionPane.showMessageDialog(
