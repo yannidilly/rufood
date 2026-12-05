@@ -1,7 +1,7 @@
 package com.rufood.service;
 
+import java.time.Clock;
 import java.time.LocalDate;
-import java.util.function.Supplier;
 
 import com.rufood.exception.CupomInvalidoException;
 import com.rufood.exception.LimitePedidosException;
@@ -16,15 +16,15 @@ import com.rufood.model.Usuario;
 // CLI-04: confirma o pedido montado na CLI-03, envia ao restaurante (AGUARDANDO_ACEITE) e debita o saldo.
 public class ConfirmarPedidoService {
 
-    private final Supplier<LocalDate> hoje;
+    private final Clock clock;
 
     public ConfirmarPedidoService() {
-        this(LocalDate::now);
+        this(Clock.systemDefaultZone());
     }
 
-    // Permite fixar a data nos testes para verificar a validade do cupom na confirmação.
-    public ConfirmarPedidoService(Supplier<LocalDate> hoje) {
-        this.hoje = hoje;
+    // Permite fixar o relógio nos testes para verificar a validade do cupom na confirmação.
+    public ConfirmarPedidoService(Clock clock) {
+        this.clock = clock;
     }
 
     // Devolve o resumo do que foi cobrado, para mostrar ao cliente.
@@ -40,7 +40,7 @@ public class ConfirmarPedidoService {
         if (!cliente.equals(pedido.getCliente())) {
             throw new ValidacaoException("Esse pedido pertence a outro cliente.");
         }
-        pedido.confirmar(cliente, hoje.get());
+        pedido.confirmar(cliente, LocalDate.now(clock));
         return ResumoPedido.de(pedido);
     }
 }

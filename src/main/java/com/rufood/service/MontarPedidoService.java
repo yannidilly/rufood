@@ -1,8 +1,8 @@
 package com.rufood.service;
 
+import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Collection;
-import java.util.function.Supplier;
 
 import com.rufood.exception.CupomInvalidoException;
 import com.rufood.exception.ItemInvalidoException;
@@ -28,16 +28,16 @@ public class MontarPedidoService {
     }
 
     private final FonteCupons fonteCupons;
-    private final Supplier<LocalDate> hoje;
+    private final Clock clock;
 
     public MontarPedidoService(FonteCupons fonteCupons) {
-        this(fonteCupons, LocalDate::now);
+        this(fonteCupons, Clock.systemDefaultZone());
     }
 
-    // Permite fixar a data nos testes para verificar a validade dos cupons.
-    public MontarPedidoService(FonteCupons fonteCupons, Supplier<LocalDate> hoje) {
+    // Permite fixar o relógio nos testes para verificar a validade dos cupons.
+    public MontarPedidoService(FonteCupons fonteCupons, Clock clock) {
         this.fonteCupons = fonteCupons;
-        this.hoje = hoje;
+        this.clock = clock;
     }
 
     public Pedido iniciarPedido(Usuario usuario, Restaurante restaurante, Endereco enderecoEntrega)
@@ -74,7 +74,7 @@ public class MontarPedidoService {
             throw new CupomInvalidoException("Informe o código do cupom.");
         }
         Cupom cupom = buscarCupom(pedido.getRestaurante(), Cupom.normalizarCodigo(codigo));
-        pedido.aplicarCupom(cupom, hoje.get());
+        pedido.aplicarCupom(cupom, LocalDate.now(clock));
         return cupom;
     }
 

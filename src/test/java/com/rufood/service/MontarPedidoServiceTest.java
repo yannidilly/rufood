@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -30,6 +32,7 @@ import com.rufood.model.StatusPedido;
 class MontarPedidoServiceTest {
     private static final double TOLERANCIA = 0.0001;
     private static final LocalDate HOJE = LocalDate.of(2026, 12, 5);
+    private static final Clock RELOGIO = Clock.fixed(HOJE.atStartOfDay(ZoneOffset.UTC).toInstant(), ZoneOffset.UTC);
 
     private Restaurante restaurante;
     private Restaurante outroRestaurante;
@@ -62,7 +65,7 @@ class MontarPedidoServiceTest {
                 new CupomPercentual("VIP20", id, HOJE, new BigDecimal("20")),
                 new CupomFixo("VENCIDO", id, HOJE.minusDays(1), new BigDecimal("5.00")),
                 new CupomFixo("OUTRO", String.valueOf(outroRestaurante.getId()), HOJE, new BigDecimal("5.00")));
-        service = new MontarPedidoService(() -> cupons, () -> HOJE);
+        service = new MontarPedidoService(() -> cupons, RELOGIO);
     }
 
     private Pedido pedidoComPrato(int quantidade) throws Exception {
@@ -207,7 +210,7 @@ class MontarPedidoServiceTest {
 
     @Test
     void semFonteDeCuponsNenhumCupomDeveSerEncontrado() throws Exception {
-        MontarPedidoService semCupons = new MontarPedidoService(null, () -> HOJE);
+        MontarPedidoService semCupons = new MontarPedidoService(null, RELOGIO);
         Pedido pedido = semCupons.iniciarPedido(cliente, restaurante, null);
         semCupons.adicionarItem(cliente, pedido, prato, 1);
 
