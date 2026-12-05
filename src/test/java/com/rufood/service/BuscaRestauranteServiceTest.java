@@ -14,7 +14,10 @@ import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Cliente;
 import com.rufood.model.Endereco;
+import com.rufood.model.Item;
 import com.rufood.model.Motoboy;
+import com.rufood.model.Pedido;
+import com.rufood.model.Produto;
 import com.rufood.model.Restaurante;
 import com.rufood.service.BuscaRestauranteService.CriterioBusca;
 import com.rufood.service.BuscaRestauranteService.RespostaBusca;
@@ -23,16 +26,24 @@ import com.rufood.service.BuscaRestauranteService.ResultadoBusca;
 class BuscaRestauranteServiceTest {
 
     private final BuscaRestauranteService service = new BuscaRestauranteService();
-    private final Cliente cliente = new Cliente("Ana", "ana@rufood.com", "123",
-            new Endereco(0, 0), "11122233344", 50.0);
+    private final Cliente cliente = criarCliente();
 
-    private List<Restaurante> restaurantesExemplo() {
+    private static Cliente criarCliente() {
+        try {
+            return new Cliente("Ana", "ana@rufood.com", "123",
+                    new Endereco(0, 0), "52998224725", 50.0);
+        } catch (ValidacaoException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private List<Restaurante> restaurantesExemplo() throws ValidacaoException {
         Restaurante pizzaria = new Restaurante("Pizzaria do Zé", "pizza@rufood.com", "123",
-                new Endereco(1, 1), "11111111000101", "pizza", 18, 23, true, 5);
+                new Endereco(1, 1), "11222333000181", "pizza", 18, 23, true, 5);
         Restaurante sushi = new Restaurante("Sushi Kan", "sushi@rufood.com", "123",
-                new Endereco(2, 2), "22222222000102", "japonesa", 11, 22, false, 5);
+                new Endereco(2, 2), "11444777000161", "japonesa", 11, 22, false, 5);
         Restaurante lanches = new Restaurante("Zé Lanches", "ze@rufood.com", "123",
-                new Endereco(3, 3), "33333333000103", "lanches", 10, 22, true, 2);
+                new Endereco(3, 3), "11222333000181", "lanches", 10, 22, true, 2);
         return List.of(pizzaria, sushi, lanches);
     }
 
@@ -87,6 +98,27 @@ class BuscaRestauranteServiceTest {
     }
 
     @Test
+    void deveSinalizarLimiteUsandoOsPedidosEmPreparoDoProprioRestaurante() throws Exception {
+        List<Restaurante> restaurantes = restaurantesExemplo();
+        Restaurante zeLanches = restaurantes.get(2);
+        zeLanches.adicionarSecao("Lanches");
+        Produto xBurguer = new Produto("X-Burguer", "Pão, carne e queijo", 15.0, true, false);
+        zeLanches.adicionarProduto("Lanches", xBurguer);
+        for (int i = 0; i < zeLanches.getLimitePedidos(); i++) {
+            Pedido pedido = new Pedido(cliente, new Endereco(0, 0), zeLanches);
+            pedido.addItem(new Item(xBurguer, 1));
+            pedido.avancarPedido(cliente);
+            pedido.avancarPedido(zeLanches);
+        }
+
+        List<ResultadoBusca> resultados = service.buscar(cliente, restaurantes, "Zé Lanches", CriterioBusca.NOME);
+
+        assertEquals(2, resultados.get(0).getPedidosEmPreparo());
+        assertTrue(resultados.get(0).isLimiteAtingido());
+        assertEquals("Aberto (limite de pedidos atingido)", resultados.get(0).getSituacao());
+    }
+
+    @Test
     void deveRetornarMensagemQuandoNaoEncontrarResultados() throws ValidacaoException {
         List<Restaurante> restaurantes = restaurantesExemplo();
 
@@ -107,12 +139,13 @@ class BuscaRestauranteServiceTest {
     }
 
     @Test
-    void deveRestringirBuscaApenasParaPerfilCliente() {
+    void deveRestringirBuscaApenasParaPerfilCliente() throws ValidacaoException {
         Motoboy motoboy = new Motoboy("Carlos", "carlos@rufood.com", "123",
-                new Endereco(0, 0), "99988877766", 5.0, 10, true);
+                new Endereco(0, 0), "11144477735", 5.0, 10, true);
 
+        List<Restaurante> restaurantes = restaurantesExemplo();
         assertThrows(ValidacaoException.class,
-                () -> service.buscar(motoboy, restaurantesExemplo(), "pizza", CriterioBusca.NOME));
+                () -> service.buscar(motoboy, restaurantes, "pizza", CriterioBusca.NOME));
     }
 
     @Test

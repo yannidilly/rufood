@@ -22,5 +22,10 @@ public interface ItemConsultavel {
 
     boolean isPratoDoDia();
 
-    String getSecao();
+    Secao getSecao();
+
+    default String getNomeSecao() {
+        Secao secao = getSecao();
+        return secao == null ? "" : secao.getNome();
+    }
 }

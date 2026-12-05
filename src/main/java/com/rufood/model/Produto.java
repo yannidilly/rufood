@@ -11,6 +11,7 @@
 package com.rufood.model;
 
 import com.rufood.exception.ValidacaoException;
+import com.rufood.util.Validador;
 
 public class Produto {
     private static int proximoId;
@@ -26,6 +27,12 @@ public class Produto {
 
     public Produto(String nome, String descricao, double preco, boolean disponivel, boolean pratoDoDia)
             throws ValidacaoException {
+        this(proximoId + 1, nome, descricao, preco, disponivel, pratoDoDia);
+    }
+
+    public Produto(int id, String nome, String descricao, double preco, boolean disponivel, boolean pratoDoDia)
+            throws ValidacaoException {
+        Validador.validarPositivo(id, "ID do produto");
         if (nome == null || nome.trim().length() < 2) {
             throw new ValidacaoException("O nome do produto deve ter pelo menos dois caracteres.");
         }
@@ -35,13 +42,15 @@ public class Produto {
         if (!Double.isFinite(preco) || preco <= 0) {
             throw new ValidacaoException("O preço do produto deve ser positivo e finito.");
         }
-        proximoId++;
-        this.id = proximoId;
+        this.id = id;
         this.nome = nome.trim();
         this.descricao = descricao.trim();
         this.preco = preco;
         this.disponivel = disponivel;
         this.pratoDoDia = pratoDoDia;
+        if (id > proximoId) {
+            proximoId = id;
+        }
     }
 
     // cópia com outro valor de prato do dia: mantém o id e o restaurante, pois continua sendo o mesmo produto
