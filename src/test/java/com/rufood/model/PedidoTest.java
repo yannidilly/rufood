@@ -2,11 +2,19 @@ package com.rufood.model;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+import com.rufood.exception.AdicaoItemNegadaException;
+import com.rufood.exception.AlteracaoPedidoNegadaException;
+import com.rufood.exception.AvancoStatusNegadoException;
 import com.rufood.exception.ItemInvalidoException;
+import com.rufood.exception.RecusaDoPedidoNegadaException;
 import com.rufood.exception.ValidacaoException;
 
 class PedidoTest {
@@ -15,26 +23,39 @@ class PedidoTest {
     // frete = restaurante (ORIGEM) até o endereço de entrega (DESTINO): 5 km, logo 5,00 + 1,50 * 5 = 12,50
     private static final Endereco ORIGEM = new Endereco(2, 3);
     private static final Endereco DESTINO = new Endereco(5, 1);
-    // endereço distante, usado para garantir que motoboy e endereço do cadastro do cliente não entram no frete
+    // endereço distante, usado para garantir que a posição do motoboy não entra no frete
     private static final Endereco LONGE = new Endereco(100, 100);
     private static final double FRETE = 12.50;
 
-    // DOM-04: Produto ainda é um esqueleto (getPreco sempre devolve 0), por isso o preço é simulado aqui.
-    // Quando o Produto real chegar, basta trocar o corpo deste método (e incluir o produto no cardápio
-    // do restaurante usado pelos testes, porque o addItem vai passar a fazer essa verificação).
-    private static Item item(double preco, int quantidade) {
-        Produto produto;
+    // O cliente só pede o que está no cardápio: o item é montado com um produto cadastrado no cardápio
+    // do restaurante (seção "Pratos"). Cada preço vira um produto ("Produto 10.0"), criado na primeira vez.
+    private static Item item(Restaurante restaurante, double preco, int quantidade) {
+        String nome = "Produto " + preco;
         try {
-            produto = new Produto("Produto", "Produto de teste", 1.0, true, false) {
-                @Override
-                public double getPreco() {
-                    return preco;
-                }
-            };
+            Produto produto = doCardapio(restaurante, nome);
+            if (produto == null) {
+                produto = new Produto(nome, "Produto de teste", preco, true, false);
+                restaurante.adicionarProduto("Pratos", produto);
+            }
+            return new Item(produto, quantidade);
         } catch (ValidacaoException e) {
             throw new IllegalStateException(e);
         }
-        return new Item(produto, quantidade);
+    }
+
+    private Item item(double preco, int quantidade) {
+        return item(restaurante, preco, quantidade);
+    }
+
+    private static Produto doCardapio(Restaurante restaurante, String nome) {
+        for (Secao secao : restaurante.getCardapio()) {
+            for (Produto produto : secao.getProdutos()) {
+                if (produto.getNome().equals(nome)) {
+                    return produto;
+                }
+            }
+        }
+        return null;
     }
 
     // DOM-07: Cupom ainda é um esqueleto (getDesconto sempre devolve 0), por isso o desconto é simulado aqui.
@@ -60,12 +81,69 @@ class PedidoTest {
                 "Caseira", 8, 22, true, 10);
     }
 
-    private static Pedido pedidoComCupom(Cupom cupom) {
-        return new Pedido(DESTINO, motoboyEm(LONGE), clienteEm(LONGE), cupom, restauranteEm(ORIGEM));
+    private final Restaurante restaurante = restauranteEm(ORIGEM);
+    private final Restaurante outroRestaurante = restauranteEm(ORIGEM);
+    private final Cliente cliente = clienteEm(DESTINO);
+    private final Motoboy motoboy = motoboyEm(LONGE);
+
+    private static Produto produto(String nome, boolean disponivel) {
+        try {
+            return new Produto(nome, "Produto de teste", 10.0, disponivel, false);
+        } catch (ValidacaoException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
-    private static Pedido pedidoSemCupom() {
-        return pedidoComCupom(null);
+    // cria a seção usada por item() e cadastra um produto indisponível
+    private static Restaurante comCardapio(Restaurante restaurante) throws ValidacaoException {
+        restaurante.adicionarSecao("Pratos");
+        restaurante.adicionarProduto("Pratos", produto("Esgotado", false));
+        return restaurante;
+    }
+
+    @BeforeEach
+    void setUp() throws ValidacaoException {
+        comCardapio(restaurante);
+    }
+
+    private Pedido pedidoComCupom(Cupom cupom) {
+        Pedido pedido = new Pedido(DESTINO, restaurante);
+        pedido.setCupom(cupom);
+        return pedido;
+    }
+
+    private Pedido pedidoSemCupom() {
+        return new Pedido(DESTINO, restaurante);
+    }
+
+    private Pedido pedidoComItem() throws ItemInvalidoException {
+        Pedido pedido = pedidoSemCupom();
+        pedido.addItem(item(10.0, 1));
+        return pedido;
+    }
+
+    private Pedido aguardandoAceite() throws ItemInvalidoException {
+        Pedido pedido = pedidoComItem();
+        pedido.avancarPedido(cliente);
+        return pedido;
+    }
+
+    private Pedido emPreparo() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+        pedido.avancarPedido(restaurante);
+        return pedido;
+    }
+
+    private Pedido aguardandoRetirada() throws ItemInvalidoException {
+        Pedido pedido = emPreparo();
+        pedido.avancarPedido(restaurante);
+        return pedido;
+    }
+
+    private Pedido emEntrega() throws ItemInvalidoException {
+        Pedido pedido = aguardandoRetirada();
+        pedido.retirarPedido(motoboy);
+        return pedido;
     }
 
     // ---------- addItem ----------
@@ -140,34 +218,36 @@ class PedidoTest {
     }
 
     @Test
-    void totalDeveCobrarApenasATaxaFixaDeFreteNoMesmoEndereco() throws ItemInvalidoException {
-        Pedido pedido = new Pedido(DESTINO, motoboyEm(LONGE), clienteEm(LONGE), null, restauranteEm(DESTINO));
-        pedido.addItem(item(20.0, 1));
+    void totalDeveCobrarApenasATaxaFixaDeFreteNoMesmoEndereco() throws ItemInvalidoException, ValidacaoException {
+        Restaurante vizinho = comCardapio(restauranteEm(DESTINO));
+        Pedido pedido = new Pedido(DESTINO, vizinho);
+        pedido.addItem(item(vizinho, 20.0, 1));
 
         assertEquals(25.0, pedido.getTotal(), TOLERANCIA);
     }
 
     @Test
     void freteDeveIrDoRestauranteAteOEnderecoDeEntrega() {
-        Pedido pedido = new Pedido(DESTINO, motoboyEm(LONGE), clienteEm(LONGE), null, restauranteEm(ORIGEM));
+        Pedido pedido = new Pedido(DESTINO, restauranteEm(ORIGEM));
 
         assertEquals(FRETE, pedido.getTotal(), TOLERANCIA);
     }
 
     @Test
-    void freteNaoDeveDependerDaPosicaoDoMotoboy() {
-        Pedido pertoDoRestaurante = new Pedido(DESTINO, motoboyEm(ORIGEM), clienteEm(DESTINO), null,
-                restauranteEm(ORIGEM));
-        Pedido longeDoRestaurante = new Pedido(DESTINO, motoboyEm(LONGE), clienteEm(DESTINO), null,
-                restauranteEm(ORIGEM));
+    void freteNaoDeveMudarQuandoOMotoboyRetiraOPedido() throws ItemInvalidoException {
+        Pedido pedido = aguardandoRetirada();
+        double antes = pedido.getTotal();
 
-        assertEquals(FRETE, pertoDoRestaurante.getTotal(), TOLERANCIA);
-        assertEquals(FRETE, longeDoRestaurante.getTotal(), TOLERANCIA);
+        pedido.retirarPedido(motoboyEm(LONGE));
+
+        assertEquals(antes, pedido.getTotal(), TOLERANCIA);
     }
 
     @Test
-    void freteDeveUsarOEnderecoDeEntregaENaoOEnderecoDoCadastroDoCliente() {
-        Pedido pedido = new Pedido(DESTINO, motoboyEm(ORIGEM), clienteEm(LONGE), null, restauranteEm(ORIGEM));
+    void cupomNuloDeveSerAceitoEnquantoPreenche() {
+        Pedido pedido = pedidoComCupom(cupomComDesconto(10.0));
+
+        pedido.setCupom(null);
 
         assertEquals(FRETE, pedido.getTotal(), TOLERANCIA);
     }
@@ -224,25 +304,237 @@ class PedidoTest {
         assertEquals(20.0 + FRETE - 25.0, pedido.getTotal(), TOLERANCIA);
     }
 
-    // ---------- NÃO TESTADO: depende de outra branch ----------
+    // ---------- fluxo do pedido ----------
 
     @Test
-    @Disabled("Depende de DOM-04: addItem ainda não verifica o cardápio do restaurante")
-    void deveLancarItemInvalidoQuandoProdutoNaoForDoRestaurante() {
-        // assertThrows(ItemInvalidoException.class, () -> pedido.addItem(itemDeOutroRestaurante))
+    void pedidoNovoDeveComecarPreenchendoESemMotoboy() {
+        Pedido pedido = pedidoSemCupom();
+
+        assertEquals(StatusPedido.PREENCHENDO_PEDIDO, pedido.getStatus());
+        assertNull(pedido.getMotoboy());
     }
 
     @Test
-    @Disabled("Depende de DOM-04: addItem ainda não verifica o cardápio do restaurante")
-    void itemInvalidoNaoDeveAlterarVolumeNemTotal() {
-        // depois do ItemInvalidoException, getVolume e getTotal devem continuar iguais
+    void devePercorrerOFluxoCompletoAteEntregue() throws ItemInvalidoException {
+        Pedido pedido = pedidoComItem();
+
+        pedido.avancarPedido(cliente);
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+
+        pedido.avancarPedido(restaurante);
+        assertEquals(StatusPedido.EM_PREPARO, pedido.getStatus());
+
+        pedido.avancarPedido(restaurante);
+        assertEquals(StatusPedido.AGUARDANDO_RETIRADA, pedido.getStatus());
+
+        pedido.retirarPedido(motoboy);
+        assertEquals(StatusPedido.EM_ENTREGA, pedido.getStatus());
+        assertSame(motoboy, pedido.getMotoboy());
+
+        pedido.avancarPedido(cliente);
+        assertEquals(StatusPedido.ENTREGUE, pedido.getStatus());
     }
 
     @Test
-    @Disabled("Depende de DOM-04: addItem ainda não verifica o cardápio do restaurante")
+    void naoDeveEnviarPedidoVazio() {
+        Pedido pedido = pedidoSemCupom();
+
+        AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
+                () -> pedido.avancarPedido(cliente));
+        assertEquals("Não é permitido avançar o status com a lista de itens vazia", erro.getMessage());
+        assertEquals(StatusPedido.PREENCHENDO_PEDIDO, pedido.getStatus());
+    }
+
+    @Test
+    void pedidosDiferentesDevemTerSituacoesIndependentes() throws ItemInvalidoException {
+        Pedido enviado = aguardandoAceite();
+        Pedido naoEnviado = pedidoComItem();
+
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, enviado.getStatus());
+        assertEquals(StatusPedido.PREENCHENDO_PEDIDO, naoEnviado.getStatus());
+    }
+
+    // ---------- alterações depois do envio ----------
+
+    @Test
+    void naoDeveAdicionarItemDepoisDoEnvio() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+
+        AdicaoItemNegadaException erro = assertThrows(AdicaoItemNegadaException.class,
+                () -> pedido.addItem(item(5.0, 2)));
+        assertEquals("Não é permitido adicionar um item a um pedido que já foi enviado para o restaurante",
+                erro.getMessage());
+        assertEquals(1, pedido.getVolume());
+    }
+
+    @Test
+    void naoDeveAlterarCupomDepoisDoEnvio() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+        double antes = pedido.getTotal();
+
+        AlteracaoPedidoNegadaException erro = assertThrows(AlteracaoPedidoNegadaException.class,
+                () -> pedido.setCupom(cupomComDesconto(5.0)));
+        assertEquals("Não é permitido alterar o cupom de um pedido que já foi enviado para o restaurante",
+                erro.getMessage());
+        assertEquals(antes, pedido.getTotal(), TOLERANCIA);
+    }
+
+    // ---------- restaurante ----------
+
+    @Test
+    void outroRestauranteNaoDeveAceitarOPedido() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+
+        AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
+                () -> pedido.avancarPedido(outroRestaurante));
+        assertEquals("Esse restaurante não está autorizado a avançar esse pedido", erro.getMessage());
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+    }
+
+    @Test
+    void outroRestauranteNaoDeveFinalizarOPreparo() throws ItemInvalidoException {
+        Pedido pedido = emPreparo();
+
+        assertThrows(AvancoStatusNegadoException.class, () -> pedido.avancarPedido(outroRestaurante));
+        assertEquals(StatusPedido.EM_PREPARO, pedido.getStatus());
+    }
+
+    @Test
+    void restauranteDoPedidoDeveRecusarPedido() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+
+        pedido.recusarPedido(restaurante);
+
+        assertEquals(StatusPedido.CANCELADO, pedido.getStatus());
+    }
+
+    @Test
+    void outroRestauranteNaoDeveRecusarPedido() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+
+        AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
+                () -> pedido.recusarPedido(outroRestaurante));
+        assertEquals("Esse usuário não está autorizado a cancelar esse pedido", erro.getMessage());
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+    }
+
+    @Test
+    void naoDeveRecusarPedidoEmPreparo() throws ItemInvalidoException {
+        Pedido pedido = emPreparo();
+
+        assertThrows(RecusaDoPedidoNegadaException.class, () -> pedido.recusarPedido(restaurante));
+        assertEquals(StatusPedido.EM_PREPARO, pedido.getStatus());
+    }
+
+    @Test
+    void clienteNaoDeveAceitarOProprioPedido() throws ItemInvalidoException {
+        Pedido pedido = aguardandoAceite();
+
+        assertThrows(AvancoStatusNegadoException.class, () -> pedido.avancarPedido(cliente));
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+    }
+
+    // ---------- motoboy ----------
+
+    @Test
+    void naoDeveSairParaEntregaSemRetirarPedido() throws ItemInvalidoException {
+        Pedido pedido = aguardandoRetirada();
+
+        AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
+                () -> pedido.avancarPedido(motoboy));
+        assertEquals("Não é permitido retirar o pedido sem um motoboy, utilize retirarPedido()", erro.getMessage());
+        assertEquals(StatusPedido.AGUARDANDO_RETIRADA, pedido.getStatus());
+        assertNull(pedido.getMotoboy());
+    }
+
+    @Test
+    void motoboyNaoDeveRetirarPedidoAindaEmPreparo() throws ItemInvalidoException {
+        Pedido pedido = emPreparo();
+
+        assertThrows(AvancoStatusNegadoException.class, () -> pedido.retirarPedido(motoboy));
+        assertEquals(StatusPedido.EM_PREPARO, pedido.getStatus());
+        assertNull(pedido.getMotoboy());
+    }
+
+    @Test
+    void outroMotoboyNaoDeveRetirarPedidoJaRetirado() throws ItemInvalidoException {
+        Pedido pedido = emEntrega();
+        Motoboy outroMotoboy = motoboyEm(ORIGEM);
+
+        assertThrows(AvancoStatusNegadoException.class, () -> pedido.retirarPedido(outroMotoboy));
+        assertSame(motoboy, pedido.getMotoboy());
+    }
+
+    @Test
+    void motoboyNaoDeveConfirmarAEntrega() throws ItemInvalidoException {
+        Pedido pedido = emEntrega();
+
+        assertThrows(AvancoStatusNegadoException.class, () -> pedido.avancarPedido(motoboy));
+        assertEquals(StatusPedido.EM_ENTREGA, pedido.getStatus());
+    }
+
+    // ---------- validação do cardápio no addItem ----------
+
+    @Test
     void deveAdicionarItemComProdutoDoCardapioDoRestaurante() {
-        // cadastrar um Produto real no cardápio do restaurante e adicionar ao pedido sem erro
+        Pedido pedido = pedidoSemCupom();
+
+        assertDoesNotThrow(() -> pedido.addItem(item(10.0, 2)));
+        assertEquals(2, pedido.getVolume());
     }
+
+    @Test
+    void naoDeveAceitarProdutoDeOutroRestaurante() throws ValidacaoException {
+        Pedido pedidoDoBar = pedidoSemCupom();
+        Restaurante padaria = comCardapio(restauranteEm(ORIGEM));
+
+        assertThrows(ItemInvalidoException.class, () -> pedidoDoBar.addItem(item(padaria, 10.0, 1)));
+        assertEquals(0, pedidoDoBar.getVolume());
+    }
+
+    @Test
+    void naoDeveAceitarProdutoDeOutroRestauranteMesmoComNomeIgual() throws ValidacaoException {
+        Pedido pedidoDoBar = pedidoSemCupom();
+        Restaurante padaria = comCardapio(restauranteEm(ORIGEM));
+        item(10.0, 1); // o bar também tem um "Produto 10.0" no cardápio
+
+        assertThrows(ItemInvalidoException.class, () -> pedidoDoBar.addItem(item(padaria, 10.0, 1)));
+    }
+
+    @Test
+    void deveLancarItemInvalidoQuandoProdutoNaoEstiverEmNenhumCardapio() {
+        Pedido pedido = pedidoSemCupom();
+
+        assertThrows(ItemInvalidoException.class, () -> pedido.addItem(new Item(produto("Pizza", true), 1)));
+    }
+
+    @Test
+    void deveLancarItemInvalidoQuandoProdutoEstiverIndisponivelNoCardapio() {
+        Pedido pedido = pedidoSemCupom();
+        Produto esgotado = doCardapio(restaurante, "Esgotado");
+
+        assertThrows(ItemInvalidoException.class, () -> pedido.addItem(new Item(esgotado, 1)));
+    }
+
+    @Test
+    void itemInvalidoNaoDeveAlterarVolumeNemTotal() throws ItemInvalidoException {
+        Pedido pedido = pedidoComItem();
+        double totalAntes = pedido.getTotal();
+
+        assertThrows(ItemInvalidoException.class, () -> pedido.addItem(new Item(produto("Pizza", true), 3)));
+        assertEquals(1, pedido.getVolume());
+        assertEquals(totalAntes, pedido.getTotal(), TOLERANCIA);
+    }
+
+    @Test
+    void naoDeveAdicionarItemNulo() {
+        Pedido pedido = pedidoSemCupom();
+
+        assertThrows(AdicaoItemNegadaException.class, () -> pedido.addItem(null));
+        assertEquals(0, pedido.getVolume());
+    }
+
+    // ---------- NÃO TESTADO: depende de outra branch ----------
 
     @Test
     @Disabled("Depende de DOM-07: regras de desconto do cupom ainda serão refatoradas")

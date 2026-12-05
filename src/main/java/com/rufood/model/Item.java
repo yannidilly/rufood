@@ -18,6 +18,11 @@ public class Item {
     return produto.getPreco() * quantidade;
   }
 
+  public Produto getProduto() {
+    Produto copiaProduto = this.produto;
+    return copiaProduto;
+  }
+
   public int getQuantidade() {
     return quantidade;
   }
