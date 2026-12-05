@@ -169,6 +169,18 @@ public class Restaurante extends Usuario implements Avaliavel, RestauranteConsul
         avaliacoes = new ArrayList<>();
     }
 
+    public Restaurante(int id, String nome, String email, String senha, Endereco endereco, String cnpj,
+            String tipoComida, int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) {
+        super(id, nome, email, senha, endereco);
+        this.cnpj = cnpj;
+        this.tipoComida = tipoComida;
+        this.horaAbertura = horaAbertura;
+        this.horaFechamento = horaFechamento;
+        this.aberto = aberto;
+        this.limitePedidos = limitePedidos;
+        this.avaliacoes = new ArrayList<>();
+    }
+
     public String getCnpj() {
         return cnpj;
     }
