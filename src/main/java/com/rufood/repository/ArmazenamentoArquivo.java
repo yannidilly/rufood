@@ -27,6 +27,22 @@ public final class ArmazenamentoArquivo {
     private ArmazenamentoArquivo() {
     }
 
+    /**
+     * Resolve um arquivo padrão na pasta {@code data}, funcionando tanto quando a JVM inicia em
+     * {@code rufood/} quanto quando inicia na pasta pai do workspace.
+     */
+    public static Path caminhoPadrao(String nomeArquivo) {
+        return caminhoPadrao(Path.of(""), nomeArquivo);
+    }
+
+    static Path caminhoPadrao(Path diretorioBase, String nomeArquivo) {
+        if (Files.isRegularFile(diretorioBase.resolve("pom.xml"))
+                || Files.notExists(diretorioBase.resolve("rufood").resolve("pom.xml"))) {
+            return diretorioBase.resolve("data").resolve(nomeArquivo);
+        }
+        return diretorioBase.resolve("rufood").resolve("data").resolve(nomeArquivo);
+    }
+
     // Lê todas as linhas, inclusive as vazias
     public static List<String> lerLinhas(Path arquivo) throws PersistenciaException {
         if (Files.notExists(arquivo)) {
