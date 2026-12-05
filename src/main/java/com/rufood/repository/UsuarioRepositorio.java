@@ -1,17 +1,29 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.repository;
 
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 import com.rufood.exception.PersistenciaException;
+import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Cliente;
 import com.rufood.model.Endereco;
 import com.rufood.model.Motoboy;
 import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
 import com.rufood.util.LinhaArquivo;
-
-import java.nio.file.Path;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import com.rufood.util.Validador;
 
 public class UsuarioRepositorio extends RepositorioArquivoPorId<Usuario> {
 
@@ -32,17 +44,25 @@ public class UsuarioRepositorio extends RepositorioArquivoPorId<Usuario> {
         return usuario.getId();
     }
 
-    // Impede gravar um e-mail já usado por outro usuário, o que deixaria o arquivo impossível de ler
+    // Valida dados obrigatórios e impede gravar e-mail já usado por outro usuário
     @Override
     protected void validarAntesDeSalvar(Usuario usuario, List<Usuario> outros) throws PersistenciaException {
-        String email = usuario.getEmail();
-        if (email == null) {
-            return;
+        try {
+            Validador.validarPositivo(usuario.getId(), "ID do usuário");
+            Validador.validarNome(usuario.getNome());
+            Validador.validarObrigatorio(usuario.getEmail(), "E-mail");
+        } catch (ValidacaoException e) {
+            throw new PersistenciaException("Usuário inválido para persistência: " + e.getMessage(), e);
         }
+        if (usuario.getEndereco() == null) {
+            throw new PersistenciaException("Usuário inválido para persistência: o endereço é obrigatório.");
+        }
+
+        String email = usuario.getEmail().trim().toLowerCase();
         for (Usuario outro : outros) {
             if (outro.getEmail() != null
-                    && outro.getEmail().trim().toLowerCase().equals(email.trim().toLowerCase())) {
-                throw new PersistenciaException("Já existe um usuário com o e-mail " + email + ".");
+                    && outro.getEmail().trim().toLowerCase().equals(email)) {
+                throw new PersistenciaException("Já existe um usuário com o e-mail " + usuario.getEmail() + ".");
             }
         }
     }
@@ -97,6 +117,15 @@ public class UsuarioRepositorio extends RepositorioArquivoPorId<Usuario> {
         String nome = campos[2];
         String email = campos[3];
         String senha = campos[4];
+        try {
+            Validador.validarPositivo(id, "ID do usuário");
+            Validador.validarNome(nome);
+            Validador.validarObrigatorio(email, "E-mail");
+            Validador.validarObrigatorio(senha, "Senha");
+        } catch (ValidacaoException e) {
+            throw new PersistenciaException("usuário inválido no arquivo: " + e.getMessage(), e);
+        }
+
         Endereco endereco = new Endereco(
                 (int) Math.round(Double.parseDouble(campos[5])),
                 (int) Math.round(Double.parseDouble(campos[6])));
@@ -104,12 +133,33 @@ public class UsuarioRepositorio extends RepositorioArquivoPorId<Usuario> {
         return switch (perfil) {
             case CLIENTE -> new Cliente(id, nome, email, senha, endereco,
                     campos[7], Double.parseDouble(campos[8]));
-            case RESTAURANTE -> new Restaurante(id, nome, email, senha, endereco,
-                    campos[7], campos[8], Integer.parseInt(campos[9]), Integer.parseInt(campos[10]),
-                    lerBoolean(campos[11]), Integer.parseInt(campos[12]));
-            case MOTOBOY -> new Motoboy(id, nome, email, senha, endereco,
-                    campos[7], Double.parseDouble(campos[8]), Integer.parseInt(campos[9]),
-                    lerBoolean(campos[10]));
+            case RESTAURANTE -> {
+                String tipoComida = campos[8];
+                int horaAbertura = Integer.parseInt(campos[9]);
+                int horaFechamento = Integer.parseInt(campos[10]);
+                boolean aberto = lerBoolean(campos[11]);
+                int limitePedidos = Integer.parseInt(campos[12]);
+                try {
+                    Validador.validarObrigatorio(tipoComida, "Tipo de comida");
+                    Validador.validarPositivo(limitePedidos, "Limite de pedidos");
+                } catch (ValidacaoException e) {
+                    throw new PersistenciaException("restaurante inválido no arquivo: " + e.getMessage(), e);
+                }
+                yield new Restaurante(id, nome, email, senha, endereco,
+                        campos[7], tipoComida, horaAbertura, horaFechamento, aberto, limitePedidos);
+            }
+            case MOTOBOY -> {
+                double freteMinimo = Double.parseDouble(campos[8]);
+                int volumeMaximo = Integer.parseInt(campos[9]);
+                boolean disponivel = lerBoolean(campos[10]);
+                try {
+                    Validador.validarPositivo(volumeMaximo, "Volume máximo");
+                } catch (ValidacaoException e) {
+                    throw new PersistenciaException("motoboy inválido no arquivo: " + e.getMessage(), e);
+                }
+                yield new Motoboy(id, nome, email, senha, endereco,
+                        campos[7], freteMinimo, volumeMaximo, disponivel);
+            }
             default -> throw new PersistenciaException("perfil de usuário desconhecido: " + perfil);
         };
     }
