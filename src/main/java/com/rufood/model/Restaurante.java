@@ -3,8 +3,10 @@ package com.rufood.model;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.rufood.exception.LimitePedidosException;
 import com.rufood.exception.RestauranteFechadoException;
 import com.rufood.exception.ValidacaoException;
+import com.rufood.util.Validador;
 
 public class Restaurante extends Usuario implements Avaliavel, RestauranteConsultavel {
     private String cnpj;
@@ -15,9 +17,32 @@ public class Restaurante extends Usuario implements Avaliavel, RestauranteConsul
     private int limitePedidos;
     private List<Avaliacao> avaliacoes;
     private final List<Secao> cardapio = new ArrayList<>();
+    private final List<Pedido> pedidos = new ArrayList<>();
 
     public List<Secao> getCardapio() {
         return new ArrayList<>(cardapio);
+    }
+
+    public List<Secao> copiarCardapio() throws ValidacaoException {
+        List<Secao> copia = new ArrayList<>();
+        for (Secao secao : cardapio) {
+            Secao clonada = new Secao(secao.getNome());
+            for (Produto produto : secao.getProdutos()) {
+                clonada.adicionarProduto(produto);
+            }
+            copia.add(clonada);
+        }
+        return copia;
+    }
+
+    public void substituirCardapio(List<Secao> secoes) {
+        for (Secao secao : secoes) {
+            for (Produto produto : secao.getProdutos()) {
+                produto.vincularRestaurante(this);
+            }
+        }
+        cardapio.clear();
+        cardapio.addAll(secoes);
     }
 
     public List<Produto> getPratosDoDia() {
@@ -158,9 +183,9 @@ public class Restaurante extends Usuario implements Avaliavel, RestauranteConsul
     }
 
     public Restaurante(String nome, String email, String senha, Endereco endereco, String cnpj, String tipoComida,
-            int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) {
+            int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) throws ValidacaoException {
         super(nome, email, senha, endereco);
-        this.cnpj = cnpj;
+        setCnpj(cnpj);
         this.tipoComida = tipoComida;
         this.horaAbertura = horaAbertura;
         this.horaFechamento = horaFechamento;
@@ -170,9 +195,10 @@ public class Restaurante extends Usuario implements Avaliavel, RestauranteConsul
     }
 
     public Restaurante(int id, String nome, String email, String senha, Endereco endereco, String cnpj,
-            String tipoComida, int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos) {
+            String tipoComida, int horaAbertura, int horaFechamento, boolean aberto, int limitePedidos)
+            throws ValidacaoException {
         super(id, nome, email, senha, endereco);
-        this.cnpj = cnpj;
+        setCnpj(cnpj);
         this.tipoComida = tipoComida;
         this.horaAbertura = horaAbertura;
         this.horaFechamento = horaFechamento;
@@ -183,6 +209,11 @@ public class Restaurante extends Usuario implements Avaliavel, RestauranteConsul
 
     public String getCnpj() {
         return cnpj;
+    }
+
+    public void setCnpj(String cnpj) throws ValidacaoException {
+        Validador.validarCnpj(cnpj);
+        this.cnpj = cnpj.trim();
     }
 
     public String getTipoComida() {
@@ -219,9 +250,47 @@ public class Restaurante extends Usuario implements Avaliavel, RestauranteConsul
         setAberto(aberto);
     }
 
-    public void validarRecebimentoPedido() throws RestauranteFechadoException {
+    public void validarRecebimentoPedido() throws RestauranteFechadoException, LimitePedidosException {
         if (!isAberto()) {
             throw new RestauranteFechadoException();
+        }
+        if (limiteAtingido()) {
+            throw new LimitePedidosException();
+        }
+    }
+
+    // Antes de aceitar um pedido: aceitar coloca o pedido em preparo, então não pode passar do limite.
+    public void validarAceitePedido() throws LimitePedidosException {
+        if (limiteAtingido()) {
+            throw new LimitePedidosException(
+                    "Limite de pedidos em preparo atingido. Finalize um pedido em preparo antes de aceitar outro.");
+        }
+    }
+
+    // Só pedidos em preparo contam para o limite. A contagem é calculada a partir da situação de cada pedido,
+    // então a vaga é liberada assim que um pedido sai de EM_PREPARO.
+    public int getPedidosEmPreparo() {
+        int total = 0;
+        for (Pedido pedido : pedidos) {
+            if (pedido.getStatus() == StatusPedido.EM_PREPARO) {
+                total++;
+            }
+        }
+        return total;
+    }
+
+    public boolean limiteAtingido() {
+        return getPedidosEmPreparo() >= limitePedidos;
+    }
+
+    public List<Pedido> getPedidos() {
+        return new ArrayList<>(pedidos);
+    }
+
+    // Chamado pelo Pedido quando o cliente envia o pedido para este restaurante.
+    void registrarPedido(Pedido pedido) {
+        if (pedido != null && !pedidos.contains(pedido)) {
+            pedidos.add(pedido);
         }
     }
 
@@ -241,7 +310,8 @@ public class Restaurante extends Usuario implements Avaliavel, RestauranteConsul
         this.aberto = aberto;
     }
 
-    public void setLimitePedidos(int limitePedidos) {
+    public void setLimitePedidos(int limitePedidos) throws ValidacaoException {
+        Validador.validarPositivo(limitePedidos, "Limite de pedidos");
         this.limitePedidos = limitePedidos;
     }
 }

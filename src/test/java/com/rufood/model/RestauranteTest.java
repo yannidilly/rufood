@@ -14,8 +14,12 @@ import com.rufood.exception.ValidacaoException;
 class RestauranteTest {
 
     private static Restaurante restaurante(String nome) {
-        return new Restaurante(nome, nome + "@email.com", "senha", new Endereco(0, 0), "33333333000133",
-                "Caseira", 8, 22, true, 10);
+        try {
+            return new Restaurante(nome, nome + "@email.com", "senha", new Endereco(0, 0), "11222333000181",
+                    "Caseira", 8, 22, true, 10);
+        } catch (ValidacaoException e) {
+            throw new IllegalStateException(e);
+        }
     }
 
     private static Produto produto(String nome, boolean disponivel) throws ValidacaoException {

@@ -8,16 +8,41 @@ import org.junit.jupiter.api.Test;
 import com.rufood.exception.AvancoStatusNegadoException;
 import com.rufood.exception.PedidoFinalizadoException;
 import com.rufood.exception.RecusaDoPedidoNegadaException;
+import com.rufood.exception.ValidacaoException;
 
 class SituacaoPedidoTest {
     private static final Endereco ENDERECO = new Endereco(0, 0);
 
-    private final Restaurante restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha", ENDERECO,
-            "33333333000133", "Caseira", 8, 22, true, 10);
-    private final Motoboy motoboy = new Motoboy("Motoboy", "motoboy@email.com", "senha", ENDERECO, "11111111111",
-            5.0, 10, true);
-    private final Cliente cliente = new Cliente("Cliente", "cliente@email.com", "senha", ENDERECO, "22222222222",
-            100.0);
+    private final Restaurante restaurante = criarRestaurante();
+    private final Motoboy motoboy = criarMotoboy();
+    private final Cliente cliente = criarCliente();
+
+    private static Restaurante criarRestaurante() {
+        try {
+            return new Restaurante("Restaurante", "restaurante@email.com", "senha", ENDERECO,
+                    "11222333000181", "Caseira", 8, 22, true, 10);
+        } catch (ValidacaoException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Motoboy criarMotoboy() {
+        try {
+            return new Motoboy("Motoboy", "motoboy@email.com", "senha", ENDERECO, "11144477735",
+                    5.0, 10, true);
+        } catch (ValidacaoException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static Cliente criarCliente() {
+        try {
+            return new Cliente("Cliente", "cliente@email.com", "senha", ENDERECO, "52998224725",
+                    100.0);
+        } catch (ValidacaoException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     private static String mensagemNaoAutorizado(String tipo) {
         return "O usuário do tipo: " + tipo + " não está autorizado avançar o status desse pedido";
