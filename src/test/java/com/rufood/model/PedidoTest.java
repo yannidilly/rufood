@@ -142,7 +142,7 @@ class PedidoTest {
 
     private Pedido aguardandoAceite() throws ItemInvalidoException, RufoodException {
         Pedido pedido = pedidoComItem();
-        pedido.avancarPedido(cliente);
+        pedido.confirmar(cliente, LocalDate.now());
         return pedido;
     }
 
@@ -336,7 +336,7 @@ class PedidoTest {
     void devePercorrerOFluxoCompletoAteEntregue() throws ItemInvalidoException, RufoodException {
         Pedido pedido = pedidoComItem();
 
-        pedido.avancarPedido(cliente);
+        pedido.confirmar(cliente, LocalDate.now());
         assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
 
         pedido.avancarPedido(restaurante);

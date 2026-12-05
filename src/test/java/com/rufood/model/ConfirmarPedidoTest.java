@@ -128,6 +128,19 @@ class ConfirmarPedidoTest {
         assertEquals(saldoDepois, cliente.getSaldo(), TOLERANCIA);
     }
 
+    @Test
+    void naoDeveEnviarPedidoSemPagarPeloAvancarPedido() throws Exception {
+        Cliente cliente = clienteCom(100.0);
+        Pedido pedido = pedidoDe(cliente, 1);
+
+        AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
+                () -> pedido.avancarPedido(cliente));
+        assertEquals("Não é permitido enviar o pedido sem pagar, utilize confirmar()", erro.getMessage());
+        assertEquals(StatusPedido.PREENCHENDO_PEDIDO, pedido.getStatus());
+        assertEquals(100.0, cliente.getSaldo(), TOLERANCIA);
+        assertFalse(restaurante.getPedidos().contains(pedido));
+    }
+
     // ---------- saldo ----------
 
     @Test
