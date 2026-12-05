@@ -1,13 +1,3 @@
-/*
- * Autores
- * Bernardo Guimarães Paio Martins (202535042)
- * Davi Henrique Da Costa Santos (202565136AC)
- * Marcos César Castilhos Zamboni (202565192AB)
- * Diego Gilberto Marques (202565516B)
- * Mariana Silva Piffano (202565610C)
- * Yanni Abritta Brito Dilly (202565107AC)
- * Davi Reis Ciribelli (202465105A)
- */
 package com.rufood.model;
 
 public abstract class Usuario {
@@ -21,13 +11,18 @@ public abstract class Usuario {
     public abstract String descreverPerfil();
 
     public Usuario(String nome, String email, String senha, Endereco endereco) {
-        proximoID++;
-        this.id = proximoID;
+        this(proximoID + 1, nome, email, senha, endereco);
+    }
+
+    protected Usuario(int id, String nome, String email, String senha, Endereco endereco) {
+        this.id = id;
         this.nome = nome;
         this.email = email;
         this.senha = senha;
         this.endereco = endereco;
-
+        if (id > proximoID) {
+            proximoID = id;
+        }
     }
 
     public int getId() {
