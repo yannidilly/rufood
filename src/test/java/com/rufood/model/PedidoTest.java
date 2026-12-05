@@ -137,13 +137,13 @@ class PedidoTest {
     }
 
     private Pedido pedidoComCupom(Cupom cupom) {
-        Pedido pedido = new Pedido(DESTINO, restaurante);
+        Pedido pedido = new Pedido(cliente, DESTINO, restaurante);
         pedido.setCupom(cupom);
         return pedido;
     }
 
     private Pedido pedidoSemCupom() {
-        return new Pedido(DESTINO, restaurante);
+        return new Pedido(cliente, DESTINO, restaurante);
     }
 
     private Pedido pedidoComItem() throws ItemInvalidoException {
@@ -154,7 +154,7 @@ class PedidoTest {
 
     private Pedido aguardandoAceite() throws ItemInvalidoException, RufoodException {
         Pedido pedido = pedidoComItem();
-        pedido.avancarPedido(cliente);
+        pedido.confirmar(cliente, LocalDate.now());
         return pedido;
     }
 
@@ -250,7 +250,7 @@ class PedidoTest {
     @Test
     void totalDeveCobrarApenasATaxaFixaDeFreteNoMesmoEndereco() throws ItemInvalidoException, ValidacaoException {
         Restaurante vizinho = comCardapio(restauranteEm(DESTINO));
-        Pedido pedido = new Pedido(DESTINO, vizinho);
+        Pedido pedido = new Pedido(cliente, DESTINO, vizinho);
         pedido.addItem(item(vizinho, 20.0, 1));
 
         assertEquals(25.0, pedido.getTotal(), TOLERANCIA);
@@ -258,7 +258,7 @@ class PedidoTest {
 
     @Test
     void freteDeveIrDoRestauranteAteOEnderecoDeEntrega() {
-        Pedido pedido = new Pedido(DESTINO, restauranteEm(ORIGEM));
+        Pedido pedido = new Pedido(cliente, DESTINO, restauranteEm(ORIGEM));
 
         assertEquals(FRETE, pedido.getTotal(), TOLERANCIA);
     }
@@ -348,7 +348,7 @@ class PedidoTest {
     void devePercorrerOFluxoCompletoAteEntregue() throws ItemInvalidoException, RufoodException {
         Pedido pedido = pedidoComItem();
 
-        pedido.avancarPedido(cliente);
+        pedido.confirmar(cliente, LocalDate.now());
         assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
 
         pedido.avancarPedido(restaurante);

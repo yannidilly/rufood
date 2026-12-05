@@ -6,6 +6,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDate;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -18,30 +20,33 @@ import com.rufood.exception.ValidacaoException;
 class LimitePedidosTest {
     private static final int LIMITE = 2;
 
-    private final Restaurante restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha",
-            new Endereco(0, 0), "33333333000133", "Caseira", 8, 22, true, LIMITE);
-    private final Cliente cliente = new Cliente("Cliente", "cliente@email.com", "senha", new Endereco(1, 1),
-            "22222222222", 100.0);
-    private final Motoboy motoboy = new Motoboy("Motoboy", "motoboy@email.com", "senha", new Endereco(2, 2),
-            "11111111111", 5.0, 10, true);
+    private Restaurante restaurante;
+    private Cliente cliente;
+    private Motoboy motoboy;
     private Produto produto;
 
     @BeforeEach
     void setUp() throws ValidacaoException {
+        restaurante = new Restaurante("Restaurante", "restaurante@email.com", "senha",
+                new Endereco(0, 0), "11222333000181", "Caseira", 8, 22, true, LIMITE);
+        cliente = new Cliente("Cliente", "cliente@email.com", "senha", new Endereco(1, 1),
+                "52998224725", 1000.0);
+        motoboy = new Motoboy("Motoboy", "motoboy@email.com", "senha", new Endereco(2, 2),
+                "71428793860", 5.0, 10, true);
         restaurante.adicionarSecao("Pratos");
         produto = new Produto("Prato feito", "Arroz, feijão e bife", 20.0, true, false);
         restaurante.adicionarProduto("Pratos", produto);
     }
 
     private Pedido pedidoComItem() throws Exception {
-        Pedido pedido = new Pedido(new Endereco(1, 1), restaurante);
+        Pedido pedido = new Pedido(cliente, new Endereco(1, 1), restaurante);
         pedido.addItem(new Item(produto, 1));
         return pedido;
     }
 
     private Pedido aguardandoAceite() throws Exception {
         Pedido pedido = pedidoComItem();
-        pedido.avancarPedido(cliente);
+        pedido.confirmar(cliente, LocalDate.now());
         return pedido;
     }
 
@@ -122,7 +127,7 @@ class LimitePedidosTest {
         Pedido pedido = pedidoComItem();
 
         LimitePedidosException erro = assertThrows(LimitePedidosException.class,
-                () -> pedido.avancarPedido(cliente));
+                () -> pedido.confirmar(cliente, LocalDate.now()));
         assertEquals("O restaurante atingiu o limite de pedidos em andamento. Tente novamente em alguns minutos.",
                 erro.getMessage());
         assertEquals(StatusPedido.PREENCHENDO_PEDIDO, pedido.getStatus());
@@ -134,12 +139,12 @@ class LimitePedidosTest {
         Pedido primeiro = emPreparo();
         emPreparo();
         Pedido pedido = pedidoComItem();
-        assertThrows(LimitePedidosException.class, () -> pedido.avancarPedido(cliente));
+        assertThrows(LimitePedidosException.class, () -> pedido.confirmar(cliente, LocalDate.now()));
 
         primeiro.avancarPedido(restaurante);
 
         assertFalse(restaurante.limiteAtingido());
-        assertDoesNotThrow(() -> pedido.avancarPedido(cliente));
+        assertDoesNotThrow(() -> pedido.confirmar(cliente, LocalDate.now()));
         assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
     }
 
@@ -158,7 +163,7 @@ class LimitePedidosTest {
         restaurante.setAberto(false);
         Pedido pedido = pedidoComItem();
 
-        assertThrows(RestauranteFechadoException.class, () -> pedido.avancarPedido(cliente));
+        assertThrows(RestauranteFechadoException.class, () -> pedido.confirmar(cliente, LocalDate.now()));
         assertEquals(StatusPedido.PREENCHENDO_PEDIDO, pedido.getStatus());
     }
 

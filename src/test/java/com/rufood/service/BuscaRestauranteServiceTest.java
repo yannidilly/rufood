@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -104,10 +105,11 @@ class BuscaRestauranteServiceTest {
         zeLanches.adicionarSecao("Lanches");
         Produto xBurguer = new Produto("X-Burguer", "Pão, carne e queijo", 15.0, true, false);
         zeLanches.adicionarProduto("Lanches", xBurguer);
+        cliente.adicionarCredito(100.0);
         for (int i = 0; i < zeLanches.getLimitePedidos(); i++) {
-            Pedido pedido = new Pedido(new Endereco(0, 0), zeLanches);
+            Pedido pedido = new Pedido(cliente, new Endereco(0, 0), zeLanches);
             pedido.addItem(new Item(xBurguer, 1));
-            pedido.avancarPedido(cliente);
+            pedido.confirmar(cliente, LocalDate.now());
             pedido.avancarPedido(zeLanches);
         }
 

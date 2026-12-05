@@ -16,6 +16,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -97,9 +98,9 @@ class ContaServiceTest {
         repo.salvar(restaurante);
         repo.salvar(motoboy);
 
-        Pedido pedido = new Pedido(cliente.getEndereco(), restaurante);
+        Pedido pedido = new Pedido(cliente, cliente.getEndereco(), restaurante);
         pedido.addItem(new Item(prato, 1));
-        pedido.avancarPedido(cliente); // AGUARDANDO_ACEITE
+        pedido.confirmar(cliente, LocalDate.now()); // AGUARDANDO_ACEITE
 
         AutenticacaoService auth = new AutenticacaoService(repo.listar());
         auth.entrar(restaurante.getEmail(), restaurante.getSenha());
