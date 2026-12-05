@@ -23,6 +23,28 @@ public class Restaurante extends Usuario implements Avaliavel, RestauranteConsul
         return new ArrayList<>(cardapio);
     }
 
+    public List<Secao> copiarCardapio() throws ValidacaoException {
+        List<Secao> copia = new ArrayList<>();
+        for (Secao secao : cardapio) {
+            Secao clonada = new Secao(secao.getNome());
+            for (Produto produto : secao.getProdutos()) {
+                clonada.adicionarProduto(produto);
+            }
+            copia.add(clonada);
+        }
+        return copia;
+    }
+
+    public void substituirCardapio(List<Secao> secoes) {
+        for (Secao secao : secoes) {
+            for (Produto produto : secao.getProdutos()) {
+                produto.vincularRestaurante(this);
+            }
+        }
+        cardapio.clear();
+        cardapio.addAll(secoes);
+    }
+
     public List<Produto> getPratosDoDia() {
         List<Produto> pratosDoDia = new ArrayList<>();
         for (Secao secao : cardapio) {
