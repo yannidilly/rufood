@@ -9,6 +9,8 @@ import com.rufood.exception.AvancoStatusNegadoException;
 import com.rufood.exception.ItemInvalidoException;
 import com.rufood.exception.AdicaoItemNegadaException;
 import com.rufood.exception.AlteracaoPedidoNegadaException;
+import com.rufood.exception.LimitePedidosException;
+import com.rufood.exception.RestauranteFechadoException;
 
 public class Pedido {
   private List<Item> itens;
@@ -55,7 +57,7 @@ public class Pedido {
     return total;
   }
 
-  public void avancarPedido(Usuario responsavel) {
+  public void avancarPedido(Usuario responsavel) throws RestauranteFechadoException, LimitePedidosException {
     if (itens.isEmpty()) {
       throw new AvancoStatusNegadoException("Não é permitido avançar o status com a lista de itens vazia");
     }
@@ -68,7 +70,17 @@ public class Pedido {
       String msg = "Esse restaurante não está autorizado a avançar esse pedido";
       throw new AvancoStatusNegadoException(msg);
     }
+    boolean envio = status == StatusPedido.PREENCHENDO_PEDIDO && responsavel instanceof Cliente;
+    boolean aceite = status == StatusPedido.AGUARDANDO_ACEITE && responsavel instanceof Restaurante;
+    if (envio) {
+      restaurante.validarRecebimentoPedido();
+    } else if (aceite) {
+      restaurante.validarAceitePedido();
+    }
     situacao.avancarStatus(responsavel);
+    if (envio) {
+      restaurante.registrarPedido(this);
+    }
   }
 
   public void recusarPedido(Restaurante restaurante) {
