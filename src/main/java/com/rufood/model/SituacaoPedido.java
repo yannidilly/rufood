@@ -8,21 +8,16 @@ public class SituacaoPedido {
   private StatusPedido status;
 
   public SituacaoPedido() {
-    this.status = StatusPedido.AGUARDANDO_ACEITE;
+    this.status = StatusPedido.PREENCHENDO_PEDIDO;
   }
 
-  // Restauração a partir do arquivo: devolve o pedido exatamente na situação gravada,
-  // sem passar pela validação de transição.
+  
   public SituacaoPedido(StatusPedido status) {
     this.status = status;
   }
 
-  public StatusPedido getStatus() {
-    return status;
-  }
-
   public void avancarStatus(Usuario responsavel) {
-    if (!status.getTipoResponsavel().isInstance(responsavel)) {
+    if (status.getTipoResponsavel() != null && !status.getTipoResponsavel().isInstance(responsavel)) {
       String msg = "O usuário do tipo: " + responsavel.getClass().getSimpleName()
           + " não está autorizado avançar o status desse pedido";
       throw new AvancoStatusNegadoException(msg);
@@ -41,5 +36,9 @@ public class SituacaoPedido {
       throw new RecusaDoPedidoNegadaException();
     }
     this.status = StatusPedido.CANCELADO;
+  }
+
+  public StatusPedido getStatus() {
+    return status;
   }
 }

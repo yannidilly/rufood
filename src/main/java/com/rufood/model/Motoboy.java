@@ -3,6 +3,8 @@ package com.rufood.model;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.rufood.exception.ValidacaoException;
+import com.rufood.util.Validador;
 
 public class Motoboy extends Usuario implements Avaliavel {
     private String cpf;
@@ -30,17 +32,32 @@ public class Motoboy extends Usuario implements Avaliavel {
     }
 
     public Motoboy(String nome, String email, String senha, Endereco endereco, String cpf, double freteMinimo,
-            int volumeMaximo, boolean disponivel) {
+            int volumeMaximo, boolean disponivel) throws ValidacaoException {
         super(nome, email, senha, endereco);
-        this.cpf = cpf;
+        setCpf(cpf);
         this.freteMinimo = freteMinimo;
         this.volumeMaximo = volumeMaximo;
         this.disponivel = disponivel;
         avaliacoes = new ArrayList<>();
     }
 
+    public Motoboy(int id, String nome, String email, String senha, Endereco endereco, String cpf,
+            double freteMinimo, int volumeMaximo, boolean disponivel) throws ValidacaoException {
+        super(id, nome, email, senha, endereco);
+        setCpf(cpf);
+        this.freteMinimo = freteMinimo;
+        this.volumeMaximo = volumeMaximo;
+        this.disponivel = disponivel;
+        this.avaliacoes = new ArrayList<>();
+    }
+
     public String getCpf() {
         return cpf;
+    }
+
+    public void setCpf(String cpf) throws ValidacaoException {
+        Validador.validarCpf(cpf);
+        this.cpf = cpf.trim();
     }
 
     public boolean isDisponivel() {

@@ -39,9 +39,9 @@ public class Secao {
         if (indice < 0) {
             throw new ValidacaoException("O produto selecionado não existe nesta seção.");
         }
-        if (produto.isPratoDoDia() != pratoDoDia) {
-            produtos.set(indice, new Produto(produto.getNome(), produto.getDescricao(),
-                    produto.getPreco(), produto.isDisponivel(), pratoDoDia));
+        Produto doCardapio = produtos.get(indice);
+        if (doCardapio.isPratoDoDia() != pratoDoDia) {
+            produtos.set(indice, doCardapio.comPratoDoDia(pratoDoDia));
         }
     }
 

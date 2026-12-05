@@ -10,18 +10,35 @@
  */
 package com.rufood.model;
 
-import java.util.Objects;
+import com.rufood.exception.ValidacaoException;
+import com.rufood.util.Validador;
 
 public class EntradaCardapio implements ItemConsultavel {
 
     private final int restauranteId;
-    private final String secao;
+    private final Secao secao;
     private final Produto produto;
 
-    public EntradaCardapio(int restauranteId, String secao, Produto produto) {
+    public EntradaCardapio(int restauranteId, Secao secao, Produto produto) throws ValidacaoException {
+        Validador.validarPositivo(restauranteId, "ID do restaurante");
+        if (secao == null) {
+            throw new ValidacaoException("A seção do cardápio é obrigatória.");
+        }
+        if (produto == null) {
+            throw new ValidacaoException("O produto da entrada do cardápio é obrigatório.");
+        }
         this.restauranteId = restauranteId;
-        this.secao = secao == null ? "" : secao.trim();
-        this.produto = Objects.requireNonNull(produto, "produto");
+        this.secao = secao;
+        this.produto = produto;
+    }
+
+    public EntradaCardapio(int restauranteId, String nomeSecao, Produto produto) throws ValidacaoException {
+        this(restauranteId, new Secao(nomeSecao), produto);
+    }
+
+    // Identificador da entrada: o do produto, que é único no sistema
+    public int getId() {
+        return produto.getId();
     }
 
     public int getRestauranteId() {
@@ -33,8 +50,22 @@ public class EntradaCardapio implements ItemConsultavel {
     }
 
     @Override
-    public String getSecao() {
+    public Secao getSecao() {
         return secao;
+    }
+
+    @Override
+    public String getNomeSecao() {
+        return secao.getNome();
+    }
+
+    /**
+     * Garante que o produto desta entrada esteja presente na lista de produtos de sua {@link Secao}.
+     */
+    public void registrarProdutoNaSecao() throws ValidacaoException {
+        if (!secao.getProdutos().contains(produto)) {
+            secao.adicionarProduto(produto);
+        }
     }
 
     @Override
@@ -64,7 +95,7 @@ public class EntradaCardapio implements ItemConsultavel {
 
     @Override
     public String toString() {
-        return getNome() + " (" + secao + ") - R$ " + String.format("%.2f", getPreco())
+        return getNome() + " (" + secao.getNome() + ") - R$ " + String.format("%.2f", getPreco())
                 + (isPratoDoDia() ? " [PRATO DO DIA]" : "")
                 + (isDisponivel() ? "" : " [INDISPONÍVEL]");
     }

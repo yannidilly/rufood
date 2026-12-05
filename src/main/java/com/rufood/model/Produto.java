@@ -1,6 +1,7 @@
 package com.rufood.model;
 
 import com.rufood.exception.ValidacaoException;
+import com.rufood.util.Validador;
 
 public class Produto {
     private static int proximoId;
@@ -11,6 +12,8 @@ public class Produto {
     private final double preco;
     private final boolean disponivel;
     private final boolean pratoDoDia;
+    // restaurante dono do produto: definido quando o produto entra no cardápio (Restaurante.adicionarProduto)
+    private Restaurante restaurante;
 
     // Cadastro novo: o id é gerado automaticamente.
     public Produto(String nome, String descricao, double preco, boolean disponivel, boolean pratoDoDia)
@@ -22,6 +25,7 @@ public class Produto {
     // produtos cadastrados recebam ids ainda não usados.
     public Produto(int id, String nome, String descricao, double preco, boolean disponivel,
             boolean pratoDoDia) throws ValidacaoException {
+        Validador.validarPositivo(id, "ID do produto");
         if (nome == null || nome.trim().length() < 2) {
             throw new ValidacaoException("O nome do produto deve ter pelo menos dois caracteres.");
         }
@@ -40,6 +44,21 @@ public class Produto {
         if (id > proximoId) {
             proximoId = id;
         }
+    }
+
+    // cópia com outro valor de prato do dia: mantém o id e o restaurante, pois continua sendo o mesmo produto
+    private Produto(Produto origem, boolean pratoDoDia) {
+        this.id = origem.id;
+        this.nome = origem.nome;
+        this.descricao = origem.descricao;
+        this.preco = origem.preco;
+        this.disponivel = origem.disponivel;
+        this.pratoDoDia = pratoDoDia;
+        this.restaurante = origem.restaurante;
+    }
+
+    Produto comPratoDoDia(boolean pratoDoDia) {
+        return new Produto(this, pratoDoDia);
     }
 
     public int getId() {
@@ -64,5 +83,31 @@ public class Produto {
 
     public boolean isPratoDoDia() {
         return pratoDoDia;
+    }
+
+    public Restaurante getRestaurante() {
+        return restaurante;
+    }
+
+    // package-private: só o Restaurante vincula o produto, ao cadastrá-lo no cardápio
+    void vincularRestaurante(Restaurante restaurante) {
+        this.restaurante = restaurante;
+    }
+
+    // O id identifica o produto: dois produtos com o mesmo nome continuam sendo produtos diferentes.
+    @Override
+    public boolean equals(Object outro) {
+        if (this == outro) {
+            return true;
+        }
+        if (!(outro instanceof Produto)) {
+            return false;
+        }
+        return id == ((Produto) outro).id;
+    }
+
+    @Override
+    public int hashCode() {
+        return Integer.hashCode(id);
     }
 }

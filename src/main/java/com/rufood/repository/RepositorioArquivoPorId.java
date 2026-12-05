@@ -1,11 +1,20 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.repository;
-
-import com.rufood.exception.PersistenciaException;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
+
+import com.rufood.exception.PersistenciaException;
 
 public abstract class RepositorioArquivoPorId<T> extends RepositorioArquivo<T> implements Repositorio<T> {
 
@@ -25,7 +34,9 @@ public abstract class RepositorioArquivoPorId<T> extends RepositorioArquivo<T> i
     // Insere se o id é novo e substitui (mantendo a posição) se já existe
     @Override
     public void salvar(T objeto) throws PersistenciaException {
-        Objects.requireNonNull(objeto, "objeto");
+        if (objeto == null) {
+            throw new PersistenciaException("Não é possível salvar um registro nulo.");
+        }
         List<T> todos = new ArrayList<>(carregar());
         int posicao = posicaoDe(todos, idDe(objeto));
 
