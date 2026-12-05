@@ -15,6 +15,7 @@ import com.rufood.exception.AlteracaoPedidoNegadaException;
 import com.rufood.exception.AvancoStatusNegadoException;
 import com.rufood.exception.ItemInvalidoException;
 import com.rufood.exception.RecusaDoPedidoNegadaException;
+import com.rufood.exception.RufoodException;
 import com.rufood.exception.ValidacaoException;
 
 class PedidoTest {
@@ -122,25 +123,25 @@ class PedidoTest {
         return pedido;
     }
 
-    private Pedido aguardandoAceite() throws ItemInvalidoException {
+    private Pedido aguardandoAceite() throws ItemInvalidoException, RufoodException {
         Pedido pedido = pedidoComItem();
         pedido.avancarPedido(cliente);
         return pedido;
     }
 
-    private Pedido emPreparo() throws ItemInvalidoException {
+    private Pedido emPreparo() throws ItemInvalidoException, RufoodException {
         Pedido pedido = aguardandoAceite();
         pedido.avancarPedido(restaurante);
         return pedido;
     }
 
-    private Pedido aguardandoRetirada() throws ItemInvalidoException {
+    private Pedido aguardandoRetirada() throws ItemInvalidoException, RufoodException {
         Pedido pedido = emPreparo();
         pedido.avancarPedido(restaurante);
         return pedido;
     }
 
-    private Pedido emEntrega() throws ItemInvalidoException {
+    private Pedido emEntrega() throws ItemInvalidoException, RufoodException {
         Pedido pedido = aguardandoRetirada();
         pedido.retirarPedido(motoboy);
         return pedido;
@@ -234,7 +235,7 @@ class PedidoTest {
     }
 
     @Test
-    void freteNaoDeveMudarQuandoOMotoboyRetiraOPedido() throws ItemInvalidoException {
+    void freteNaoDeveMudarQuandoOMotoboyRetiraOPedido() throws ItemInvalidoException, RufoodException {
         Pedido pedido = aguardandoRetirada();
         double antes = pedido.getTotal();
 
@@ -315,7 +316,7 @@ class PedidoTest {
     }
 
     @Test
-    void devePercorrerOFluxoCompletoAteEntregue() throws ItemInvalidoException {
+    void devePercorrerOFluxoCompletoAteEntregue() throws ItemInvalidoException, RufoodException {
         Pedido pedido = pedidoComItem();
 
         pedido.avancarPedido(cliente);
@@ -336,7 +337,7 @@ class PedidoTest {
     }
 
     @Test
-    void naoDeveEnviarPedidoVazio() {
+    void naoDeveEnviarPedidoVazio() throws RufoodException {
         Pedido pedido = pedidoSemCupom();
 
         AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
@@ -346,7 +347,7 @@ class PedidoTest {
     }
 
     @Test
-    void pedidosDiferentesDevemTerSituacoesIndependentes() throws ItemInvalidoException {
+    void pedidosDiferentesDevemTerSituacoesIndependentes() throws ItemInvalidoException, RufoodException {
         Pedido enviado = aguardandoAceite();
         Pedido naoEnviado = pedidoComItem();
 
@@ -357,7 +358,7 @@ class PedidoTest {
     // ---------- alterações depois do envio ----------
 
     @Test
-    void naoDeveAdicionarItemDepoisDoEnvio() throws ItemInvalidoException {
+    void naoDeveAdicionarItemDepoisDoEnvio() throws ItemInvalidoException, RufoodException {
         Pedido pedido = aguardandoAceite();
 
         AdicaoItemNegadaException erro = assertThrows(AdicaoItemNegadaException.class,
@@ -368,7 +369,7 @@ class PedidoTest {
     }
 
     @Test
-    void naoDeveAlterarCupomDepoisDoEnvio() throws ItemInvalidoException {
+    void naoDeveAlterarCupomDepoisDoEnvio() throws ItemInvalidoException, RufoodException {
         Pedido pedido = aguardandoAceite();
         double antes = pedido.getTotal();
 
@@ -382,7 +383,7 @@ class PedidoTest {
     // ---------- restaurante ----------
 
     @Test
-    void outroRestauranteNaoDeveAceitarOPedido() throws ItemInvalidoException {
+    void outroRestauranteNaoDeveAceitarOPedido() throws ItemInvalidoException, RufoodException {
         Pedido pedido = aguardandoAceite();
 
         AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
@@ -392,7 +393,7 @@ class PedidoTest {
     }
 
     @Test
-    void outroRestauranteNaoDeveFinalizarOPreparo() throws ItemInvalidoException {
+    void outroRestauranteNaoDeveFinalizarOPreparo() throws ItemInvalidoException, RufoodException {
         Pedido pedido = emPreparo();
 
         assertThrows(AvancoStatusNegadoException.class, () -> pedido.avancarPedido(outroRestaurante));
@@ -400,7 +401,7 @@ class PedidoTest {
     }
 
     @Test
-    void restauranteDoPedidoDeveRecusarPedido() throws ItemInvalidoException {
+    void restauranteDoPedidoDeveRecusarPedido() throws ItemInvalidoException, RufoodException {
         Pedido pedido = aguardandoAceite();
 
         pedido.recusarPedido(restaurante);
@@ -409,7 +410,7 @@ class PedidoTest {
     }
 
     @Test
-    void outroRestauranteNaoDeveRecusarPedido() throws ItemInvalidoException {
+    void outroRestauranteNaoDeveRecusarPedido() throws ItemInvalidoException, RufoodException {
         Pedido pedido = aguardandoAceite();
 
         AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
@@ -419,7 +420,7 @@ class PedidoTest {
     }
 
     @Test
-    void naoDeveRecusarPedidoEmPreparo() throws ItemInvalidoException {
+    void naoDeveRecusarPedidoEmPreparo() throws ItemInvalidoException, RufoodException {
         Pedido pedido = emPreparo();
 
         assertThrows(RecusaDoPedidoNegadaException.class, () -> pedido.recusarPedido(restaurante));
@@ -427,7 +428,7 @@ class PedidoTest {
     }
 
     @Test
-    void clienteNaoDeveAceitarOProprioPedido() throws ItemInvalidoException {
+    void clienteNaoDeveAceitarOProprioPedido() throws ItemInvalidoException, RufoodException {
         Pedido pedido = aguardandoAceite();
 
         assertThrows(AvancoStatusNegadoException.class, () -> pedido.avancarPedido(cliente));
@@ -437,7 +438,7 @@ class PedidoTest {
     // ---------- motoboy ----------
 
     @Test
-    void naoDeveSairParaEntregaSemRetirarPedido() throws ItemInvalidoException {
+    void naoDeveSairParaEntregaSemRetirarPedido() throws ItemInvalidoException, RufoodException {
         Pedido pedido = aguardandoRetirada();
 
         AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
@@ -448,7 +449,7 @@ class PedidoTest {
     }
 
     @Test
-    void motoboyNaoDeveRetirarPedidoAindaEmPreparo() throws ItemInvalidoException {
+    void motoboyNaoDeveRetirarPedidoAindaEmPreparo() throws ItemInvalidoException, RufoodException {
         Pedido pedido = emPreparo();
 
         assertThrows(AvancoStatusNegadoException.class, () -> pedido.retirarPedido(motoboy));
@@ -457,7 +458,7 @@ class PedidoTest {
     }
 
     @Test
-    void outroMotoboyNaoDeveRetirarPedidoJaRetirado() throws ItemInvalidoException {
+    void outroMotoboyNaoDeveRetirarPedidoJaRetirado() throws ItemInvalidoException, RufoodException {
         Pedido pedido = emEntrega();
         Motoboy outroMotoboy = motoboyEm(ORIGEM);
 
@@ -466,7 +467,7 @@ class PedidoTest {
     }
 
     @Test
-    void motoboyNaoDeveConfirmarAEntrega() throws ItemInvalidoException {
+    void motoboyNaoDeveConfirmarAEntrega() throws ItemInvalidoException, RufoodException {
         Pedido pedido = emEntrega();
 
         assertThrows(AvancoStatusNegadoException.class, () -> pedido.avancarPedido(motoboy));
