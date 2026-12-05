@@ -32,7 +32,7 @@ public class CardapioRepositorio extends RepositorioArquivoPorId<EntradaCardapio
     private static final int CAMPOS = 8;
 
     public CardapioRepositorio() {
-        this(Path.of("data", "cardapio.csv"));
+        this(ArmazenamentoArquivo.caminhoPadrao("cardapio.csv"));
     }
 
     public CardapioRepositorio(Path arquivo) {

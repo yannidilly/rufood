@@ -31,6 +31,8 @@ public class Pedido {
   private Restaurante restaurante;
   private Endereco endereco;
   private SituacaoPedido situacao;
+  private final int id;
+  private static int proximoID;
 
   public Pedido(Cliente cliente, Endereco endereco, Restaurante restaurante) {
     this(cliente, endereco, restaurante, GERADOR_CODIGO_ENTREGA);
@@ -47,6 +49,7 @@ public class Pedido {
     this.situacao = new SituacaoPedido();
     this.restaurante = restaurante;
     this.endereco = endereco;
+    this.id = proximoID++;
   }
 
   public void addItem(Item item) throws ItemInvalidoException {
@@ -265,5 +268,9 @@ public class Pedido {
 
   public List<Item> getItens() {
     return Collections.unmodifiableList(itens);
+  }
+
+  public int getId() {
+    return this.id;
   }
 }
