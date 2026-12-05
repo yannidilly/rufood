@@ -127,8 +127,7 @@ public class BuscaRestauranteService {
                     ? restaurante.getNome()
                     : restaurante.getTipoComida();
             if (termoNormalizado.isEmpty() || normalizar(campo).contains(termoNormalizado)) {
-                int emPreparo = contagens.getOrDefault(restaurante.getId(), 0);
-                encontrados.add(new ResultadoBusca(restaurante, emPreparo));
+                encontrados.add(new ResultadoBusca(restaurante, contarEmPreparo(restaurante, contagens)));
             }
         }
         return Collections.unmodifiableList(encontrados);
@@ -158,6 +157,18 @@ public class BuscaRestauranteService {
         } catch (PersistenciaException e) {
             return new RespostaBusca(List.of(), "Não foi possível carregar os restaurantes: " + e.getMessage());
         }
+    }
+
+    // A contagem informada no mapa tem prioridade; sem ela, usa os pedidos em preparo do próprio restaurante.
+    private static int contarEmPreparo(RestauranteConsultavel restaurante, Map<Integer, Integer> contagens) {
+        Integer informada = contagens.get(restaurante.getId());
+        if (informada != null) {
+            return informada;
+        }
+        if (restaurante instanceof Restaurante r) {
+            return r.getPedidosEmPreparo();
+        }
+        return 0;
     }
 
     // Separa os acentos para comparar sem diferenciar maiúsculas nem acentuação.

@@ -14,7 +14,10 @@ import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Cliente;
 import com.rufood.model.Endereco;
+import com.rufood.model.Item;
 import com.rufood.model.Motoboy;
+import com.rufood.model.Pedido;
+import com.rufood.model.Produto;
 import com.rufood.model.Restaurante;
 import com.rufood.service.BuscaRestauranteService.CriterioBusca;
 import com.rufood.service.BuscaRestauranteService.RespostaBusca;
@@ -82,6 +85,27 @@ class BuscaRestauranteServiceTest {
 
         assertEquals(1, resultados.size());
         assertTrue(resultados.get(0).isAberto());
+        assertTrue(resultados.get(0).isLimiteAtingido());
+        assertEquals("Aberto (limite de pedidos atingido)", resultados.get(0).getSituacao());
+    }
+
+    @Test
+    void deveSinalizarLimiteUsandoOsPedidosEmPreparoDoProprioRestaurante() throws Exception {
+        List<Restaurante> restaurantes = restaurantesExemplo();
+        Restaurante zeLanches = restaurantes.get(2);
+        zeLanches.adicionarSecao("Lanches");
+        Produto xBurguer = new Produto("X-Burguer", "Pão, carne e queijo", 15.0, true, false);
+        zeLanches.adicionarProduto("Lanches", xBurguer);
+        for (int i = 0; i < zeLanches.getLimitePedidos(); i++) {
+            Pedido pedido = new Pedido(cliente, new Endereco(0, 0), zeLanches);
+            pedido.addItem(new Item(xBurguer, 1));
+            pedido.avancarPedido(cliente);
+            pedido.avancarPedido(zeLanches);
+        }
+
+        List<ResultadoBusca> resultados = service.buscar(cliente, restaurantes, "Zé Lanches", CriterioBusca.NOME);
+
+        assertEquals(2, resultados.get(0).getPedidosEmPreparo());
         assertTrue(resultados.get(0).isLimiteAtingido());
         assertEquals("Aberto (limite de pedidos atingido)", resultados.get(0).getSituacao());
     }
