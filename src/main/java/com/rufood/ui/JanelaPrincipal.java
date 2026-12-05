@@ -39,11 +39,13 @@ public class JanelaPrincipal {
             mostrarTela(new PainelRestaurante(restaurante));
             return;
         }
+        if (usuario instanceof Cliente cliente) {
+            mostrarTela(new PainelCliente(cliente));
+            return;
+        }
         JPanel painel = new JPanel();
 
-        if(usuario instanceof Cliente ){
-            painel.add(new JLabel("Área do Cliente"));
-        }else if(usuario instanceof Motoboy ){
+        if(usuario instanceof Motoboy ){
             painel.add(new JLabel("Área do Motoboy"));
         }
         painel.add(new JLabel(usuario.descreverPerfil()));
