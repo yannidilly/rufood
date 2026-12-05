@@ -1,6 +1,7 @@
 package com.rufood.ui;
 
 import java.awt.BorderLayout;
+import java.util.List;
 
 import javax.swing.DefaultListModel;
 import javax.swing.JList;
@@ -23,16 +24,27 @@ public class PainelRestaurante extends JPanel {
 
     private JScrollPane criarListaCardapio(Restaurante restaurante) {
         DefaultListModel<String> linhas = new DefaultListModel<>();
+        List<Produto> pratosDoDia = restaurante.getPratosDoDia();
+        if (!pratosDoDia.isEmpty()) {
+            linhas.addElement("Pratos do dia");
+            for (Produto produto : pratosDoDia) {
+                linhas.addElement(descreverProduto(produto));
+            }
+        }
         for (Secao secao : restaurante.getCardapio()) {
             linhas.addElement(secao.getNome());
             for (Produto produto : secao.getProdutos()) {
-                String estado = produto.isDisponivel() ? "disponível" : "indisponível";
-                linhas.addElement(String.format("  %s | R$ %.2f | %s", produto.getNome(), produto.getPreco(), estado));
+                linhas.addElement(descreverProduto(produto));
             }
         }
         if (linhas.isEmpty()) {
             linhas.addElement("Nenhuma seção cadastrada.");
         }
         return new JScrollPane(new JList<>(linhas));
+    }
+
+    private String descreverProduto(Produto produto) {
+        String estado = produto.isDisponivel() ? "disponível" : "indisponível";
+        return String.format("  %s | R$ %.2f | %s", produto.getNome(), produto.getPreco(), estado);
     }
 }
