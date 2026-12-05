@@ -70,15 +70,15 @@ public class Pedido {
       String msg = "Esse restaurante não está autorizado a avançar esse pedido";
       throw new AvancoStatusNegadoException(msg);
     }
-    boolean envio = status == StatusPedido.PREENCHENDO_PEDIDO && responsavel instanceof Cliente;
-    boolean aceite = status == StatusPedido.AGUARDANDO_ACEITE && responsavel instanceof Restaurante;
-    if (envio) {
+    boolean pedidoEstaSendoEnviado = status == StatusPedido.PREENCHENDO_PEDIDO && responsavel instanceof Cliente;
+    boolean pedidoEstaSendoAceito = status == StatusPedido.AGUARDANDO_ACEITE && responsavel instanceof Restaurante;
+    if (pedidoEstaSendoEnviado) {
       restaurante.validarRecebimentoPedido();
-    } else if (aceite) {
+    } else if (pedidoEstaSendoAceito) {
       restaurante.validarAceitePedido();
     }
     situacao.avancarStatus(responsavel);
-    if (envio) {
+    if (pedidoEstaSendoEnviado) {
       restaurante.registrarPedido(this);
     }
   }
