@@ -98,7 +98,8 @@ public class BuscaRestauranteService {
         }
     }
 
-    // Aceita qualquer Collection de RestauranteConsultavel para não prender a busca a uma lista concreta.
+    // Aceita qualquer Collection de RestauranteConsultavel para não prender a busca
+    // a uma lista concreta.
     public List<ResultadoBusca> buscar(
             Usuario usuario,
             Collection<? extends RestauranteConsultavel> restaurantes,
@@ -159,14 +160,15 @@ public class BuscaRestauranteService {
         }
     }
 
-    // A contagem informada no mapa tem prioridade; sem ela, usa os pedidos em preparo do próprio restaurante.
+    // A contagem informada no mapa tem prioridade; sem ela, usa os pedidos em
+    // preparo do próprio restaurante.
     private static int contarEmPreparo(RestauranteConsultavel restaurante, Map<Integer, Integer> contagens) {
         Integer informada = contagens.get(restaurante.getId());
         if (informada != null) {
             return informada;
         }
-        if (restaurante instanceof Restaurante r) {
-            return r.getPedidosEmPreparo();
+        if (restaurante instanceof Restaurante) {
+            return ((Restaurante) restaurante).getPedidosEmPreparo();
         }
         return 0;
     }
