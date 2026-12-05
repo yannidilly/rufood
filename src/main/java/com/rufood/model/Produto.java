@@ -44,6 +44,21 @@ public class Produto {
         this.pratoDoDia = pratoDoDia;
     }
 
+    // cópia com outro valor de prato do dia: mantém o id e o restaurante, pois continua sendo o mesmo produto
+    private Produto(Produto origem, boolean pratoDoDia) {
+        this.id = origem.id;
+        this.nome = origem.nome;
+        this.descricao = origem.descricao;
+        this.preco = origem.preco;
+        this.disponivel = origem.disponivel;
+        this.pratoDoDia = pratoDoDia;
+        this.restaurante = origem.restaurante;
+    }
+
+    Produto comPratoDoDia(boolean pratoDoDia) {
+        return new Produto(this, pratoDoDia);
+    }
+
     public int getId() {
         return id;
     }

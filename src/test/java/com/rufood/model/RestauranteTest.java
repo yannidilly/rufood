@@ -120,4 +120,68 @@ class RestauranteTest {
         assertFalse(bar.estaDisponivel(produto("Coxinha", true)));
         assertFalse(bar.estaDisponivel(null));
     }
+
+    // ---------- prato do dia e edição mantêm o vínculo com o restaurante ----------
+
+    @Test
+    void produtoMarcadoComoPratoDoDiaDeveContinuarDisponivel() throws ValidacaoException {
+        Produto coxinha = produto("Coxinha", true);
+        bar.adicionarProduto("Pratos", coxinha);
+
+        bar.definirPratoDoDia("Pratos", coxinha, true);
+
+        Produto doCardapio = bar.getPratosDoDia().getFirst();
+        assertEquals(coxinha, doCardapio);
+        assertSame(bar, doCardapio.getRestaurante());
+        assertTrue(bar.estaDisponivel(coxinha));
+    }
+
+    @Test
+    void produtoEditadoDeveFicarVinculadoEDisponivel() throws ValidacaoException {
+        Produto coxinha = produto("Coxinha", true);
+        bar.adicionarProduto("Pratos", coxinha);
+        Produto coxinhaGrande = produto("Coxinha grande", true);
+
+        bar.editarProduto("Pratos", coxinha, coxinhaGrande);
+
+        assertSame(bar, coxinhaGrande.getRestaurante());
+        assertTrue(bar.estaDisponivel(coxinhaGrande));
+        assertFalse(bar.estaDisponivel(coxinha));
+    }
+
+    @Test
+    void edicaoPodeManterONomeDoProprioProduto() throws ValidacaoException {
+        Produto coxinha = produto("Coxinha", true);
+        bar.adicionarProduto("Pratos", coxinha);
+        Produto coxinhaIndisponivel = produto("Coxinha", false);
+
+        bar.editarProduto("Pratos", coxinha, coxinhaIndisponivel);
+
+        assertFalse(bar.estaDisponivel(coxinhaIndisponivel));
+        assertSame(bar, coxinhaIndisponivel.getRestaurante());
+    }
+
+    @Test
+    void edicaoNaoDeveRepetirNomeDeOutroProdutoDoCardapio() throws ValidacaoException {
+        Produto coxinha = produto("Coxinha", true);
+        bar.adicionarProduto("Pratos", coxinha);
+        bar.adicionarProduto("Pratos", produto("Pastel", true));
+
+        ValidacaoException erro = assertThrows(ValidacaoException.class,
+                () -> bar.editarProduto("Pratos", coxinha, produto("pastel", true)));
+        assertEquals("Já existe um produto com esse nome no cardápio.", erro.getMessage());
+    }
+
+    @Test
+    void edicaoNaoDeveUsarProdutoDeOutroRestaurante() throws ValidacaoException {
+        Produto coxinha = produto("Coxinha", true);
+        bar.adicionarProduto("Pratos", coxinha);
+        Produto pastelDaPadaria = produto("Pastel", true);
+        padaria.adicionarProduto("Pratos", pastelDaPadaria);
+
+        ValidacaoException erro = assertThrows(ValidacaoException.class,
+                () -> bar.editarProduto("Pratos", coxinha, pastelDaPadaria));
+        assertEquals("Esse produto já pertence ao cardápio de outro restaurante.", erro.getMessage());
+        assertSame(padaria, pastelDaPadaria.getRestaurante());
+    }
 }
