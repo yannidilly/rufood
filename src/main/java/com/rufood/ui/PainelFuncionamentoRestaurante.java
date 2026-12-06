@@ -13,7 +13,6 @@ import javax.swing.JTextField;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Restaurante;
 
-@SuppressWarnings("serial")
 public final class PainelFuncionamentoRestaurante extends JPanel {
     private final Restaurante restaurante;
     private final JTextField tipoComida;
