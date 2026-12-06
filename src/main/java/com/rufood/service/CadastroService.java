@@ -25,6 +25,12 @@ public class CadastroService {
         this.repositorio = repositorio;
     }
 
+    private void validarFormatoEmail(String email) throws ValidacaoException {
+        if (email == null || !email.matches("[^\\s@]+@[^\\s@.]+(?:\\.[^\\s@.]+)+")) {
+            throw new ValidacaoException("Informe um e-mail válido.");
+        }
+    }
+
     private void validarEmailUnico(String email) throws ValidacaoException {
         for (Usuario u : usuarios) {
             if (u.getEmail().equalsIgnoreCase(email)) {
@@ -63,7 +69,7 @@ public class CadastroService {
         // Validar os campos (se algum estiver errado, lança ValidacaoException e para
         // aqui)
         Validador.validarNome(nome);
-        Validador.validarObrigatorio(email, "E-mail");
+        validarFormatoEmail(email);
         Validador.validarObrigatorio(senha, "Senha");
         Validador.validarCpf(cpf);
 
@@ -80,11 +86,14 @@ public class CadastroService {
         // Validar os campos (se algum estiver errado, lança ValidacaoException e para
         // aqui)
         Validador.validarNome(nome);
-        Validador.validarObrigatorio(email, "E-mail");
+        validarFormatoEmail(email);
         Validador.validarObrigatorio(senha, "Senha");
         Validador.validarCnpj(cnpj);
         Validador.validarObrigatorio(tipoComida, "Tipo de comida");
-        Validador.validarPositivo(limitePedidos, "Limite de pedidos");
+        Validador.validarPositivo(limitePedidos, "Máximo de pedidos em preparo");
+        if (horaAbertura < 0 || horaAbertura > 23 || horaFechamento < 0 || horaFechamento > 23) {
+            throw new ValidacaoException("Informe uma hora inteira de 0 a 23, por exemplo 22.");
+        }
 
         // conferir se o e-mail já está em uso
         validarEmailUnico(email);
@@ -99,7 +108,7 @@ public class CadastroService {
         // Validar os campos (se algum estiver errado, lança ValidacaoException e para
         // aqui)
         Validador.validarNome(nome);
-        Validador.validarObrigatorio(email, "E-mail");
+        validarFormatoEmail(email);
         Validador.validarObrigatorio(senha, "Senha");
         Validador.validarCpf(cpf);
         Validador.validarPositivo(volumeMaximo, "Volume máximo");
