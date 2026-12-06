@@ -98,6 +98,7 @@ class PersistenciaEstadoCompletoTest {
         assertEquals(pedido.getId(), recuperado.getId());
         assertEquals(StatusPedido.PREENCHENDO_PEDIDO, recuperado.getSituacao().getStatus());
         assertEquals(2, recuperado.getVolume());
+        assertEquals(pedido.getValorCobrado(), recuperado.getValorCobrado(), 0.0001);
         assertNotNull(recuperado.getCupom());
         assertEquals("RU5", recuperado.getCupom().getCodigo());
         assertEquals(50.0, recuperado.getCliente().getSaldo(), 0.0001);

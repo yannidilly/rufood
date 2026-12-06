@@ -464,6 +464,82 @@ class PedidoTest {
         assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
     }
 
+    // ---------- REST-05: aceitar e recusar ----------
+
+    @Test
+    void aceitarPedidoDeveColocarEmPreparo() throws ItemInvalidoException, RufoodException {
+        Pedido pedido = aguardandoAceite();
+
+        pedido.aceitarPedido(restaurante);
+
+        assertEquals(StatusPedido.EM_PREPARO, pedido.getStatus());
+    }
+
+    @Test
+    void outroRestauranteNaoDeveAceitarPeloAceitePedido() throws ItemInvalidoException, RufoodException {
+        Pedido pedido = aguardandoAceite();
+
+        AvancoStatusNegadoException erro = assertThrows(AvancoStatusNegadoException.class,
+                () -> pedido.aceitarPedido(outroRestaurante));
+        assertEquals("Esse usuário não está autorizado a aceitar esse pedido", erro.getMessage());
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+    }
+
+    @Test
+    void naoDeveAceitarPedidoJaEmPreparo() throws ItemInvalidoException, RufoodException {
+        Pedido pedido = emPreparo();
+
+        assertThrows(AvancoStatusNegadoException.class, () -> pedido.aceitarPedido(restaurante));
+        assertEquals(StatusPedido.EM_PREPARO, pedido.getStatus());
+    }
+
+    @Test
+    void recusarPedidoDeveDevolverOValorCobradoAoSaldo() throws ItemInvalidoException, RufoodException {
+        double saldoInicial = cliente.getSaldo();
+        Pedido pedido = aguardandoAceite();
+        assertEquals(saldoInicial - pedido.getTotal(), cliente.getSaldo(), TOLERANCIA);
+
+        pedido.recusarPedido(restaurante);
+
+        assertEquals(StatusPedido.CANCELADO, pedido.getStatus());
+        assertEquals(saldoInicial, cliente.getSaldo(), TOLERANCIA);
+        assertEquals(pedido.getTotal(), pedido.getValorCobrado(), TOLERANCIA);
+    }
+
+    @Test
+    void recusarPedidoComCupomDeveDevolverSoOValorPago() throws ItemInvalidoException, RufoodException {
+        double saldoInicial = cliente.getSaldo();
+        Pedido pedido = pedidoComItem();
+        // o cupom precisa ser do restaurante do pedido para passar na confirmação
+        pedido.setCupom(new CupomFixo("TESTE", String.valueOf(restaurante.getId()),
+                LocalDate.now().plusDays(1), new BigDecimal("5.00")));
+        pedido.confirmar(cliente, LocalDate.now());
+
+        pedido.recusarPedido(restaurante);
+
+        assertEquals(saldoInicial, cliente.getSaldo(), TOLERANCIA);
+    }
+
+    @Test
+    void recusaNegadaNaoDeveAlterarOSaldo() throws ItemInvalidoException, RufoodException {
+        Pedido pedido = emPreparo();
+        double saldoAntes = cliente.getSaldo();
+
+        assertThrows(RecusaDoPedidoNegadaException.class, () -> pedido.recusarPedido(restaurante));
+        assertEquals(saldoAntes, cliente.getSaldo(), TOLERANCIA);
+        assertEquals(StatusPedido.EM_PREPARO, pedido.getStatus());
+    }
+
+    @Test
+    void outroRestauranteNaoDeveRecusarNemDevolverSaldo() throws ItemInvalidoException, RufoodException {
+        Pedido pedido = aguardandoAceite();
+        double saldoAntes = cliente.getSaldo();
+
+        assertThrows(AvancoStatusNegadoException.class, () -> pedido.recusarPedido(outroRestaurante));
+        assertEquals(saldoAntes, cliente.getSaldo(), TOLERANCIA);
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+    }
+
     // ---------- motoboy ----------
 
     @Test

@@ -1,6 +1,7 @@
 package com.rufood.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -54,6 +55,37 @@ class PedidosRestauranteServiceTest {
 
         assertEquals(List.of(aguardando, emPreparo, entregue, emRetirada), listados);
         assertEquals(StatusPedido.ENTREGUE, listados.get(2).getStatus());
+    }
+
+    @Test
+    void aceitarEhRecusarPassamPelasRegrasDoPedido() throws Exception {
+        Endereco endereco = new Endereco(2, 3);
+        Restaurante restaurante = restaurante(23, endereco);
+        Cliente cliente = new Cliente("Cliente", "c@example.com", "", endereco, "52998224725", 200);
+        PedidosRestauranteService servico = new PedidosRestauranteService();
+
+        Pedido aceito = novoPedido(restaurante, endereco, cliente);
+        aceito.confirmar(cliente, LocalDate.now());
+        Pedido recusado = novoPedido(restaurante, endereco, cliente);
+        recusado.confirmar(cliente, LocalDate.now());
+        double saldoAposConfirmar = cliente.getSaldo();
+
+        servico.aceitar(restaurante, aceito);
+        servico.recusar(restaurante, recusado);
+
+        assertEquals(StatusPedido.EM_PREPARO, aceito.getStatus());
+        assertEquals(StatusPedido.CANCELADO, recusado.getStatus());
+        // Só o pedido recusado devolve o valor: o aceito continua pago
+        assertEquals(saldoAposConfirmar + recusado.getValorCobrado(), cliente.getSaldo(), 0.0001);
+    }
+
+    @Test
+    void acoesSemRestauranteOuPedidoDevemSerRecusadas() throws Exception {
+        PedidosRestauranteService servico = new PedidosRestauranteService();
+        Restaurante restaurante = restaurante(24, new Endereco(2, 3));
+
+        assertThrows(ValidacaoException.class, () -> servico.aceitar(null, null));
+        assertThrows(ValidacaoException.class, () -> servico.recusar(restaurante, null));
     }
 
     private Restaurante restaurante(int id, Endereco endereco) throws ValidacaoException {

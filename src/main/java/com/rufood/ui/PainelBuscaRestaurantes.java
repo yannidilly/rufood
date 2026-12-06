@@ -182,6 +182,7 @@ public class PainelBuscaRestaurantes extends JPanel {
 
     private String formatarProduto(Produto produto) {
         String estado = produto.isDisponivel() ? "disponível" : "indisponível";
-        return String.format("%s | R$ %.2f | %s", produto.getNome(), produto.getPreco(), estado);
+        double preco = Math.round(produto.getPreco() * 100) / 100.0;
+        return produto.getNome() + " | R$ " + preco + " | " + estado;
     }
 }

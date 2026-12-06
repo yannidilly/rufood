@@ -11,6 +11,7 @@ import java.util.Objects;
 
 import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.ValidacaoException;
+import com.rufood.model.Avaliavel;
 import com.rufood.model.Cliente;
 import com.rufood.model.Restaurante;
 import com.rufood.model.RestauranteConsultavel;
@@ -82,7 +83,10 @@ public class BuscaRestauranteService {
 
         @Override
         public String toString() {
-            return getNome() + " - " + getTipoComida() + " [" + getSituacao() + "]";
+            String nomeExibido = restaurante instanceof Avaliavel avaliavel
+                    ? Avaliavel.formatarNomeComMedia(getNome(), avaliavel)
+                    : getNome();
+            return nomeExibido + " - " + getTipoComida() + " [" + getSituacao() + "]";
         }
     }
 
