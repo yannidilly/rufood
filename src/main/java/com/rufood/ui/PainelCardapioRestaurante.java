@@ -24,7 +24,6 @@ import com.rufood.model.Restaurante;
 import com.rufood.model.Secao;
 import com.rufood.service.CardapioService;
 
-@SuppressWarnings("serial")
 public final class PainelCardapioRestaurante extends JPanel {
     private final Restaurante restaurante;
     private final CardapioService cardapioService;
