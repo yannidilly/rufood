@@ -86,9 +86,41 @@ public class BuscaRestauranteService {
         }
     }
 
-    public record RespostaBusca(List<ResultadoBusca> resultados, String mensagem) {
+    public static final class RespostaBusca {
+        private final List<ResultadoBusca> resultados;
+        private final String mensagem;
+
+        public RespostaBusca(List<ResultadoBusca> resultados, String mensagem) {
+            this.resultados = resultados == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(resultados));
+            this.mensagem = mensagem == null ? "" : mensagem;
+        }
+
+        public List<ResultadoBusca> getResultados() {
+            return resultados;
+        }
+
+        public String getMensagem() {
+            return mensagem;
+        }
+
         public boolean isVazia() {
             return resultados.isEmpty();
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof RespostaBusca that)) {
+                return false;
+            }
+            return Objects.equals(resultados, that.resultados) && Objects.equals(mensagem, that.mensagem);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(resultados, mensagem);
         }
     }
 

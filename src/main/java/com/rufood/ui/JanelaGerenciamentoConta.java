@@ -38,6 +38,8 @@ import com.rufood.model.Endereco;
 import com.rufood.model.Motoboy;
 import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
+import com.rufood.repository.CardapioRepositorio;
+import com.rufood.repository.CupomRepositorio;
 import com.rufood.repository.Repositorio;
 import com.rufood.repository.UsuarioRepositorio;
 import com.rufood.service.AutenticacaoService;
@@ -213,11 +215,11 @@ public final class JanelaGerenciamentoConta extends JFrame {
                 AutenticacaoService autenticacao = new AutenticacaoService(usuarios);
                 autenticacao.entrar(inicial.getEmail(), inicial.getSenha());
 
-                // TODO [PLACEHOLDER - Aguardando PER-03]: conectar VerificadorIntegridadeConta ao PedidoRepositorio quando persistência de pedidos estiver na main
-                ContaService service = new ContaService(
+                VerificadorIntegridadeConta verificador = VerificadorIntegridadeConta.porRepositoriosArquivo(
                         repositorio,
-                        autenticacao,
-                        VerificadorIntegridadeConta.semPedidosAtivos());
+                        new CardapioRepositorio(),
+                        new CupomRepositorio());
+                ContaService service = new ContaService(repositorio, autenticacao, verificador);
                 JanelaGerenciamentoConta janela = new JanelaGerenciamentoConta(inicial, service);
                 janela.setVisible(true);
             } catch (RufoodException ex) {

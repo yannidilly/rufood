@@ -4,13 +4,66 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 // Retrato do pedido mostrado ao cliente antes de confirmar: itens, valor dos itens, desconto, frete e total.
 // É imutável: mudanças no pedido depois de gerado o resumo não alteram o que já foi mostrado.
 public final class ResumoPedido {
     private static final Locale BRASIL = Locale.of("pt", "BR");
 
-    public record LinhaResumo(String produto, int quantidade, double precoUnitario, double subtotal) {
+    public static final class LinhaResumo {
+        private final String produto;
+        private final int quantidade;
+        private final double precoUnitario;
+        private final double subtotal;
+
+        public LinhaResumo(String produto, int quantidade, double precoUnitario, double subtotal) {
+            this.produto = produto;
+            this.quantidade = quantidade;
+            this.precoUnitario = precoUnitario;
+            this.subtotal = subtotal;
+        }
+
+        public String getProduto() {
+            return produto;
+        }
+
+        public int getQuantidade() {
+            return quantidade;
+        }
+
+        public double getPrecoUnitario() {
+            return precoUnitario;
+        }
+
+        public double getSubtotal() {
+            return subtotal;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof LinhaResumo that)) {
+                return false;
+            }
+            return quantidade == that.quantidade
+                    && Double.compare(that.precoUnitario, precoUnitario) == 0
+                    && Double.compare(that.subtotal, subtotal) == 0
+                    && Objects.equals(produto, that.produto);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(produto, quantidade, precoUnitario, subtotal);
+        }
+
+        @Override
+        public String toString() {
+            return "LinhaResumo{produto='" + produto + "', quantidade=" + quantidade
+                    + ", precoUnitario=" + precoUnitario + ", subtotal=" + subtotal + '}';
+        }
     }
 
     private final List<LinhaResumo> linhas;
@@ -80,8 +133,8 @@ public final class ResumoPedido {
     public String toString() {
         StringBuilder texto = new StringBuilder("Itens:\n");
         for (LinhaResumo linha : linhas) {
-            texto.append(String.format(BRASIL, "  %dx %s (%s cada) = %s%n", linha.quantidade(), linha.produto(),
-                    reais(linha.precoUnitario()), reais(linha.subtotal())));
+            texto.append(String.format(BRASIL, "  %dx %s (%s cada) = %s%n", linha.getQuantidade(), linha.getProduto(),
+                    reais(linha.getPrecoUnitario()), reais(linha.getSubtotal())));
         }
         texto.append("Valor dos itens: ").append(reais(valorItens)).append('\n');
         texto.append(temCupom() ? "Desconto (" + codigoCupom + "): -" : "Desconto: -")

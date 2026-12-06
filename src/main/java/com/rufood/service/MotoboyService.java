@@ -393,17 +393,15 @@ public class MotoboyService {
         if (pedido.getStatus() != StatusPedido.EM_ENTREGA) {
             throw new ValidacaoException("O pedido não está em entrega.");
         }
-        if (!motoboy.equals(pedido.getMotoboy())) {
+        if (pedido.getMotoboy() == null || pedido.getMotoboy().getId() != motoboy.getId()) {
             throw new ValidacaoException("Apenas o motoboy responsável pela entrega pode encerrá-la.");
         }
-        if (codigoInformado == null || codigoInformado.isBlank()){
-             //   || codigoEsperado == null || !codigoInformado.trim().equals(codigoEsperado.trim())) {
-            throw new CodigoEntregaInvalidoException();}
-            pedido.avancarPedido(pedido.getCliente());
+        if (codigoInformado == null || codigoInformado.isBlank()
+                || codigoEsperado == null || !codigoInformado.trim().equals(codigoEsperado.trim())) {
+            throw new CodigoEntregaInvalidoException();
         }
-
-        // TODO [PLACEHOLDER - Aguardando CLI-07]: Chamar confirmação de entrega em Pedido para transicionar EM_ENTREGA -> ENTREGUE
-    
+        pedido.avancarPedido(pedido.getCliente());
+    }
 
     /**
      * Encerra uma entrega em andamento e persiste o pedido no repositório.
@@ -426,11 +424,25 @@ public class MotoboyService {
     }
 
     /**
-     * Sobrecarga temporária para encerramento de entrega enquanto o código de entrega (CLI-07) não está no modelo.
+     * Encerra uma entrega em andamento conferindo o código de entrega gerado no próprio {@link Pedido} (CLI-07).
      */
     public void encerrarEntrega(Usuario usuario, Pedido pedido, String codigoInformado) throws RufoodException {
-        // TODO [PLACEHOLDER - Aguardando CLI-07]: Substituir pelo código de entrega armazenado em Pedido
-        encerrarEntrega(usuario, pedido, codigoInformado, codigoInformado);
+        validarAcessoMotoboy(usuario);
+        Motoboy motoboy = (Motoboy) usuario;
+
+        if (pedido == null) {
+            throw new ValidacaoException("Informe um pedido válido para encerrar a entrega.");
+        }
+        if (pedido.getStatus() != StatusPedido.EM_ENTREGA) {
+            throw new ValidacaoException("O pedido não está em entrega.");
+        }
+        if (pedido.getMotoboy() == null || pedido.getMotoboy().getId() != motoboy.getId()) {
+            throw new ValidacaoException("Apenas o motoboy responsável pela entrega pode encerrá-la.");
+        }
+        if (!pedido.confereCodigoEntrega(codigoInformado)) {
+            throw new CodigoEntregaInvalidoException();
+        }
+        pedido.avancarPedido(pedido.getCliente());
     }
 
     private boolean isPedidoElegivel(Motoboy motoboy, Pedido pedido) {

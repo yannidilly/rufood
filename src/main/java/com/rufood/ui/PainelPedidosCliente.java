@@ -21,7 +21,17 @@ import com.rufood.model.Pedido;
 /** Aba de consulta de pedidos realizados pelo cliente em memória (GUI-03, aguardando serviços M5/PER-03). */
 public class PainelPedidosCliente extends JPanel {
 
-    private record ItemListaPedido(Pedido pedido) {
+    private static final class ItemListaPedido {
+        private final Pedido pedido;
+
+        private ItemListaPedido(Pedido pedido) {
+            this.pedido = pedido;
+        }
+
+        private Pedido getPedido() {
+            return pedido;
+        }
+
         @Override
         public String toString() {
             return String.format(
@@ -99,7 +109,7 @@ public class PainelPedidosCliente extends JPanel {
         if (selecionado == null) {
             return;
         }
-        Pedido pedido = selecionado.pedido();
+        Pedido pedido = selecionado.getPedido();
         modeloDetalhes.addElement("Status: " + pedido.getStatus());
         modeloDetalhes.addElement("Restaurante: " + pedido.getRestaurante().getNome());
         if (pedido.getMotoboy() != null) {

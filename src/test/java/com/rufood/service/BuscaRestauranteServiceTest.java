@@ -128,7 +128,7 @@ class BuscaRestauranteServiceTest {
                 CriterioBusca.NOME, Map.of());
 
         assertTrue(resposta.isVazia());
-        assertEquals(BuscaRestauranteService.MENSAGEM_NENHUM_ENCONTRADO, resposta.mensagem());
+        assertEquals(BuscaRestauranteService.MENSAGEM_NENHUM_ENCONTRADO, resposta.getMensagem());
     }
 
     @Test
@@ -162,6 +162,6 @@ class BuscaRestauranteServiceTest {
                 Map.of());
 
         assertTrue(resposta.isVazia());
-        assertTrue(resposta.mensagem().contains("Não foi possível carregar os restaurantes"));
+        assertTrue(resposta.getMensagem().contains("Não foi possível carregar os restaurantes"));
     }
 }

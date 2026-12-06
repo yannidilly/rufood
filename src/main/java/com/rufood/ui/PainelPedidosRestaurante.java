@@ -36,14 +36,23 @@ class PainelPedidosRestaurante extends JPanel {
     }
 
     private String descrever(StatusPedido status) {
-        return switch (status) {
-            case PREENCHENDO_PEDIDO -> "Em preenchimento";
-            case AGUARDANDO_ACEITE -> "Aguardando aceite";
-            case EM_PREPARO -> "Em preparo";
-            case AGUARDANDO_RETIRADA -> "Aguardando retirada";
-            case EM_ENTREGA -> "Em entrega";
-            case ENTREGUE -> "Entregue";
-            case CANCELADO -> "Recusado";
-        };
+        switch (status) {
+            case PREENCHENDO_PEDIDO:
+                return "Em preenchimento";
+            case AGUARDANDO_ACEITE:
+                return "Aguardando aceite";
+            case EM_PREPARO:
+                return "Em preparo";
+            case AGUARDANDO_RETIRADA:
+                return "Aguardando retirada";
+            case EM_ENTREGA:
+                return "Em entrega";
+            case ENTREGUE:
+                return "Entregue";
+            case CANCELADO:
+                return "Recusado";
+            default:
+                return status.name();
+        }
     }
 }

@@ -90,18 +90,22 @@ public class UsuarioRepositorio extends RepositorioArquivoPorId<Usuario> {
     @Override
     protected String serializar(Usuario usuario) {
         Endereco e = usuario.getEndereco();
-        return switch (usuario) {
-            case Cliente c -> LinhaArquivo.montar(CLIENTE, c.getId(), c.getNome(), c.getEmail(),
+        if (usuario instanceof Cliente c) {
+            return LinhaArquivo.montar(CLIENTE, c.getId(), c.getNome(), c.getEmail(),
                     c.getSenha(), e.getX(), e.getY(), c.getCpf(), c.getSaldo());
-            case Restaurante r -> LinhaArquivo.montar(RESTAURANTE, r.getId(), r.getNome(), r.getEmail(),
+        }
+        if (usuario instanceof Restaurante r) {
+            return LinhaArquivo.montar(RESTAURANTE, r.getId(), r.getNome(), r.getEmail(),
                     r.getSenha(), e.getX(), e.getY(), r.getCnpj(), r.getTipoComida(),
                     r.getHoraAbertura(), r.getHoraFechamento(), r.isAberto(), r.getLimitePedidos());
-            case Motoboy m -> LinhaArquivo.montar(MOTOBOY, m.getId(), m.getNome(), m.getEmail(),
+        }
+        if (usuario instanceof Motoboy m) {
+            return LinhaArquivo.montar(MOTOBOY, m.getId(), m.getNome(), m.getEmail(),
                     m.getSenha(), e.getX(), e.getY(), m.getCpf(), m.getFreteMinimo(),
                     m.getVolumeMaximo(), m.isDisponivel());
-            default -> throw new IllegalArgumentException(
-                    "Perfil sem formato de arquivo: " + usuario.getClass().getSimpleName());
-        };
+        }
+        throw new IllegalArgumentException(
+                "Perfil sem formato de arquivo: " + usuario.getClass().getSimpleName());
     }
 
     @Override
@@ -131,10 +135,11 @@ public class UsuarioRepositorio extends RepositorioArquivoPorId<Usuario> {
                 (int) Math.round(Double.parseDouble(campos[6])));
 
         try {
-            return switch (perfil) {
-                case CLIENTE -> new Cliente(id, nome, email, senha, endereco,
-                        campos[7], Double.parseDouble(campos[8]));
-                case RESTAURANTE -> {
+            switch (perfil) {
+                case CLIENTE:
+                    return new Cliente(id, nome, email, senha, endereco,
+                            campos[7], Double.parseDouble(campos[8]));
+                case RESTAURANTE: {
                     String tipoComida = campos[8];
                     int horaAbertura = Integer.parseInt(campos[9]);
                     int horaFechamento = Integer.parseInt(campos[10]);
@@ -142,31 +147,36 @@ public class UsuarioRepositorio extends RepositorioArquivoPorId<Usuario> {
                     int limitePedidos = Integer.parseInt(campos[12]);
                     Validador.validarObrigatorio(tipoComida, "Tipo de comida");
                     Validador.validarPositivo(limitePedidos, "Limite de pedidos");
-                    yield new Restaurante(id, nome, email, senha, endereco,
+                    return new Restaurante(id, nome, email, senha, endereco,
                             campos[7], tipoComida, horaAbertura, horaFechamento, aberto, limitePedidos);
                 }
-                case MOTOBOY -> {
+                case MOTOBOY: {
                     double freteMinimo = Double.parseDouble(campos[8]);
                     int volumeMaximo = Integer.parseInt(campos[9]);
                     boolean disponivel = lerBoolean(campos[10]);
                     Validador.validarPositivo(volumeMaximo, "Volume máximo");
-                    yield new Motoboy(id, nome, email, senha, endereco,
+                    return new Motoboy(id, nome, email, senha, endereco,
                             campos[7], freteMinimo, volumeMaximo, disponivel);
                 }
-                default -> throw new PersistenciaException("perfil de usuário desconhecido: " + perfil);
-            };
+                default:
+                    throw new PersistenciaException("perfil de usuário desconhecido: " + perfil);
+            }
         } catch (ValidacaoException e) {
             throw new PersistenciaException("usuário inválido no arquivo: " + e.getMessage(), e);
         }
     }
 
     private int quantidadeDeCampos(String perfil) throws PersistenciaException {
-        return switch (perfil) {
-            case CLIENTE -> 9;
-            case RESTAURANTE -> 13;
-            case MOTOBOY -> 11;
-            default -> throw new PersistenciaException("perfil de usuário desconhecido: " + perfil);
-        };
+        switch (perfil) {
+            case CLIENTE:
+                return 9;
+            case RESTAURANTE:
+                return 13;
+            case MOTOBOY:
+                return 11;
+            default:
+                throw new PersistenciaException("perfil de usuário desconhecido: " + perfil);
+        }
     }
 
     // Rígido de propósito: Boolean.parseBoolean aceitaria qualquer texto como "false"

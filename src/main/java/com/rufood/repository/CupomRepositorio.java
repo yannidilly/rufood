@@ -42,11 +42,14 @@ public class CupomRepositorio extends RepositorioArquivo<Cupom> {
         BigDecimal valor = new BigDecimal(campos[4]);
 
         try {
-            return switch (tipo) {
-                case "FIXO" -> new CupomFixo(codigo, restauranteId, validade, valor);
-                case "PERCENTUAL" -> new CupomPercentual(codigo, restauranteId, validade, valor);
-                default -> throw new PersistenciaException("tipo de cupom desconhecido: " + tipo);
-            };
+            switch (tipo) {
+                case "FIXO":
+                    return new CupomFixo(codigo, restauranteId, validade, valor);
+                case "PERCENTUAL":
+                    return new CupomPercentual(codigo, restauranteId, validade, valor);
+                default:
+                    throw new PersistenciaException("tipo de cupom desconhecido: " + tipo);
+            }
         } catch (CupomInvalidoException e) {
             throw new PersistenciaException("cupom inválido: " + e.getMessage(), e);
         }
