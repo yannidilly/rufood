@@ -288,13 +288,15 @@ public class PainelMotoboy extends JPanel {
         }
     }
 
+    // Se a primeira leitura falhar, as demais falhariam pelo mesmo motivo: o erro é mostrado uma única vez
     private void atualizarTudo() {
-        carregarDisponiveis();
-        carregarMeusPedidos();
-        carregarExtrato();
+        if (carregarDisponiveis() && carregarMeusPedidos()) {
+            carregarExtrato();
+        }
     }
 
-    private void carregarDisponiveis() {
+    // Os métodos de carga devolvem false (depois de mostrar o erro) quando não conseguem ler os dados
+    private boolean carregarDisponiveis() {
         try {
             cacheDisponiveis = motoboyService.listarPedidosDisponiveis(motoboy, pedidoRepositorio);
             modeloDisponiveis.setRowCount(0);
@@ -308,12 +310,14 @@ public class PainelMotoboy extends JPanel {
                         item.getVolume()
                 });
             }
+            return true;
         } catch (RufoodException ex) {
             exibirErro(ex.getMessage());
+            return false;
         }
     }
 
-    private void carregarMeusPedidos() {
+    private boolean carregarMeusPedidos() {
         try {
             cacheMeusPedidos = motoboyService.listarPedidosDoMotoboy(motoboy, pedidoRepositorio);
             modeloMeusPedidos.setRowCount(0);
@@ -327,12 +331,14 @@ public class PainelMotoboy extends JPanel {
                         item.getSituacao()
                 });
             }
+            return true;
         } catch (RufoodException ex) {
             exibirErro(ex.getMessage());
+            return false;
         }
     }
 
-    private void carregarExtrato() {
+    private boolean carregarExtrato() {
         try {
             List<Avaliacao> avaliacoes = avaliacaoRepositorio != null
                     ? avaliacaoRepositorio.carregar()
@@ -350,8 +356,10 @@ public class PainelMotoboy extends JPanel {
             }
             BigDecimal total = extrato.getGanhoTotal();
             lblGanhoTotal.setText("Ganho total: R$ " + total);
+            return true;
         } catch (RufoodException ex) {
             exibirErro(ex.getMessage());
+            return false;
         }
     }
 
@@ -360,8 +368,8 @@ public class PainelMotoboy extends JPanel {
     }
 
     /**
-     * Monta o repositório de pedidos com os dados do arquivo. Em caso de falha de leitura,
-     * registra o erro e usa apenas o próprio motoboy como usuário conhecido.
+     * Monta o repositório de pedidos com os dados do arquivo. Em caso de falha de leitura, devolve um
+     * repositório que repete o erro original, para que a tela mostre o motivo real em vez de abrir vazia.
      */
     private static Repositorio<Pedido> criarRepositorioPedidos(UsuarioRepositorio usuarioRepositorio,
             CardapioRepositorio cardapioRepositorio, CupomRepositorio cupomRepositorio) {
@@ -372,8 +380,37 @@ public class PainelMotoboy extends JPanel {
             cupons.carregar(cupomRepositorio.carregar());
             return new PedidoRepositorio(usuarios, cardapio, cupons);
         } catch (PersistenciaException e) {
-            System.err.println("Erro ao carregar dados de pedidos: " + e.getMessage());
-            return new PedidoRepositorio(List.of(), List.of(), new CupomService());
+            return new RepositorioIndisponivel(e);
+        }
+    }
+
+    // Repositório usado quando os dados não puderam ser lidos: toda operação falha com a causa original
+    private static final class RepositorioIndisponivel implements Repositorio<Pedido> {
+        private final PersistenciaException causa;
+
+        private RepositorioIndisponivel(PersistenciaException causa) {
+            this.causa = new PersistenciaException("Não foi possível ler os dados da aplicação: " + causa.getMessage(),
+                    causa);
+        }
+
+        @Override
+        public void salvar(Pedido pedido) throws PersistenciaException {
+            throw causa;
+        }
+
+        @Override
+        public Pedido buscar(int id) throws PersistenciaException {
+            throw causa;
+        }
+
+        @Override
+        public List<Pedido> listar() throws PersistenciaException {
+            throw causa;
+        }
+
+        @Override
+        public void remover(int id) throws PersistenciaException {
+            throw causa;
         }
     }
 }
