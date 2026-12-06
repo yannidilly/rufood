@@ -1,3 +1,6 @@
-CLIENTE;1;Cliente Demonstração;cliente@example.com;ClienteDemo123;5;1;52998224725;100.0
+CLIENTE;1;Cliente Demonstração;cliente@example.com;ClienteDemo123;5;1;52998224725;49.5
 RESTAURANTE;2;Restaurante Demonstração;restaurante@example.com;RestauranteDemo123;2;3;11222333000181;Lanches;10;22;true;10
 MOTOBOY;3;Motoboy Demonstração;motoboy@example.com;MotoboyDemo123;4;2;11144477735;5.0;10;true
+RESTAURANTE;4;Pizzaria Exemplo;pizzaria@example.com;PizzariaDemo123;8;6;45723174000110;Pizza;0;24;true;5
+CLIENTE;5;Ana Exemplo;ana@example.com;AnaDemo123;3;7;39053344705;184.4
+MOTOBOY;6;Beto Exemplo;beto@example.com;BetoDemo123;6;4;12345678909;3.0;8;true

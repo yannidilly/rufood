@@ -221,6 +221,58 @@ class PainelClienteTest {
         });
     }
 
+    @Test
+    void deveListarEmMeusPedidosOsPedidosDoClienteGravadosNoRepositorio() throws Exception {
+        Restaurante restaurante = new Restaurante("Cantina", "cantina@rufood.com", "123", new Endereco(3, 4),
+                "11222333000181", "Caseira", 0, 24, true, 5);
+        restaurante.adicionarSecao("Pratos");
+        Produto prato = new Produto("PF", "Arroz e feijão", 25.0, true, false);
+        restaurante.adicionarProduto("Pratos", prato);
+        Cliente cliente = new Cliente("Ana", "ana@rufood.com", "123", new Endereco(0, 0), "52998224725", 200.0);
+        Cliente outroCliente = new Cliente("Bia", "bia@rufood.com", "123", new Endereco(0, 0), "11144477735", 200.0);
+
+        Pedido meu = new Pedido(cliente, cliente.getEndereco(), restaurante);
+        meu.addItem(new Item(prato, 1));
+        meu.confirmar(cliente, LocalDate.now());
+        Pedido deOutro = new Pedido(outroCliente, outroCliente.getEndereco(), restaurante);
+        deOutro.addItem(new Item(prato, 1));
+        deOutro.confirmar(outroCliente, LocalDate.now());
+
+        List<Pedido> gravados = new ArrayList<>(List.of(meu, deOutro));
+        com.rufood.repository.Repositorio<Pedido> repositorio = new com.rufood.repository.Repositorio<>() {
+            @Override
+            public void salvar(Pedido pedido) {
+                gravados.add(pedido);
+            }
+
+            @Override
+            public Pedido buscar(int id) {
+                return null;
+            }
+
+            @Override
+            public List<Pedido> listar() {
+                return List.copyOf(gravados);
+            }
+
+            @Override
+            public void remover(int id) {
+            }
+        };
+
+        SwingUtilities.invokeAndWait(() -> {
+            PainelCliente painel = new PainelCliente(cliente, repositorio, List.of(cliente, restaurante));
+
+            JTabbedPane abas = buscar(painel, JTabbedPane.class).getFirst();
+            Container abaMeusPedidos = (Container) abas.getComponentAt(abas.indexOfTab("Meus Pedidos"));
+            JList<?> listaPedidos = buscar(abaMeusPedidos, JList.class).getFirst();
+
+            // Só o pedido do próprio cliente aparece, mesmo sem ele ter sido criado nesta tela
+            assertEquals(1, listaPedidos.getModel().getSize());
+            assertTrue(contemTexto(listaPedidos, "AGUARDANDO_ACEITE"));
+        });
+    }
+
     private static JButton buscarBotao(Container container, String texto) {
         for (JButton botao : buscar(container, JButton.class)) {
             if (texto.equals(botao.getText())) {

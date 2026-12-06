@@ -24,7 +24,8 @@ import com.rufood.model.Restaurante;
 import com.rufood.model.Secao;
 import com.rufood.service.CardapioService;
 
-public class PainelCardapioRestaurante extends JPanel {
+@SuppressWarnings("serial")
+public final class PainelCardapioRestaurante extends JPanel {
     private final Restaurante restaurante;
     private final CardapioService cardapioService;
     private final JComboBox<String> secoes = new JComboBox<>();

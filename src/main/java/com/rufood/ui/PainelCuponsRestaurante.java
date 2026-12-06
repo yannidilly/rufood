@@ -20,7 +20,8 @@ import com.rufood.model.Cupom;
 import com.rufood.model.Restaurante;
 import com.rufood.service.CupomService;
 
-public class PainelCuponsRestaurante extends JPanel {
+@SuppressWarnings("serial")
+public final class PainelCuponsRestaurante extends JPanel {
     private final CupomService cupomService;
     private final String restauranteId;
     private final JTextField codigo = new JTextField();

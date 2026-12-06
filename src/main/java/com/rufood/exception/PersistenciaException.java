@@ -10,7 +10,9 @@
  */
 package com.rufood.exception;
 
-public class PersistenciaException extends RufoodException {
+public final class PersistenciaException extends RufoodException {
+    private static final long serialVersionUID = 1L;
+
     // Mensagem padrão
     public PersistenciaException() {
         super("Não foi possível salvar ou carregar os dados. Verifique os arquivos do sistema e tente novamente.");
