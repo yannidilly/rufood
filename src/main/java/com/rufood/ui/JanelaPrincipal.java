@@ -40,8 +40,8 @@ import com.rufood.service.CupomService;
 import com.rufood.service.VerificadorIntegridadeConta;
 
 public class JanelaPrincipal {
-    private static final int LARGURA = 900;
-    private static final int ALTURA = 600;
+    private static final int LARGURA = 1280;
+    private static final int ALTURA = 800;
 
     private JFrame janela;
     private ContaService contaService;
@@ -91,7 +91,7 @@ public class JanelaPrincipal {
             conteudo = new PainelRestaurante(restaurante, cupons, obterPedidoRepositorio(usuario),
                     usuarioRepositorioPadrao);
         } else if (usuario instanceof Cliente cliente) {
-            conteudo = new PainelCliente(cliente, obterPedidoRepositorio(usuario), obterUsuarios(usuario));
+            conteudo = new PainelCliente(cliente, obterPedidoRepositorio(usuario), obterUsuarios(usuario), cupons);
         } else if (usuario instanceof Motoboy motoboy) {
             conteudo = new PainelMotoboy(motoboy, obterPedidoRepositorio(usuario), usuarioRepositorioPadrao,
                     new AvaliacaoRepositorio());

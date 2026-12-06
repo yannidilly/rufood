@@ -15,6 +15,7 @@ import javax.swing.JList;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
+import javax.swing.JTextField;
 import javax.swing.JSplitPane;
 import javax.swing.ListSelectionModel;
 import javax.swing.SpinnerNumberModel;
@@ -87,8 +88,9 @@ public final class PainelNovoPedidoCliente extends JPanel {
     private final JComboBox<ItemCardapioCombo> comboProduto = new JComboBox<>();
     private final JSpinner spinnerQuantidade = new JSpinner(new SpinnerNumberModel(1, 1, 99, 1));
     private final DefaultListModel<String> modeloItens = new DefaultListModel<>();
-    private final JLabel labelResumo = new JLabel("Subtotal: R$ 0,00 | Frete: R$ 0,00 | Total: R$ 0,00");
+    private final JLabel labelResumo = new JLabel("Subtotal: R$ 0,00 | Desconto: R$ 0,00 | Frete: R$ 0,00 | Total: R$ 0,00");
     private final JLabel mensagem = new JLabel(" ");
+    private final JTextField campoCupom = new JTextField(10);
 
     private Pedido pedidoAtual;
 
@@ -131,6 +133,15 @@ public final class PainelNovoPedidoCliente extends JPanel {
         painel.add(new JLabel("Qtd:"));
         painel.add(spinnerQuantidade);
         painel.add(botaoAdicionar);
+
+        JButton botaoCupom = new JButton("Aplicar cupom");
+        botaoCupom.addActionListener(evento -> aplicarCupom());
+        JButton botaoRemoverCupom = new JButton("Remover cupom");
+        botaoRemoverCupom.addActionListener(evento -> removerCupom());
+        painel.add(new JLabel("Cupom:"));
+        painel.add(campoCupom);
+        painel.add(botaoCupom);
+        painel.add(botaoRemoverCupom);
         return painel;
     }
 
@@ -234,6 +245,34 @@ public final class PainelNovoPedidoCliente extends JPanel {
         }
     }
 
+    private void aplicarCupom() {
+        if (pedidoAtual == null || pedidoAtual.getItens().isEmpty()) {
+            mensagem.setText("Adicione ao menos um item antes de aplicar o cupom.");
+            return;
+        }
+        try {
+            montarService.aplicarCupom(cliente, pedidoAtual, campoCupom.getText());
+            atualizarResumoPedido();
+            mensagem.setText("Cupom aplicado.");
+        } catch (RufoodException | RuntimeException e) {
+            mensagem.setText(e.getMessage());
+        }
+    }
+
+    private void removerCupom() {
+        if (pedidoAtual == null) {
+            return;
+        }
+        try {
+            montarService.removerCupom(cliente, pedidoAtual);
+            campoCupom.setText("");
+            atualizarResumoPedido();
+            mensagem.setText("Cupom removido.");
+        } catch (RufoodException | RuntimeException e) {
+            mensagem.setText(e.getMessage());
+        }
+    }
+
     private void finalizarPedido() {
         if (pedidoAtual == null || pedidoAtual.getItens().isEmpty()) {
             mensagem.setText("Adicione ao menos um item antes de enviar o pedido.");
@@ -245,7 +284,8 @@ public final class PainelNovoPedidoCliente extends JPanel {
             mensagem.setText("Pedido #" + pedidoAtual.getId() + " enviado (" + pedidoAtual.getStatus() + ").");
             pedidoAtual = null;
             modeloItens.clear();
-            labelResumo.setText("Subtotal: R$ 0,00 | Frete: R$ 0,00 | Total: R$ 0,00");
+            labelResumo.setText("Subtotal: R$ 0,00 | Desconto: R$ 0,00 | Frete: R$ 0,00 | Total: R$ 0,00");
+            campoCupom.setText("");
             if (aoCriarPedido != null) {
                 aoCriarPedido.run();
             }
@@ -257,7 +297,8 @@ public final class PainelNovoPedidoCliente extends JPanel {
     private void reiniciarPedidoAtual() {
         pedidoAtual = null;
         modeloItens.clear();
-        labelResumo.setText("Subtotal: R$ 0,00 | Frete: R$ 0,00 | Total: R$ 0,00");
+        campoCupom.setText("");
+        labelResumo.setText("Subtotal: R$ 0,00 | Desconto: R$ 0,00 | Frete: R$ 0,00 | Total: R$ 0,00");
         mensagem.setText(" ");
     }
 
@@ -269,9 +310,10 @@ public final class PainelNovoPedidoCliente extends JPanel {
                     + item.getProduto().getNome() + " - R$ " + precoItem);
         }
         double subtotal = Math.round(pedidoAtual.getSubtotal() * 100) / 100.0;
+        double desconto = Math.round(pedidoAtual.getDesconto() * 100) / 100.0;
         double frete = Math.round(pedidoAtual.getFrete() * 100) / 100.0;
         double total = Math.round(pedidoAtual.getTotal() * 100) / 100.0;
-        labelResumo.setText("Subtotal: R$ " + subtotal + " | Frete: R$ " + frete + " | Total: R$ " + total);
+        labelResumo.setText("Subtotal: R$ " + subtotal + " | Desconto: R$ " + desconto + " | Frete: R$ " + frete + " | Total: R$ " + total);
     }
 }
 

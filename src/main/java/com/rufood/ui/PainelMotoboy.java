@@ -44,6 +44,7 @@ import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.RufoodException;
 import com.rufood.model.Avaliacao;
 import com.rufood.model.EntradaCardapio;
+import com.rufood.model.Endereco;
 import com.rufood.model.Motoboy;
 import com.rufood.model.Pedido;
 import com.rufood.model.Usuario;
@@ -191,7 +192,7 @@ public final class PainelMotoboy extends JPanel {
     private JPanel criarAbaMeusPedidos() {
         JPanel painel = new JPanel(new BorderLayout(8, 8));
         modeloMeusPedidos = new DefaultTableModel(
-                new Object[] { "Pedido", "Restaurante", "Destino", "Frete (R$)", "Situação" }, 0) {
+                new Object[] { "Pedido", "Restaurante", "Retirada", "Destino", "Frete (R$)", "Situação" }, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -326,8 +327,8 @@ public final class PainelMotoboy extends JPanel {
             for (PedidoDisponivel item : cacheDisponiveis) {
                 modeloDisponiveis.addRow(new Object[] {
                         item.getNomeRestaurante(),
-                        item.getEnderecoRetirada(),
-                        item.getEnderecoDestino(),
+                        formatarCoordenadas(item.getEnderecoRetirada()),
+                        formatarCoordenadas(item.getEnderecoDestino()),
                         String.format("%.1f", item.getDistanciaKm()),
                         item.getFrete(),
                         item.getVolume()
@@ -349,7 +350,9 @@ public final class PainelMotoboy extends JPanel {
                 modeloMeusPedidos.addRow(new Object[] {
                         pedido.getId(),
                         pedido.getRestaurante() != null ? pedido.getRestaurante().getNome() : "-",
-                        pedido.getEndereco(),
+                        formatarCoordenadas(pedido.getRestaurante() != null
+                                ? pedido.getRestaurante().getEndereco() : null),
+                        formatarCoordenadas(pedido),
                         String.format("%.2f", pedido.getFrete()),
                         item.getSituacao()
                 });
@@ -359,6 +362,18 @@ public final class PainelMotoboy extends JPanel {
             exibirErro(ex.getMessage());
             return false;
         }
+    }
+
+    // Destino = coordenadas X e Y do endereço do cliente do pedido
+    private static String formatarCoordenadas(Pedido pedido) {
+        Endereco endereco = pedido.getCliente() != null && pedido.getCliente().getEndereco() != null
+                ? pedido.getCliente().getEndereco()
+                : pedido.getEndereco();
+        return formatarCoordenadas(endereco);
+    }
+
+    private static String formatarCoordenadas(Endereco endereco) {
+        return endereco == null ? "-" : "X: " + endereco.getX() + ", Y: " + endereco.getY();
     }
 
     private boolean carregarExtrato() {
