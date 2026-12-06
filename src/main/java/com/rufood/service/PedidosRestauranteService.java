@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+import com.rufood.exception.LimitePedidosException;
+import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Pedido;
 import com.rufood.model.Restaurante;
 import com.rufood.model.StatusPedido;
@@ -30,6 +32,24 @@ public class PedidosRestauranteService {
         }
         resultado.sort(Comparator.comparingInt(this::prioridade));
         return resultado;
+    }
+
+    // REST-05: aceitar coloca o pedido em preparo (EM_PREPARO), respeitando o limite do restaurante
+    public void aceitar(Restaurante restaurante, Pedido pedido) throws ValidacaoException, LimitePedidosException {
+        exigirInformados(restaurante, pedido);
+        pedido.aceitarPedido(restaurante);
+    }
+
+    // REST-05: recusar cancela o pedido (CANCELADO) e devolve o valor cobrado ao saldo do cliente
+    public void recusar(Restaurante restaurante, Pedido pedido) throws ValidacaoException {
+        exigirInformados(restaurante, pedido);
+        pedido.recusarPedido(restaurante);
+    }
+
+    private void exigirInformados(Restaurante restaurante, Pedido pedido) throws ValidacaoException {
+        if (restaurante == null || pedido == null) {
+            throw new ValidacaoException("Informe o restaurante e o pedido.");
+        }
     }
 
     private int prioridade(Pedido pedido) {
