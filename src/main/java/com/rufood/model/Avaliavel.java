@@ -1,6 +1,7 @@
 package com.rufood.model;
 
 import java.util.List;
+import java.util.Locale;
 
 public interface Avaliavel {
     public void adicionarAvaliacao(Avaliacao avaliacao);
@@ -25,5 +26,14 @@ public interface Avaliavel {
             return 0.0;
 
         return totalAvaliacoes/numAvaliacoes;
+    }
+
+    // CLI-09: formata polimorficamente o nome de qualquer Avaliavel com sua média de avaliações.
+    public static String formatarNomeComMedia(String nome, Avaliavel avaliado) {
+        String nomeBase = nome == null ? "" : nome;
+        if (avaliado == null) {
+            return nomeBase;
+        }
+        return String.format(Locale.US, "%s (%.1f ★)", nomeBase, avaliado.calcularMediaAvaliacoes());
     }
 }

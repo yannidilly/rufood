@@ -23,6 +23,7 @@ import javax.swing.SpinnerNumberModel;
 import com.rufood.exception.ItemInvalidoException;
 import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.RufoodException;
+import com.rufood.model.Avaliavel;
 import com.rufood.model.Cliente;
 import com.rufood.model.Item;
 import com.rufood.model.Pedido;
@@ -46,7 +47,8 @@ public class PainelNovoPedidoCliente extends JPanel {
     private record OpcaoRestaurante(Restaurante restaurante) {
         @Override
         public String toString() {
-            return restaurante.getNome() + " (" + restaurante.getTipoComida() + ")";
+            return Avaliavel.formatarNomeComMedia(restaurante.getNome(), restaurante)
+                    + " (" + restaurante.getTipoComida() + ")";
         }
     }
 

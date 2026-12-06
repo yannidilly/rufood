@@ -167,7 +167,7 @@ public class Restaurante extends Usuario implements Avaliavel, RestauranteConsul
 
     @Override
     public String descreverPerfil() {
-        return "Restaurante: " + getNome();
+        return "Restaurante: " + Avaliavel.formatarNomeComMedia(getNome(), this);
     }
 
     //Adicionar avaliacao -> interface Avaliavel

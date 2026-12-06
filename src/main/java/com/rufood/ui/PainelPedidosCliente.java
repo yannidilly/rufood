@@ -15,33 +15,65 @@ import javax.swing.JScrollPane;
 import javax.swing.JSplitPane;
 import javax.swing.ListSelectionModel;
 
+import com.rufood.exception.AcessoNegadoException;
+import com.rufood.exception.ValidacaoException;
+import com.rufood.model.Avaliavel;
+import com.rufood.model.Cliente;
 import com.rufood.model.Item;
 import com.rufood.model.Pedido;
+import com.rufood.model.StatusPedido;
+import com.rufood.service.CodigoEntregaService;
+import com.rufood.service.PedidosClienteService;
 
-/** Aba de consulta de pedidos realizados pelo cliente em memória (GUI-03, aguardando serviços M5/PER-03). */
+/** Aba de acompanhamento de pedidos do cliente sem notificação em tempo real (CLI-06 / CLI-09 / GUI-03). */
 public class PainelPedidosCliente extends JPanel {
 
-    private record ItemListaPedido(Pedido pedido) {
+    private static final class ItemListaPedido {
+        private final Pedido pedido;
+        private final boolean aguardaAcao;
+
+        ItemListaPedido(Pedido pedido, boolean aguardaAcao) {
+            this.pedido = pedido;
+            this.aguardaAcao = aguardaAcao;
+        }
+
+        Pedido pedido() {
+            return pedido;
+        }
+
         @Override
         public String toString() {
+            String prefixo = aguardaAcao ? "[Aguarda ação] " : "";
+            String restaurante = Avaliavel.formatarNomeComMedia(
+                    pedido.getRestaurante().getNome(), pedido.getRestaurante());
             return String.format(
-                    "Pedido #%d | %s | %s | Total: R$ %.2f",
+                    "%sPedido #%d | %s | %s | Total: R$ %.2f",
+                    prefixo,
                     pedido.getId(),
-                    pedido.getRestaurante().getNome(),
+                    restaurante,
                     pedido.getStatus(),
                     pedido.getTotal());
         }
     }
 
+    private final Cliente cliente;
     private final List<Pedido> pedidos;
+    private final PedidosClienteService pedidosService;
+    private final CodigoEntregaService codigoEntregaService = new CodigoEntregaService();
     private final DefaultListModel<ItemListaPedido> modeloPedidos = new DefaultListModel<>();
     private final JList<ItemListaPedido> listaPedidos = new JList<>(modeloPedidos);
     private final DefaultListModel<String> modeloDetalhes = new DefaultListModel<>();
     private final JLabel mensagem = new JLabel(" ");
 
     public PainelPedidosCliente(List<Pedido> pedidos) {
+        this(null, pedidos, new PedidosClienteService());
+    }
+
+    public PainelPedidosCliente(Cliente cliente, List<Pedido> pedidos, PedidosClienteService pedidosService) {
         super(new BorderLayout(8, 8));
+        this.cliente = cliente;
         this.pedidos = Objects.requireNonNull(pedidos, "pedidos");
+        this.pedidosService = Objects.requireNonNull(pedidosService, "pedidosService");
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
         JPanel topo = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 4));
@@ -78,12 +110,20 @@ public class PainelPedidosCliente extends JPanel {
         return divisao;
     }
 
-    /** Atualiza a lista de pedidos exibida na aba. */
+    /** Atualiza a lista de pedidos exibida na aba, priorizando os que aguardam ação. */
     public final void atualizar() {
         modeloPedidos.clear();
         modeloDetalhes.clear();
-        for (Pedido pedido : pedidos) {
-            modeloPedidos.addElement(new ItemListaPedido(pedido));
+        try {
+            List<Pedido> ordenados = cliente != null
+                    ? pedidosService.listar(cliente, pedidos)
+                    : pedidos;
+            for (Pedido pedido : ordenados) {
+                modeloPedidos.addElement(new ItemListaPedido(pedido, pedidosService.aguardaAcaoCliente(pedido)));
+            }
+        } catch (ValidacaoException e) {
+            mensagem.setText(e.getMessage());
+            return;
         }
         if (modeloPedidos.isEmpty()) {
             mensagem.setText("Nenhum pedido realizado nesta sessão.");
@@ -101,10 +141,13 @@ public class PainelPedidosCliente extends JPanel {
         }
         Pedido pedido = selecionado.pedido();
         modeloDetalhes.addElement("Status: " + pedido.getStatus());
-        modeloDetalhes.addElement("Restaurante: " + pedido.getRestaurante().getNome());
+        modeloDetalhes.addElement("Restaurante: " + Avaliavel.formatarNomeComMedia(
+                pedido.getRestaurante().getNome(), pedido.getRestaurante()));
         if (pedido.getMotoboy() != null) {
-            modeloDetalhes.addElement("Motoboy: " + pedido.getMotoboy().getNome());
+            modeloDetalhes.addElement("Motoboy: " + Avaliavel.formatarNomeComMedia(
+                    pedido.getMotoboy().getNome(), pedido.getMotoboy()));
         }
+        adicionarCodigoEntrega(pedido);
         modeloDetalhes.addElement(String.format(
                 "Subtotal: R$ %.2f | Frete: R$ %.2f | Desconto: R$ %.2f | Total: R$ %.2f",
                 pedido.getSubtotal(), pedido.getFrete(), pedido.getDesconto(), pedido.getTotal()));
@@ -117,5 +160,17 @@ public class PainelPedidosCliente extends JPanel {
                     item.getPreco()));
         }
     }
-}
 
+    private void adicionarCodigoEntrega(Pedido pedido) {
+        if (cliente == null || pedido.getStatus() == StatusPedido.PREENCHENDO_PEDIDO
+                || pedido.getStatus() == StatusPedido.CANCELADO) {
+            return;
+        }
+        try {
+            String codigo = codigoEntregaService.exibirCodigoEntrega(cliente, pedido);
+            modeloDetalhes.addElement("Código de entrega: " + codigo);
+        } catch (ValidacaoException | AcessoNegadoException ignored) {
+            // Apenas exibe quando o cliente solicitante é o dono do pedido.
+        }
+    }
+}

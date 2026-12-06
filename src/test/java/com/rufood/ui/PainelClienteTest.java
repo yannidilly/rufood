@@ -32,9 +32,11 @@ import com.rufood.model.Produto;
 import com.rufood.model.Restaurante;
 import com.rufood.model.StatusPedido;
 import com.rufood.repository.UsuarioRepositorio;
+import com.rufood.service.AvaliacaoService;
 import com.rufood.service.BuscaRestauranteService;
 import com.rufood.service.BuscaRestauranteService.CriterioBusca;
 import com.rufood.service.ClienteService;
+import com.rufood.service.PedidosClienteService;
 
 class PainelClienteTest {
 
@@ -128,7 +130,7 @@ class PainelClienteTest {
     @Test
     void deveCriarPedidoListarEmMeusPedidosEAvaliarPedidoEntregue() throws Exception {
         Cliente cliente = new Cliente("Ana", "ana@rufood.com", "123",
-                new Endereco(1, 2), "52998224725", 100.0);
+                new Endereco(1, 2), "52998224725", 150.0);
         Restaurante restaurante = new Restaurante("Cantina", "cantina@rufood.com", "123",
                 new Endereco(2, 3), "11222333000181", "Caseira", 10, 22, true, 5);
         Produto prato = new Produto("PF", "Arroz e feijão", 20.0, true, true);
@@ -149,8 +151,17 @@ class PainelClienteTest {
         pedidoEntregue.avancarPedido(cliente);
         assertEquals(StatusPedido.ENTREGUE, pedidoEntregue.getStatus());
 
+        Pedido pedidoEmEntrega = new Pedido(cliente, cliente.getEndereco(), restaurante);
+        pedidoEmEntrega.addItem(new Item(prato, 1));
+        pedidoEmEntrega.confirmar(cliente, LocalDate.now());
+        pedidoEmEntrega.avancarPedido(restaurante);
+        pedidoEmEntrega.avancarPedido(restaurante);
+        pedidoEmEntrega.retirarPedido(motoboy);
+        assertEquals(StatusPedido.EM_ENTREGA, pedidoEmEntrega.getStatus());
+
         List<Pedido> pedidos = new ArrayList<>();
         pedidos.add(pedidoEntregue);
+        pedidos.add(pedidoEmEntrega);
 
         SwingUtilities.invokeAndWait(() -> {
             PainelCliente painel = new PainelCliente(
@@ -159,7 +170,9 @@ class PainelClienteTest {
                     new BuscaRestauranteService(),
                     () -> List.of(restaurante),
                     Restaurante::getCardapio,
-                    pedidos);
+                    pedidos,
+                    new PedidosClienteService(),
+                    new AvaliacaoService());
 
             JTabbedPane abas = buscar(painel, JTabbedPane.class).getFirst();
 
@@ -170,26 +183,41 @@ class PainelClienteTest {
             buscarBotao(abaNovoPedido, "Adicionar item").doClick();
             buscarBotao(abaNovoPedido, "Enviar pedido").doClick();
 
-            assertEquals(2, pedidos.size());
-            assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedidos.get(1).getStatus());
+            assertEquals(3, pedidos.size());
+            assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedidos.get(2).getStatus());
 
-            // Aba Meus Pedidos: exibe ambos os pedidos
+            // Aba Meus Pedidos: prioriza pedido que aguarda ação (EM_ENTREGA) e exibe média (CLI-06 / CLI-09)
             Container abaMeusPedidos = (Container) abas.getComponentAt(abas.indexOfTab("Meus Pedidos"));
             JList<?> listaPedidos = buscar(abaMeusPedidos, JList.class).getFirst();
-            assertEquals(2, listaPedidos.getModel().getSize());
+            assertEquals(3, listaPedidos.getModel().getSize());
+            assertTrue(listaPedidos.getModel().getElementAt(0).toString().startsWith("[Aguarda ação]"));
+            assertTrue(listaPedidos.getModel().getElementAt(0).toString().contains("EM_ENTREGA"));
+            assertTrue(listaPedidos.getModel().getElementAt(0).toString().contains("Cantina (0.0 ★)"));
             assertTrue(contemTexto(listaPedidos, "ENTREGUE"));
             assertTrue(contemTexto(listaPedidos, "AGUARDANDO_ACEITE"));
 
-            // Aba Avaliação: envia avaliação para o restaurante do pedido entregue
+            // Aba Avaliação: avalia restaurante e motoboy com gorjeta (CLI-08)
             Container abaAvaliacao = (Container) abas.getComponentAt(abas.indexOfTab("Avaliação"));
-            JTextField campoComentario = buscar(abaAvaliacao, JTextField.class).getFirst();
+            List<JTextField> camposAvaliacao = buscar(abaAvaliacao, JTextField.class);
+            JTextField campoComentario = camposAvaliacao.get(0);
+            JTextField campoGorjeta = camposAvaliacao.get(1);
+
             campoComentario.setText("Ótima comida!");
             buscarBotao(abaAvaliacao, "Enviar avaliação").doClick();
-
             assertEquals(1, restaurante.getAvaliacoes().size());
             assertEquals(5, restaurante.getAvaliacoes().getFirst().getNota());
-            assertEquals("Ótima comida!", restaurante.getAvaliacoes().getFirst().getComentario());
-            assertTrue(algumLabelContem(abaAvaliacao, "Avaliação registrada!"));
+            assertTrue(algumLabelContem(abaAvaliacao, "Média atual: 5"));
+
+            double saldoAntesGorjeta = cliente.getSaldo();
+            JComboBox<?> comboAlvo = buscar(abaAvaliacao, JComboBox.class).get(1);
+            comboAlvo.setSelectedIndex(1); // Motoboy
+            campoComentario.setText("Entrega rápida!");
+            campoGorjeta.setText("5,00");
+            buscarBotao(abaAvaliacao, "Enviar avaliação").doClick();
+
+            assertEquals(1, motoboy.getAvaliacoes().size());
+            assertEquals(saldoAntesGorjeta - 5.0, cliente.getSaldo(), 0.0001);
+            assertTrue(algumLabelContem(abaAvaliacao, "Avaliação (5★) registrada!"));
         });
     }
 
