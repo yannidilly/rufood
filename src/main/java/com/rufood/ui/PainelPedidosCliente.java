@@ -26,7 +26,6 @@ import com.rufood.service.CodigoEntregaService;
 import com.rufood.service.PedidosClienteService;
 
 /** Aba de acompanhamento de pedidos do cliente sem notificação em tempo real (CLI-06 / CLI-09 / GUI-03). */
-@SuppressWarnings("serial")
 public final class PainelPedidosCliente extends JPanel {
 
     private static final class ItemListaPedido {
