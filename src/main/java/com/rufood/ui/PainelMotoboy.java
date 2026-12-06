@@ -34,10 +34,12 @@ import javax.swing.table.DefaultTableModel;
 
 import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.RufoodException;
+import com.rufood.model.Avaliacao;
 import com.rufood.model.EntradaCardapio;
 import com.rufood.model.Motoboy;
 import com.rufood.model.Pedido;
 import com.rufood.model.Usuario;
+import com.rufood.repository.AvaliacaoRepositorio;
 import com.rufood.repository.CardapioRepositorio;
 import com.rufood.repository.CupomRepositorio;
 import com.rufood.repository.PedidoRepositorio;
@@ -60,6 +62,7 @@ public class PainelMotoboy extends JPanel {
     private final MotoboyService motoboyService;
     private final Repositorio<Pedido> pedidoRepositorio;
     private final Repositorio<Usuario> usuarioRepositorio;
+    private final AvaliacaoRepositorio avaliacaoRepositorio;
 
     private JCheckBox chkDisponivel;
     private JTextField txtFreteMinimo;
@@ -81,21 +84,24 @@ public class PainelMotoboy extends JPanel {
      * Cria o painel com os dados reais armazenados em arquivo (usuários, cardápio, cupons e pedidos).
      */
     public PainelMotoboy(Motoboy motoboy) {
-        this(motoboy, new UsuarioRepositorio(), new CardapioRepositorio(), new CupomRepositorio());
+        this(motoboy, new UsuarioRepositorio(), new CardapioRepositorio(), new CupomRepositorio(),
+                new AvaliacaoRepositorio());
     }
 
     private PainelMotoboy(Motoboy motoboy, UsuarioRepositorio usuarioRepositorio,
-            CardapioRepositorio cardapioRepositorio, CupomRepositorio cupomRepositorio) {
+            CardapioRepositorio cardapioRepositorio, CupomRepositorio cupomRepositorio,
+            AvaliacaoRepositorio avaliacaoRepositorio) {
         this(motoboy, criarRepositorioPedidos(usuarioRepositorio, cardapioRepositorio, cupomRepositorio),
-                usuarioRepositorio);
+                usuarioRepositorio, avaliacaoRepositorio);
     }
 
     public PainelMotoboy(Motoboy motoboy, Repositorio<Pedido> pedidoRepositorio,
-            Repositorio<Usuario> usuarioRepositorio) {
+            Repositorio<Usuario> usuarioRepositorio, AvaliacaoRepositorio avaliacaoRepositorio) {
         this.motoboy = motoboy;
         this.motoboyService = new MotoboyService();
         this.pedidoRepositorio = Objects.requireNonNull(pedidoRepositorio, "Informe um repositório de pedidos.");
         this.usuarioRepositorio = usuarioRepositorio;
+        this.avaliacaoRepositorio = avaliacaoRepositorio;
 
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
@@ -330,7 +336,10 @@ public class PainelMotoboy extends JPanel {
 
     private void carregarExtrato() {
         try {
-            ExtratoEntregas extrato = motoboyService.gerarExtrato(motoboy, pedidoRepositorio);
+            List<Avaliacao> avaliacoes = avaliacaoRepositorio != null
+                    ? avaliacaoRepositorio.carregar()
+                    : List.of();
+            ExtratoEntregas extrato = motoboyService.gerarExtrato(motoboy, pedidoRepositorio.listar(), avaliacoes);
             modeloExtrato.setRowCount(0);
             for (ItemExtratoEntrega item : extrato.getItens()) {
                 modeloExtrato.addRow(new Object[] {

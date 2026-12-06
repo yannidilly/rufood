@@ -10,6 +10,7 @@
  */
 package com.rufood.service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -73,7 +74,8 @@ public class AvaliacaoService {
         }
 
         // Valida nota (1-5) antes de debitar qualquer valor do saldo do cliente.
-        Avaliacao avaliacao = new Avaliacao(nota, comentario, pedido.getId(), cliente.getId(), avaliadoId);
+        Avaliacao avaliacao = new Avaliacao(nota, comentario, LocalDateTime.now(), pedido.getId(), cliente.getId(),
+                avaliadoId, gorjeta);
         if (gorjeta > 0) {
             cliente.debitar(gorjeta);
         }

@@ -17,6 +17,7 @@ import com.rufood.service.CupomService;
 import com.rufood.util.LinhaArquivo;
 
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -27,7 +28,9 @@ import java.util.Set;
 
 public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
 
-    private static final int CAMPOS = 10;
+    private static final int CAMPOS = 11;
+    // Arquivos gravados antes da data de entrega ter coluna própria têm 10 campos
+    private static final int CAMPOS_LEGADOS = 10;
 
     private final Collection<? extends Usuario> usuarios;
     private final Collection<? extends EntradaCardapio> cardapio;
@@ -90,7 +93,8 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
                 p.getSituacao().getStatus().name(),
                 p.getCupom() == null ? "" : p.getCupom().getCodigo(),
                 p.getEndereco().getX(), p.getEndereco().getY(), codigoEntregaParaSalvar(p),
-                p.getValorCobrado());
+                p.getValorCobrado(),
+                p.getDataEntrega() == null ? "" : p.getDataEntrega().toString());
     }
 
     private String codigoEntregaParaSalvar(Pedido pedido) {
@@ -103,7 +107,7 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
 
     @Override
     protected Pedido desserializar(String[] campos) throws PersistenciaException {
-        if (campos.length != CAMPOS) {
+        if (campos.length != CAMPOS && campos.length != CAMPOS_LEGADOS) {
             throw new PersistenciaException(
                     "esperados " + CAMPOS + " campos, encontrados " + campos.length);
         }
@@ -128,8 +132,12 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
 
         double valorCobrado = Double.parseDouble(campos[9]);
 
+        LocalDate dataEntrega = campos.length == CAMPOS && !campos[10].isEmpty()
+                ? LocalDate.parse(campos[10])
+                : null;
+
         return new Pedido(id, entrega, motoboy, cliente, cupom, restaurante, itens,
-                new SituacaoPedido(status), campos[8], valorCobrado);
+                new SituacaoPedido(status), campos[8], valorCobrado, dataEntrega);
     }
 
     private <U extends Usuario> U buscarUsuario(Class<U> tipo, int id, String papel)

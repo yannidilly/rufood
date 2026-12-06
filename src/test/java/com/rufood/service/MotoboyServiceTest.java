@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -29,6 +30,7 @@ import com.rufood.exception.ItemInvalidoException;
 import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.RufoodException;
 import com.rufood.exception.ValidacaoException;
+import com.rufood.model.Avaliacao;
 import com.rufood.model.Cliente;
 import com.rufood.model.Endereco;
 import com.rufood.model.Item;
@@ -396,4 +398,35 @@ class MotoboyServiceTest {
         assertThrows(ValidacaoException.class,
                 () -> service.encerrarEntrega(motoboy, null, "1234", "1234"));
     }
+
+    @Test
+    void deveIncluirGorjetaDoMotoboyNoExtratoEDataDeEntregaDoPedido() throws RufoodException, ItemInvalidoException {
+        Motoboy motoboy = criarMotoboy(true, 8.0, 5);
+        Pedido pedido = criarPedidoEntregue(DESTINO_4KM, 2, motoboy);
+        Avaliacao gorjetaAoMotoboy = new Avaliacao(5, "Ótimo", LocalDateTime.now(), pedido.getId(),
+                cliente.getId(), motoboy.getId(), 3.5);
+        Avaliacao avaliacaoAoRestaurante = new Avaliacao(4, "Bom", LocalDateTime.now(), pedido.getId(),
+                cliente.getId(), restaurante.getId(), 0);
+
+        MotoboyService.ExtratoEntregas extrato = service.gerarExtrato(motoboy, List.of(pedido),
+                List.of(gorjetaAoMotoboy, avaliacaoAoRestaurante));
+
+        assertEquals(1, extrato.getItens().size());
+        MotoboyService.ItemExtratoEntrega item = extrato.getItens().get(0);
+        assertEquals(new BigDecimal("3.50"), item.getGorjeta());
+        assertEquals(item.getFrete().add(new BigDecimal("3.50")), item.getTotalEntrega());
+        assertEquals(LocalDate.now(), item.getDataEntrega());
+        assertEquals(item.getTotalEntrega(), extrato.getGanhoTotal());
+    }
+
+    @Test
+    void deveManterGorjetaZeroNoExtratoQuandoNaoHouverAvaliacoes() throws RufoodException, ItemInvalidoException {
+        Motoboy motoboy = criarMotoboy(true, 8.0, 5);
+        Pedido pedido = criarPedidoEntregue(DESTINO_4KM, 2, motoboy);
+
+        MotoboyService.ExtratoEntregas extrato = service.gerarExtrato(motoboy, List.of(pedido), List.of());
+
+        assertEquals(0, BigDecimal.ZERO.compareTo(extrato.getItens().get(0).getGorjeta()));
+    }
 }
+

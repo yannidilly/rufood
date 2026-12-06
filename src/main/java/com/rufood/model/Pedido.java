@@ -36,6 +36,8 @@ public class Pedido {
   private SituacaoPedido situacao;
   // REST-05: valor debitado do saldo do cliente na confirmação; é o que volta ao saldo se o pedido for recusado
   private double valorCobrado;
+  // DOM-06/PER-03: data em que o pedido foi marcado como entregue (null enquanto não entregue)
+  private LocalDate dataEntrega;
 
   public Pedido(Cliente cliente, Endereco endereco, Restaurante restaurante) {
     this(cliente, endereco, restaurante, GERADOR_CODIGO_ENTREGA);
@@ -64,6 +66,12 @@ public class Pedido {
   public Pedido(int id, Endereco endereco, Motoboy motoboy, Cliente cliente, Cupom cupom,
       Restaurante restaurante, List<Item> itens, SituacaoPedido situacao, String codigoEntrega,
       double valorCobrado) {
+    this(id, endereco, motoboy, cliente, cupom, restaurante, itens, situacao, codigoEntrega, valorCobrado, null);
+  }
+
+  public Pedido(int id, Endereco endereco, Motoboy motoboy, Cliente cliente, Cupom cupom,
+      Restaurante restaurante, List<Item> itens, SituacaoPedido situacao, String codigoEntrega,
+      double valorCobrado, LocalDate dataEntrega) {
     if (id <= 0 || cliente == null || restaurante == null || endereco == null || situacao == null) {
       throw new IllegalArgumentException("Dados obrigatórios do pedido são inválidos");
     }
@@ -80,6 +88,7 @@ public class Pedido {
     this.situacao = situacao;
     this.codigoEntrega = codigoEntrega == null ? "" : codigoEntrega;
     this.valorCobrado = valorCobrado;
+    this.dataEntrega = dataEntrega;
   }
 
   public void addItem(Item item) throws ItemInvalidoException {
@@ -177,6 +186,13 @@ public class Pedido {
       restaurante.validarAceitePedido();
     }
     situacao.avancarStatus(responsavel);
+    if (situacao.getStatus() == StatusPedido.ENTREGUE) {
+      dataEntrega = LocalDate.now();
+    }
+  }
+
+  public LocalDate getDataEntrega() {
+    return dataEntrega;
   }
 
   // CLI-04: único jeito de enviar o pedido ao restaurante; o cliente confirma o pedido. Valida tudo antes de mexer no saldo: pedido com itens, restaurante
