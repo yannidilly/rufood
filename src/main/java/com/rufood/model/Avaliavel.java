@@ -26,4 +26,14 @@ public interface Avaliavel {
 
         return totalAvaliacoes/numAvaliacoes;
     }
+
+    // CLI-09: formata polimorficamente o nome de qualquer Avaliavel com sua média de avaliações.
+    public static String formatarNomeComMedia(String nome, Avaliavel avaliado) {
+        String nomeBase = nome == null ? "" : nome;
+        if (avaliado == null) {
+            return nomeBase;
+        }
+        double media = Math.round(avaliado.calcularMediaAvaliacoes() * 10) / 10.0;
+        return nomeBase + " (" + media + " ★)";
+    }
 }

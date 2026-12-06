@@ -15,7 +15,7 @@ public class Motoboy extends Usuario implements Avaliavel {
 
     @Override
     public String descreverPerfil() {
-        return "Motoboy: " + getNome();
+        return "Motoboy: " + Avaliavel.formatarNomeComMedia(getNome(), this);
     }
 
     //Adicionar avaliacao -> interface Avaliavel

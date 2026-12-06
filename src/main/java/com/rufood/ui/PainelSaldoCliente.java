@@ -45,10 +45,12 @@ public class PainelSaldoCliente extends JPanel {
         atualizarSaldoExibido();
     }
 
-    private void atualizarSaldoExibido() {
+    /** Atualiza o saldo exibido com o valor atual do cliente. */
+    public final void atualizarSaldoExibido() {
         try {
             double saldo = clienteService.consultarSaldo(cliente);
-            labelSaldo.setText(String.format("R$ %.2f", saldo));
+            double saldoArredondado = Math.round(saldo * 100) / 100.0;
+            labelSaldo.setText("R$ " + saldoArredondado);
         } catch (ValidacaoException e) {
             labelSaldo.setText("Indisponível");
             mensagem.setText(e.getMessage());

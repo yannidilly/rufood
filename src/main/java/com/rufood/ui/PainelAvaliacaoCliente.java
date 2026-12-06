@@ -12,6 +12,8 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
+import com.rufood.exception.PersistenciaException;
+import com.rufood.exception.SaldoInsuficienteException;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Avaliacao;
 import com.rufood.model.Avaliavel;
@@ -19,8 +21,9 @@ import com.rufood.model.Cliente;
 import com.rufood.model.Pedido;
 import com.rufood.model.StatusPedido;
 import com.rufood.model.Usuario;
+import com.rufood.service.AvaliacaoService;
 
-/** Aba de avaliação de restaurante/motoboy após pedido entregue (GUI-03 / DOM-08). */
+/** Aba de avaliação de restaurante/motoboy após pedido entregue com gorjeta opcional (CLI-08 / CLI-09 / GUI-03). */
 public class PainelAvaliacaoCliente extends JPanel {
 
     private enum TipoAvaliado {
@@ -42,23 +45,37 @@ public class PainelAvaliacaoCliente extends JPanel {
     private record OpcaoPedidoEntregue(Pedido pedido) {
         @Override
         public String toString() {
-            return "Pedido #" + pedido.getId() + " - " + pedido.getRestaurante().getNome();
+            return "Pedido #" + pedido.getId() + " - "
+                    + Avaliavel.formatarNomeComMedia(pedido.getRestaurante().getNome(), pedido.getRestaurante());
         }
     }
 
     private final Cliente cliente;
     private final List<Pedido> pedidos;
+    private final AvaliacaoService avaliacaoService;
+    private final Runnable aoConcluirAvaliacao;
 
     private final JComboBox<OpcaoPedidoEntregue> comboPedidos = new JComboBox<>();
     private final JComboBox<TipoAvaliado> comboAlvo = new JComboBox<>(TipoAvaliado.values());
     private final JComboBox<Integer> comboNota = new JComboBox<>(new Integer[] { 5, 4, 3, 2, 1 });
     private final JTextField campoComentario = new JTextField();
+    private final JTextField campoGorjeta = new JTextField();
     private final JLabel mensagem = new JLabel(" ");
 
     public PainelAvaliacaoCliente(Cliente cliente, List<Pedido> pedidos) {
+        this(cliente, pedidos, new AvaliacaoService(), null);
+    }
+
+    public PainelAvaliacaoCliente(
+            Cliente cliente,
+            List<Pedido> pedidos,
+            AvaliacaoService avaliacaoService,
+            Runnable aoConcluirAvaliacao) {
         super(new BorderLayout(8, 8));
         this.cliente = Objects.requireNonNull(cliente, "cliente");
         this.pedidos = Objects.requireNonNull(pedidos, "pedidos");
+        this.avaliacaoService = Objects.requireNonNull(avaliacaoService, "avaliacaoService");
+        this.aoConcluirAvaliacao = aoConcluirAvaliacao;
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
         JPanel formulario = new JPanel(new GridLayout(0, 2, 8, 8));
@@ -70,6 +87,11 @@ public class PainelAvaliacaoCliente extends JPanel {
         formulario.add(comboNota);
         formulario.add(new JLabel("Comentário"));
         formulario.add(campoComentario);
+        formulario.add(new JLabel("Gorjeta ao motoboy (opcional, R$)"));
+        formulario.add(campoGorjeta);
+
+        comboAlvo.addActionListener(evento -> atualizarEstadoGorjeta());
+        atualizarEstadoGorjeta();
 
         JButton enviar = new JButton("Enviar avaliação");
         enviar.addActionListener(evento -> enviarAvaliacao());
@@ -95,6 +117,14 @@ public class PainelAvaliacaoCliente extends JPanel {
         }
     }
 
+    private void atualizarEstadoGorjeta() {
+        boolean eMotoboy = comboAlvo.getSelectedItem() == TipoAvaliado.MOTOBOY;
+        campoGorjeta.setEnabled(eMotoboy);
+        if (!eMotoboy) {
+            campoGorjeta.setText("");
+        }
+    }
+
     private void enviarAvaliacao() {
         OpcaoPedidoEntregue selecionado = (OpcaoPedidoEntregue) comboPedidos.getSelectedItem();
         if (selecionado == null) {
@@ -116,20 +146,31 @@ public class PainelAvaliacaoCliente extends JPanel {
             return;
         }
         try {
-            Avaliacao avaliacao = new Avaliacao(
-                    nota,
-                    campoComentario.getText(),
-                    pedido.getId(),
-                    cliente.getId(),
-                    avaliado.getId());
-            avaliavel.adicionarAvaliacao(avaliacao);
+            double gorjeta = lerGorjeta();
+            Avaliacao avaliacao = avaliacaoService.avaliar(
+                    cliente, pedido, avaliavel, nota, campoComentario.getText(), gorjeta);
             campoComentario.setText("");
-            mensagem.setText(String.format(
-                    "Avaliação registrada! Média atual: %.1f",
-                    avaliavel.calcularMediaAvaliacoes()));
-        } catch (ValidacaoException e) {
+            campoGorjeta.setText("");
+            if (aoConcluirAvaliacao != null) {
+                aoConcluirAvaliacao.run();
+            }
+            double media = Math.round(avaliavel.calcularMediaAvaliacoes() * 10) / 10.0;
+            mensagem.setText("Avaliação (" + avaliacao.getNota() + "★) registrada! Média atual: " + media);
+        } catch (NumberFormatException e) {
+            mensagem.setText("Informe um valor numérico válido para a gorjeta.");
+        } catch (ValidacaoException | SaldoInsuficienteException | PersistenciaException e) {
             mensagem.setText(e.getMessage());
         }
     }
-}
 
+    private double lerGorjeta() {
+        if (!campoGorjeta.isEnabled()) {
+            return 0.0;
+        }
+        String texto = campoGorjeta.getText().trim().replace(',', '.');
+        if (texto.isEmpty()) {
+            return 0.0;
+        }
+        return Double.parseDouble(texto);
+    }
+}
