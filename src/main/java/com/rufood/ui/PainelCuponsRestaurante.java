@@ -15,6 +15,8 @@ import java.awt.GridLayout;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.time.format.DateTimeFormatter;
+import java.time.format.ResolverStyle;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -32,7 +34,7 @@ import com.rufood.model.Restaurante;
 import com.rufood.repository.CupomRepositorio;
 import com.rufood.service.CupomService;
 
-public class PainelCuponsRestaurante extends JPanel {
+public final class PainelCuponsRestaurante extends JPanel {
     private final CupomService cupomService;
     private final CupomRepositorio cupomRepositorio;
     private final String restauranteId;
@@ -41,6 +43,9 @@ public class PainelCuponsRestaurante extends JPanel {
     private final JTextField valor = new JTextField();
     private final JComboBox<String> tipo = new JComboBox<>(new String[]{"Fixo (R$)", "Percentual (%)"});
     private final JLabel mensagem = new JLabel();
+    private static final DateTimeFormatter FORMATO_VALIDADE = DateTimeFormatter
+            .ofPattern("dd/MM/uuuu").withResolverStyle(ResolverStyle.STRICT);
+
     private final DefaultListModel<String> cupons = new DefaultListModel<>();
 
     public PainelCuponsRestaurante(Restaurante restaurante, CupomService cupomService) {
@@ -57,7 +62,7 @@ public class PainelCuponsRestaurante extends JPanel {
         JPanel formulario = new JPanel(new GridLayout(0, 2, 8, 8));
         formulario.add(new JLabel("Código"));
         formulario.add(codigo);
-        formulario.add(new JLabel("Validade (AAAA-MM-DD)"));
+        formulario.add(new JLabel("Validade (DD/MM/AAAA)"));
         formulario.add(validade);
         formulario.add(new JLabel("Tipo de desconto"));
         formulario.add(tipo);
@@ -75,7 +80,7 @@ public class PainelCuponsRestaurante extends JPanel {
 
     private void criarCupom() {
         try {
-            LocalDate data = LocalDate.parse(validade.getText().trim());
+            LocalDate data = LocalDate.parse(validade.getText().trim(), FORMATO_VALIDADE);
             BigDecimal desconto = new BigDecimal(valor.getText().trim().replace(',', '.'));
             if (tipo.getSelectedIndex() == 0) {
                 cupomService.criarCupomFixo(restauranteId, codigo.getText(), data, desconto);
@@ -90,7 +95,7 @@ public class PainelCuponsRestaurante extends JPanel {
             valor.setText("");
             mensagem.setText("Cupom criado.");
         } catch (DateTimeParseException e) {
-            mensagem.setText("Informe uma data válida no formato AAAA-MM-DD.");
+            mensagem.setText("Informe uma data válida no formato DD/MM/AAAA.");
         } catch (NumberFormatException e) {
             mensagem.setText("Informe um desconto numérico.");
         } catch (CupomInvalidoException | PersistenciaException e) {
@@ -101,7 +106,8 @@ public class PainelCuponsRestaurante extends JPanel {
     private void atualizarCupons() {
         cupons.clear();
         for (Cupom cupom : cupomService.listarPorRestaurante(restauranteId)) {
-            cupons.addElement(cupom.toString());
+            String data = cupom.getValidade().format(FORMATO_VALIDADE);
+            cupons.addElement(cupom.toString().replace("até " + cupom.getValidade() + ")", "até " + data + ")"));
         }
     }
 }

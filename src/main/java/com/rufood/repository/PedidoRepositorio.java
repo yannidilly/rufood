@@ -28,6 +28,7 @@ import com.rufood.util.LinhaArquivo;
 
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -38,8 +39,7 @@ import java.util.Set;
 
 public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
 
-    private static final int CAMPOS_LEGADO = 10;
-    private static final int CAMPOS = 12;
+    private static final int CAMPOS = 11;
 
     private final Collection<? extends Usuario> usuarios;
     private final Collection<? extends EntradaCardapio> cardapio;
@@ -48,6 +48,9 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
 
     private final Map<Integer, Usuario> usuariosPorId = new HashMap<>();
     private Map<Integer, List<Item>> itensPorPedido = Map.of();
+    // Pedidos já lidos ou gravados por este repositório. Mantê-los em memória faz todas as telas
+    // compartilharem as mesmas instâncias (um pedido alterado por um perfil aparece alterado para os outros)
+    private List<Pedido> emMemoria;
 
     public PedidoRepositorio(Collection<? extends Usuario> usuarios,
                              Collection<? extends EntradaCardapio> cardapio, CupomService cupons) {
@@ -71,6 +74,13 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
 
     @Override
     public List<Pedido> carregar() throws PersistenciaException {
+        if (emMemoria == null) {
+            emMemoria = new ArrayList<>(lerDoArquivo());
+        }
+        return new ArrayList<>(emMemoria);
+    }
+
+    private List<Pedido> lerDoArquivo() throws PersistenciaException {
         usuariosPorId.clear();
         for (Usuario usuario : usuarios) {
             usuariosPorId.put(usuario.getId(), usuario);
@@ -93,30 +103,31 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
     public void salvarTodos(Collection<? extends Pedido> pedidos) throws PersistenciaException {
         super.salvarTodos(pedidos);
         itensRepositorio.salvarItensDe(pedidos);
+        emMemoria = new ArrayList<>(pedidos);
     }
 
     @Override
-    protected String serializar(Pedido p) throws PersistenciaException {
+    protected String serializar(Pedido p) {
         return LinhaArquivo.montar(p.getId(), p.getCliente().getId(), p.getRestaurante().getId(),
                 p.getMotoboy() == null ? 0 : p.getMotoboy().getId(),
                 p.getSituacao().getStatus().name(),
                 p.getCupom() == null ? "" : p.getCupom().getCodigo(),
                 p.getEndereco().getX(), p.getEndereco().getY(), codigoEntregaParaSalvar(p),
-                p.getValorCobrado(), p.getGorjeta(),
+                p.getValorCobrado(),
                 p.getDataEntrega() == null ? "" : p.getDataEntrega().toString());
     }
 
-    private String codigoEntregaParaSalvar(Pedido pedido) throws PersistenciaException {
+    private String codigoEntregaParaSalvar(Pedido pedido) {
         try {
             return pedido.getCodigoEntrega(pedido.getCliente());
         } catch (AcessoNegadoException e) {
-            throw new PersistenciaException("Não foi possível acessar o código do pedido para persistência.", e);
+            throw new IllegalStateException("Não foi possível acessar o código do pedido para persistência.", e);
         }
     }
 
     @Override
     protected Pedido desserializar(String[] campos) throws PersistenciaException {
-        if (campos.length != CAMPOS && campos.length != CAMPOS_LEGADO) {
+        if (campos.length != CAMPOS) {
             throw new PersistenciaException(
                     "esperados " + CAMPOS + " campos, encontrados " + campos.length);
         }
@@ -140,11 +151,13 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
         List<Item> itens = itensPorPedido.getOrDefault(id, List.of());
 
         double valorCobrado = Double.parseDouble(campos[9]);
-        double gorjeta = campos.length == CAMPOS && !campos[10].isEmpty() ? Double.parseDouble(campos[10]) : 0.0;
-        LocalDate dataEntrega = campos.length == CAMPOS && !campos[11].isEmpty() ? LocalDate.parse(campos[11]) : null;
+
+        LocalDate dataEntrega = !campos[10].isEmpty()
+                ? LocalDate.parse(campos[10])
+                : null;
 
         return new Pedido(id, entrega, motoboy, cliente, cupom, restaurante, itens,
-                new SituacaoPedido(status), campos[8], valorCobrado, gorjeta, dataEntrega);
+                new SituacaoPedido(status), campos[8], valorCobrado, dataEntrega);
     }
 
     private <U extends Usuario> U buscarUsuario(Class<U> tipo, int id, String papel)

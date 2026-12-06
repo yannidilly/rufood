@@ -117,7 +117,7 @@ class PersistenciaEstadoCompletoTest {
     }
 
     @Test
-    void devePersistirERecuperarGorjetaEDataDeEntregaNoPedido() throws Exception {
+    void devePersistirERecuperarDataDeEntregaNoPedido() throws Exception {
         UsuarioRepositorio usuarioRepo = new UsuarioRepositorio(pastaTemp.resolve("usuarios2.csv"));
         CardapioRepositorio cardapioRepo = new CardapioRepositorio(pastaTemp.resolve("cardapio2.csv"));
         PedidoItemRepositorio itemRepo = new PedidoItemRepositorio(pastaTemp.resolve("pedido_itens2.csv"));
@@ -143,7 +143,6 @@ class PersistenciaEstadoCompletoTest {
         pedido.avancarPedido(restaurante);
         pedido.retirarPedido(motoboy);
         pedido.avancarPedido(cliente);
-        pedido.registrarGorjeta(6.50);
 
         CupomService cupomService = new CupomService();
         PedidoRepositorio pedidoRepo = new PedidoRepositorio(pastaTemp.resolve("pedidos2.csv"), itemRepo,
@@ -156,7 +155,6 @@ class PersistenciaEstadoCompletoTest {
         Pedido salvo = recarregado.buscar(pedido.getId());
 
         assertNotNull(salvo);
-        assertEquals(6.50, salvo.getGorjeta(), 0.0001);
         assertEquals(pedido.getDataEntrega(), salvo.getDataEntrega());
         assertEquals(StatusPedido.ENTREGUE, salvo.getStatus());
     }

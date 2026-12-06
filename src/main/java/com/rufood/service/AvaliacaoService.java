@@ -10,6 +10,7 @@
  */
 package com.rufood.service;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -31,25 +32,16 @@ public class AvaliacaoService {
 
     private final AvaliacaoRepositorio avaliacaoRepositorio;
     private final Repositorio<Usuario> usuarioRepositorio;
-    private final Repositorio<Pedido> pedidoRepositorio;
 
     public AvaliacaoService() {
-        this(null, null, null);
+        this(null, null);
     }
 
     public AvaliacaoService(
             AvaliacaoRepositorio avaliacaoRepositorio,
             Repositorio<Usuario> usuarioRepositorio) {
-        this(avaliacaoRepositorio, usuarioRepositorio, null);
-    }
-
-    public AvaliacaoService(
-            AvaliacaoRepositorio avaliacaoRepositorio,
-            Repositorio<Usuario> usuarioRepositorio,
-            Repositorio<Pedido> pedidoRepositorio) {
         this.avaliacaoRepositorio = avaliacaoRepositorio;
         this.usuarioRepositorio = usuarioRepositorio;
-        this.pedidoRepositorio = pedidoRepositorio;
     }
 
     public Avaliacao avaliar(
@@ -62,6 +54,15 @@ public class AvaliacaoService {
         return avaliar(solicitante, pedido, avaliado, nota, comentario, 0.0);
     }
 
+    /**
+     * Registra a avaliação de um pedido entregue, com gorjeta opcional ao motoboy (CLI-08).
+     *
+     * <p>A gorjeta é debitada do saldo do cliente e gravada na própria {@link Avaliacao}. O motoboy a vê como
+     * ganho no extrato de entregas (MOT-05), mas ela <b>não é creditada em um saldo do motoboy</b>: o motoboy
+     * não tem saldo no modelo, então o extrato é o único registro do valor recebido.
+     *
+     * @param gorjeta valor da gorjeta (0 para não dar gorjeta); só é aceita quando o avaliado é o motoboy
+     */
     public Avaliacao avaliar(
             Usuario solicitante,
             Pedido pedido,
@@ -82,10 +83,10 @@ public class AvaliacaoService {
         }
 
         // Valida nota (1-5) antes de debitar qualquer valor do saldo do cliente.
-        Avaliacao avaliacao = new Avaliacao(nota, comentario, pedido.getId(), cliente.getId(), avaliadoId);
+        Avaliacao avaliacao = new Avaliacao(nota, comentario, LocalDateTime.now(), pedido.getId(), cliente.getId(),
+                avaliadoId, gorjeta);
         if (gorjeta > 0) {
             cliente.debitar(gorjeta);
-            pedido.registrarGorjeta(gorjeta);
         }
 
         avaliado.adicionarAvaliacao(avaliacao);
@@ -97,17 +98,13 @@ public class AvaliacaoService {
         if (gorjeta > 0 && usuarioRepositorio != null) {
             usuarioRepositorio.salvar(cliente);
         }
-        if (gorjeta > 0 && pedidoRepositorio != null) {
-            pedidoRepositorio.salvar(pedido);
-        }
         return avaliacao;
     }
 
     private Cliente exigirClienteDono(Usuario solicitante, Pedido pedido) throws ValidacaoException {
-        if (!(solicitante instanceof Cliente)) {
+        if (!(solicitante instanceof Cliente cliente)) {
             throw new ValidacaoException("Apenas usuários com perfil Cliente podem avaliar pedidos.");
         }
-        Cliente cliente = (Cliente) solicitante;
         if (pedido == null) {
             throw new ValidacaoException("Informe o pedido a ser avaliado.");
         }
@@ -118,10 +115,9 @@ public class AvaliacaoService {
     }
 
     private int exigirAvaliadoDoPedido(Pedido pedido, Avaliavel avaliado) throws ValidacaoException {
-        if (!(avaliado instanceof Usuario)) {
+        if (!(avaliado instanceof Usuario usuarioAvaliado)) {
             throw new ValidacaoException("Informe um restaurante ou motoboy válido para avaliação.");
         }
-        Usuario usuarioAvaliado = (Usuario) avaliado;
         boolean eRestaurante = usuarioAvaliado.equals(pedido.getRestaurante());
         boolean eMotoboy = pedido.getMotoboy() != null && usuarioAvaliado.equals(pedido.getMotoboy());
         if (!eRestaurante && !eMotoboy) {

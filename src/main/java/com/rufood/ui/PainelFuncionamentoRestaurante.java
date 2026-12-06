@@ -11,6 +11,8 @@
 package com.rufood.ui;
 
 import java.awt.GridLayout;
+import java.awt.GridBagLayout;
+import javax.swing.BorderFactory;
 
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
@@ -24,60 +26,68 @@ import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
 import com.rufood.repository.Repositorio;
 
-public class PainelFuncionamentoRestaurante extends JPanel {
+public final class PainelFuncionamentoRestaurante extends JPanel {
     private final Restaurante restaurante;
-    private final Repositorio<Usuario> usuarioRepositorio;
     private final JTextField tipoComida;
     private final JTextField abertura;
     private final JTextField fechamento;
     private final JTextField limitePedidos;
     private final JCheckBox aberto;
+    private final Repositorio<Usuario> usuarioRepositorio;
     private final JLabel mensagem = new JLabel();
 
     public PainelFuncionamentoRestaurante(Restaurante restaurante) {
         this(restaurante, null);
     }
 
+    // Com repositório, as alterações de funcionamento (inclusive o limite de pedidos) são gravadas em arquivo
     public PainelFuncionamentoRestaurante(Restaurante restaurante, Repositorio<Usuario> usuarioRepositorio) {
-        super(new GridLayout(0, 2, 8, 8));
-        this.restaurante = restaurante;
+        super(new GridBagLayout());
         this.usuarioRepositorio = usuarioRepositorio;
-        tipoComida = new JTextField(restaurante.getTipoComida());
+        JPanel formulario = new JPanel(new GridLayout(0, 2, 8, 8));
+        formulario.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
+        this.restaurante = restaurante;
+        tipoComida = new JTextField(restaurante.getTipoComida(), 18);
         abertura = new JTextField(String.valueOf(restaurante.getHoraAbertura()));
         fechamento = new JTextField(String.valueOf(restaurante.getHoraFechamento()));
         limitePedidos = new JTextField(String.valueOf(restaurante.getLimitePedidos()));
         aberto = new JCheckBox("Aberto", restaurante.isAberto());
 
-        add(new JLabel("Tipo de comida"));
-        add(tipoComida);
-        add(new JLabel("Hora de abertura (0 a 23)"));
-        add(abertura);
-        add(new JLabel("Hora de fechamento (0 a 23)"));
-        add(fechamento);
-        add(new JLabel("Limite de pedidos simultâneos"));
-        add(limitePedidos);
-        add(new JLabel("Disponibilidade"));
-        add(aberto);
+        formulario.add(new JLabel("Categoria do restaurante"));
+        formulario.add(tipoComida);
+        formulario.add(new JLabel("Hora de abertura (0 a 23)"));
+        formulario.add(abertura);
+        formulario.add(new JLabel("Hora de fechamento (0 a 23)"));
+        formulario.add(fechamento);
+        formulario.add(new JLabel("Limite de pedidos simultâneos"));
+        formulario.add(limitePedidos);
+        formulario.add(new JLabel("Disponibilidade"));
+        formulario.add(aberto);
 
         JButton aplicar = new JButton("Aplicar");
         aplicar.addActionListener(evento -> aplicarConfiguracao());
-        add(aplicar);
-        add(mensagem);
+        formulario.add(aplicar);
+        formulario.add(mensagem);
+        add(formulario);
+    }
+
+    private int lerLimite() throws ValidacaoException {
+        try {
+            return Integer.parseInt(limitePedidos.getText().trim());
+        } catch (NumberFormatException e) {
+            throw new ValidacaoException("Informe o limite de pedidos como número inteiro.");
+        }
     }
 
     private void aplicarConfiguracao() {
         try {
-            int horaAbertura = Integer.parseInt(abertura.getText().trim());
-            int horaFechamento = Integer.parseInt(fechamento.getText().trim());
-            int limite = Integer.parseInt(limitePedidos.getText().trim());
-            restaurante.configurarFuncionamento(tipoComida.getText(), horaAbertura, horaFechamento, aberto.isSelected());
-            restaurante.setLimitePedidos(limite);
+            restaurante.configurarFuncionamento(tipoComida.getText(), TelaCadastro.lerHora(abertura),
+                    TelaCadastro.lerHora(fechamento), aberto.isSelected());
+            restaurante.setLimitePedidos(lerLimite());
             if (usuarioRepositorio != null) {
                 usuarioRepositorio.salvar(restaurante);
             }
             mensagem.setText("Configuração aplicada.");
-        } catch (NumberFormatException e) {
-            mensagem.setText("Informe as horas e o limite como números inteiros.");
         } catch (ValidacaoException | PersistenciaException e) {
             mensagem.setText(e.getMessage());
         }

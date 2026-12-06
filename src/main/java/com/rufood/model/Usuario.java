@@ -60,4 +60,21 @@ public abstract class Usuario {
     public void setEndereco(Endereco endereco) {
         this.endereco = endereco;
     }
+
+    // Dois usuários são o mesmo quando têm a mesma classe e o mesmo id, mesmo que venham de leituras diferentes do arquivo
+    @Override
+    public boolean equals(Object outro) {
+        if (this == outro) {
+            return true;
+        }
+        if (outro == null || getClass() != outro.getClass()) {
+            return false;
+        }
+        return id == ((Usuario) outro).id;
+    }
+
+    @Override
+    public int hashCode() {
+        return Integer.hashCode(id);
+    }
 }

@@ -11,70 +11,60 @@
 package com.rufood.ui;
 
 import java.awt.BorderLayout;
-import java.util.List;
 
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 
-import com.rufood.exception.PersistenciaException;
-import com.rufood.model.EntradaCardapio;
 import com.rufood.model.Pedido;
 import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
 import com.rufood.repository.CardapioRepositorio;
 import com.rufood.repository.CupomRepositorio;
-import com.rufood.repository.PedidoRepositorio;
 import com.rufood.repository.Repositorio;
-import com.rufood.repository.UsuarioRepositorio;
 import com.rufood.service.CardapioService;
 import com.rufood.service.CupomService;
+import com.rufood.service.PedidosRestauranteService;
 
-public class PainelRestaurante extends JPanel {
+public final class PainelRestaurante extends JPanel {
     public PainelRestaurante(Restaurante restaurante) {
-        this(restaurante, new CupomService(), new CupomRepositorio());
+        this(restaurante, new CupomService());
     }
 
     PainelRestaurante(Restaurante restaurante, CupomService cupons) {
-        this(restaurante, cupons, new CupomRepositorio());
+        this(restaurante, new CardapioService(new CardapioRepositorio()), cupons);
     }
 
-    PainelRestaurante(Restaurante restaurante, CupomService cupons, CupomRepositorio cupomRepositorio) {
-        this(restaurante, new UsuarioRepositorio(), new CardapioRepositorio(), cupons, cupomRepositorio);
+    // Os pedidos aceitos ou recusados pelo restaurante, e o estorno ao cliente, são gravados nos repositórios informados
+    PainelRestaurante(Restaurante restaurante, CupomService cupons, Repositorio<Pedido> pedidoRepositorio,
+            Repositorio<Usuario> usuarioRepositorio) {
+        this(restaurante, cupons, pedidoRepositorio, usuarioRepositorio, null);
     }
 
-    private PainelRestaurante(
-            Restaurante restaurante,
-            UsuarioRepositorio usuarioRepositorio,
-            CardapioRepositorio cardapioRepositorio,
-            CupomService cupons,
-            CupomRepositorio cupomRepositorio) {
-        this(
-                restaurante,
-                new CardapioService(cardapioRepositorio),
-                cupons,
-                cupomRepositorio,
-                criarRepositorioPedidos(usuarioRepositorio, cardapioRepositorio, cupons),
-                usuarioRepositorio);
+    // Também grava em arquivo os cupons criados e as alterações de funcionamento do restaurante
+    PainelRestaurante(Restaurante restaurante, CupomService cupons, Repositorio<Pedido> pedidoRepositorio,
+            Repositorio<Usuario> usuarioRepositorio, CupomRepositorio cupomRepositorio) {
+        this(restaurante, new CardapioService(new CardapioRepositorio()), cupons,
+                new PedidosRestauranteService(pedidoRepositorio, usuarioRepositorio),
+                cupomRepositorio, usuarioRepositorio);
     }
 
     PainelRestaurante(Restaurante restaurante, CardapioService cardapio) {
-        this(restaurante, cardapio, new CupomService(), null, null, null);
+        this(restaurante, cardapio, new CupomService());
     }
 
-    private PainelRestaurante(
-            Restaurante restaurante,
-            CardapioService cardapio,
-            CupomService cupons,
-            CupomRepositorio cupomRepositorio,
-            Repositorio<Pedido> pedidoRepositorio,
+    private PainelRestaurante(Restaurante restaurante, CardapioService cardapio, CupomService cupons) {
+        this(restaurante, cardapio, cupons, new PedidosRestauranteService(), null, null);
+    }
+
+    private PainelRestaurante(Restaurante restaurante, CardapioService cardapio, CupomService cupons,
+            PedidosRestauranteService pedidosService, CupomRepositorio cupomRepositorio,
             Repositorio<Usuario> usuarioRepositorio) {
         super(new BorderLayout());
         JTabbedPane abas = new JTabbedPane();
         abas.addTab("Cardápio", new PainelCardapioRestaurante(restaurante, cardapio));
         abas.addTab("Funcionamento", new PainelFuncionamentoRestaurante(restaurante, usuarioRepositorio));
         abas.addTab("Cupons", new PainelCuponsRestaurante(restaurante, cupons, cupomRepositorio));
-        PainelPedidosRestaurante pedidos = new PainelPedidosRestaurante(
-                restaurante, pedidoRepositorio, usuarioRepositorio);
+        PainelPedidosRestaurante pedidos = new PainelPedidosRestaurante(restaurante, pedidosService);
         abas.addTab("Pedidos", pedidos);
         abas.addChangeListener(evento -> {
             if (abas.getSelectedComponent() == pedidos) {
@@ -82,19 +72,5 @@ public class PainelRestaurante extends JPanel {
             }
         });
         add(abas, BorderLayout.CENTER);
-    }
-
-    private static Repositorio<Pedido> criarRepositorioPedidos(
-            UsuarioRepositorio usuarioRepositorio,
-            CardapioRepositorio cardapioRepositorio,
-            CupomService cupons) {
-        try {
-            List<Usuario> usuarios = usuarioRepositorio.listar();
-            List<EntradaCardapio> cardapio = cardapioRepositorio.carregar();
-            return new PedidoRepositorio(usuarios, cardapio, cupons);
-        } catch (PersistenciaException e) {
-            System.err.println("Erro ao carregar dados de pedidos do restaurante: " + e.getMessage());
-            return null;
-        }
     }
 }

@@ -24,19 +24,27 @@ import com.rufood.model.Usuario;
 import com.rufood.repository.Repositorio;
 
 public class PedidosRestauranteService {
-
-    private final Repositorio<Pedido> pedidoRepositorio;
-    private final Repositorio<Usuario> usuarioRepositorio;
+    // Quando informados, cada mudança de situação do pedido e o estorno ao cliente são gravados (PER-03)
+    private final Repositorio<Pedido> repositorio;
+    private final Repositorio<Usuario> usuarios;
 
     public PedidosRestauranteService() {
-        this(null, null);
+        this(null);
     }
 
-    public PedidosRestauranteService(
-            Repositorio<Pedido> pedidoRepositorio,
-            Repositorio<Usuario> usuarioRepositorio) {
-        this.pedidoRepositorio = pedidoRepositorio;
-        this.usuarioRepositorio = usuarioRepositorio;
+    public PedidosRestauranteService(Repositorio<Pedido> repositorio) {
+        this(repositorio, null);
+    }
+
+    public PedidosRestauranteService(Repositorio<Pedido> repositorio, Repositorio<Usuario> usuarios) {
+        this.repositorio = repositorio;
+        this.usuarios = usuarios;
+    }
+
+    // Lê os pedidos do repositório (quando houver) em vez da lista em memória do restaurante
+    public List<Pedido> listar(Restaurante restaurante) throws PersistenciaException {
+        List<Pedido> pedidos = (repositorio != null) ? repositorio.listar() : restaurante.getPedidos();
+        return listar(restaurante, pedidos);
     }
 
     public List<Pedido> listar(Restaurante restaurante, List<Pedido> pedidos) {
@@ -57,34 +65,36 @@ public class PedidosRestauranteService {
             throws ValidacaoException, LimitePedidosException, PersistenciaException {
         exigirInformados(restaurante, pedido);
         pedido.aceitarPedido(restaurante);
-        if (pedidoRepositorio != null) {
-            pedidoRepositorio.salvar(pedido);
+        salvar(pedido);
+    }
+
+    // REST-05: recusar cancela o pedido (CANCELADO) e devolve o valor cobrado ao saldo do cliente
+    public void recusar(Restaurante restaurante, Pedido pedido) throws ValidacaoException, PersistenciaException {
+        exigirInformados(restaurante, pedido);
+        pedido.recusarPedido(restaurante);
+        salvar(pedido);
+        if (usuarios != null && pedido.getCliente() != null) {
+            usuarios.salvar(pedido.getCliente());
         }
     }
 
-    // REST-05 / DOM-06: concluir preparo coloca o pedido em AGUARDANDO_RETIRADA para o motoboy (MOT-02)
-    public void marcarProntoParaRetirada(Restaurante restaurante, Pedido pedido)
+    // REST-05: o pedido em preparo fica pronto e passa a aguardar a retirada (AGUARDANDO_RETIRADA) pelos motoboys
+    public void marcarPronto(Restaurante restaurante, Pedido pedido)
             throws ValidacaoException, LimitePedidosException, PersistenciaException {
         exigirInformados(restaurante, pedido);
+        if (!restaurante.equals(pedido.getRestaurante())) {
+            throw new ValidacaoException("Esse pedido pertence a outro restaurante.");
+        }
         if (pedido.getStatus() != StatusPedido.EM_PREPARO) {
             throw new ValidacaoException("Só é possível marcar como pronto um pedido em preparo.");
         }
         pedido.avancarPedido(restaurante);
-        if (pedidoRepositorio != null) {
-            pedidoRepositorio.salvar(pedido);
-        }
+        salvar(pedido);
     }
 
-    // REST-05: recusar cancela o pedido (CANCELADO) e devolve o valor cobrado ao saldo do cliente
-    public void recusar(Restaurante restaurante, Pedido pedido)
-            throws ValidacaoException, PersistenciaException {
-        exigirInformados(restaurante, pedido);
-        pedido.recusarPedido(restaurante);
-        if (pedidoRepositorio != null) {
-            pedidoRepositorio.salvar(pedido);
-        }
-        if (usuarioRepositorio != null && pedido.getCliente() != null) {
-            usuarioRepositorio.salvar(pedido.getCliente());
+    private void salvar(Pedido pedido) throws PersistenciaException {
+        if (repositorio != null) {
+            repositorio.salvar(pedido);
         }
     }
 

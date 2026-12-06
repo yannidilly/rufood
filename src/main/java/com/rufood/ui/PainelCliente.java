@@ -11,7 +11,9 @@
 package com.rufood.ui;
 
 import java.awt.BorderLayout;
+import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
@@ -22,14 +24,11 @@ import javax.swing.JTabbedPane;
 
 import com.rufood.exception.PersistenciaException;
 import com.rufood.model.Cliente;
-import com.rufood.model.EntradaCardapio;
 import com.rufood.model.Pedido;
 import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
 import com.rufood.repository.AvaliacaoRepositorio;
 import com.rufood.repository.CardapioRepositorio;
-import com.rufood.repository.CupomRepositorio;
-import com.rufood.repository.PedidoRepositorio;
 import com.rufood.repository.Repositorio;
 import com.rufood.repository.UsuarioRepositorio;
 import com.rufood.service.AvaliacaoService;
@@ -37,58 +36,48 @@ import com.rufood.service.BuscaRestauranteService;
 import com.rufood.service.BuscaRestauranteService.FonteRestaurantes;
 import com.rufood.service.ClienteService;
 import com.rufood.service.ConfirmarPedidoService;
-import com.rufood.service.CupomService;
 import com.rufood.service.MontarPedidoService;
 import com.rufood.service.PedidosClienteService;
 import com.rufood.ui.PainelBuscaRestaurantes.CarregadorCardapio;
 
 /** Painel principal da área do cliente (GUI-03). */
-public class PainelCliente extends JPanel {
+public final class PainelCliente extends JPanel {
 
     public PainelCliente(Cliente cliente) {
-        this(cliente, new UsuarioRepositorio(), new CardapioRepositorio(),
-                new CupomRepositorio(), new AvaliacaoRepositorio());
+        this(cliente, null);
+    }
+
+    // Os pedidos confirmados pelo cliente são gravados no repositório informado (pode ser nulo)
+    public PainelCliente(Cliente cliente, Repositorio<Pedido> pedidoRepositorio) {
+        this(cliente, pedidoRepositorio, null);
+    }
+
+    // "usuarios" é a lista viva da sessão: os restaurantes dela são os mesmos objetos usados pelos pedidos.
+    // Sem ela, os restaurantes são lidos do arquivo de usuários.
+    public PainelCliente(Cliente cliente, Repositorio<Pedido> pedidoRepositorio,
+            Collection<? extends Usuario> usuarios) {
+        this(cliente, new UsuarioRepositorio(), new CardapioRepositorio(), new AvaliacaoRepositorio(),
+                pedidoRepositorio, usuarios);
     }
 
     private PainelCliente(
             Cliente cliente,
             UsuarioRepositorio usuarioRepositorio,
             CardapioRepositorio cardapioRepositorio,
-            CupomRepositorio cupomRepositorio,
-            AvaliacaoRepositorio avaliacaoRepositorio) {
+            AvaliacaoRepositorio avaliacaoRepositorio,
+            Repositorio<Pedido> pedidoRepositorio,
+            Collection<? extends Usuario> usuarios) {
         this(
                 cliente,
                 new ClienteService(usuarioRepositorio),
                 new BuscaRestauranteService(),
-                () -> carregarRestaurantes(usuarioRepositorio, avaliacaoRepositorio),
+                () -> carregarRestaurantes(usuarios, usuarioRepositorio),
                 restaurante -> cardapioRepositorio.carregarSecoesDoRestaurante(restaurante.getId()),
-                carregarDadosSessao(usuarioRepositorio, cardapioRepositorio, cupomRepositorio, avaliacaoRepositorio),
-                usuarioRepositorio,
-                avaliacaoRepositorio);
-    }
-
-    private PainelCliente(
-            Cliente cliente,
-            ClienteService clienteService,
-            BuscaRestauranteService buscaService,
-            FonteRestaurantes fonteRestaurantes,
-            CarregadorCardapio carregadorCardapio,
-            ContextoPersistenciaCliente contexto,
-            UsuarioRepositorio usuarioRepositorio,
-            AvaliacaoRepositorio avaliacaoRepositorio) {
-        this(
-                cliente,
-                clienteService,
-                buscaService,
-                fonteRestaurantes,
-                carregadorCardapio,
-                contexto.pedidos,
+                carregarPedidos(cliente, pedidoRepositorio),
                 new PedidosClienteService(),
-                new AvaliacaoService(avaliacaoRepositorio, usuarioRepositorio, contexto.pedidoRepositorio),
-                new MontarPedidoService(contexto.cupomService::listarTodos),
-                new ConfirmarPedidoService(),
-                contexto.pedidoRepositorio,
-                usuarioRepositorio);
+                new AvaliacaoService(avaliacaoRepositorio, usuarioRepositorio),
+                new MontarPedidoService(List::of),
+                new ConfirmarPedidoService(Clock.systemDefaultZone(), pedidoRepositorio, usuarioRepositorio));
     }
 
     public PainelCliente(
@@ -137,12 +126,10 @@ public class PainelCliente extends JPanel {
                 pedidosService,
                 avaliacaoService,
                 new MontarPedidoService(List::of),
-                new ConfirmarPedidoService(),
-                null,
-                null);
+                new ConfirmarPedidoService());
     }
 
-    private PainelCliente(
+    public PainelCliente(
             Cliente cliente,
             ClienteService clienteService,
             BuscaRestauranteService buscaService,
@@ -151,10 +138,8 @@ public class PainelCliente extends JPanel {
             List<Pedido> pedidos,
             PedidosClienteService pedidosService,
             AvaliacaoService avaliacaoService,
-            MontarPedidoService montarPedidoService,
-            ConfirmarPedidoService confirmarPedidoService,
-            Repositorio<Pedido> pedidoRepositorio,
-            Repositorio<Usuario> usuarioRepositorio) {
+            MontarPedidoService montarService,
+            ConfirmarPedidoService confirmarService) {
         super(new BorderLayout(8, 8));
         Objects.requireNonNull(cliente, "cliente");
         Objects.requireNonNull(pedidos, "pedidos");
@@ -188,66 +173,39 @@ public class PainelCliente extends JPanel {
         abas.addTab(
                 "Novo Pedido",
                 new PainelNovoPedidoCliente(
-                        cliente,
-                        fonteRestaurantes,
-                        carregadorCardapio,
-                        pedidos,
-                        aoAtualizarPedidos,
-                        montarPedidoService,
-                        confirmarPedidoService,
-                        pedidoRepositorio,
-                        usuarioRepositorio));
+                        cliente, fonteRestaurantes, carregadorCardapio, pedidos, aoAtualizarPedidos,
+                        montarService, confirmarService));
         abas.addTab("Meus Pedidos", painelPedidos);
         abas.addTab("Avaliação", painelAvaliacao);
         abas.addTab("Saldo", painelSaldo);
         add(abas, BorderLayout.CENTER);
     }
 
-    private static final class ContextoPersistenciaCliente {
-        private final CupomService cupomService;
-        private final Repositorio<Pedido> pedidoRepositorio;
-        private final List<Pedido> pedidos;
-
-        private ContextoPersistenciaCliente(
-                CupomService cupomService,
-                Repositorio<Pedido> pedidoRepositorio,
-                List<Pedido> pedidos) {
-            this.cupomService = cupomService;
-            this.pedidoRepositorio = pedidoRepositorio;
-            this.pedidos = pedidos;
+    // Pedidos já confirmados por este cliente (e gravados), para a lista "Meus Pedidos" não começar vazia
+    private static List<Pedido> carregarPedidos(Cliente cliente, Repositorio<Pedido> repositorio) {
+        List<Pedido> pedidos = new ArrayList<>();
+        if (repositorio == null) {
+            return pedidos;
         }
-    }
-
-    private static ContextoPersistenciaCliente carregarDadosSessao(
-            UsuarioRepositorio usuarioRepositorio,
-            CardapioRepositorio cardapioRepositorio,
-            CupomRepositorio cupomRepositorio,
-            AvaliacaoRepositorio avaliacaoRepositorio) {
-        CupomService cupomService = new CupomService();
         try {
-            List<Usuario> usuarios = usuarioRepositorio.listar();
-            AvaliacaoRepositorio.vincular(avaliacaoRepositorio.carregar(), usuarios);
-            List<EntradaCardapio> cardapio = cardapioRepositorio.carregar();
-            cupomService.carregar(cupomRepositorio.carregar());
-            PedidoRepositorio pedidoRepositorio = new PedidoRepositorio(usuarios, cardapio, cupomService);
-            List<Pedido> pedidos = new ArrayList<>(pedidoRepositorio.listar());
-            return new ContextoPersistenciaCliente(cupomService, pedidoRepositorio, pedidos);
+            for (Pedido pedido : repositorio.listar()) {
+                if (cliente.equals(pedido.getCliente())) {
+                    pedidos.add(pedido);
+                }
+            }
         } catch (PersistenciaException e) {
-            System.err.println("Erro ao carregar dados do cliente: " + e.getMessage());
-            return new ContextoPersistenciaCliente(cupomService, null, new ArrayList<>());
+            System.err.println("Erro ao carregar os pedidos do cliente: " + e.getMessage());
         }
+        return pedidos;
     }
 
-    private static List<Restaurante> carregarRestaurantes(
-            UsuarioRepositorio repositorio,
-            AvaliacaoRepositorio avaliacaoRepositorio)
-            throws PersistenciaException {
-        List<Usuario> usuarios = repositorio.listar();
-        AvaliacaoRepositorio.vincular(avaliacaoRepositorio.carregar(), usuarios);
+    private static List<Restaurante> carregarRestaurantes(Collection<? extends Usuario> usuariosDaSessao,
+            UsuarioRepositorio repositorio) throws PersistenciaException {
         List<Restaurante> restaurantes = new ArrayList<>();
-        for (Usuario usuario : usuarios) {
-            if (usuario instanceof Restaurante) {
-                restaurantes.add((Restaurante) usuario);
+        Collection<? extends Usuario> origem = (usuariosDaSessao != null) ? usuariosDaSessao : repositorio.listar();
+        for (Usuario usuario : origem) {
+            if (usuario instanceof Restaurante restaurante) {
+                restaurantes.add(restaurante);
             }
         }
         return restaurantes;

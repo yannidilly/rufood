@@ -28,9 +28,8 @@ import com.rufood.exception.LimitePedidosException;
 import com.rufood.exception.RestauranteFechadoException;
 import com.rufood.exception.SaldoInsuficienteException;
 import com.rufood.exception.ValidacaoException;
-import com.rufood.util.Validador;
 
-public class Pedido {
+public final class Pedido {
   private static int proximoId;
   // Código de 4 dígitos que o cliente informa ao motoboy na entrega
   private static final Supplier<String> GERADOR_CODIGO_ENTREGA =
@@ -47,8 +46,7 @@ public class Pedido {
   private SituacaoPedido situacao;
   // REST-05: valor debitado do saldo do cliente na confirmação; é o que volta ao saldo se o pedido for recusado
   private double valorCobrado;
-  // CLI-08 / MOT-05: gorjeta opcional ao motoboy e data real de encerramento da entrega
-  private double gorjeta;
+  // DOM-06/PER-03: data em que o pedido foi marcado como entregue (null enquanto não entregue)
   private LocalDate dataEntrega;
 
   public Pedido(Cliente cliente, Endereco endereco, Restaurante restaurante) {
@@ -78,13 +76,12 @@ public class Pedido {
   public Pedido(int id, Endereco endereco, Motoboy motoboy, Cliente cliente, Cupom cupom,
       Restaurante restaurante, List<Item> itens, SituacaoPedido situacao, String codigoEntrega,
       double valorCobrado) {
-    this(id, endereco, motoboy, cliente, cupom, restaurante, itens, situacao, codigoEntrega,
-        valorCobrado, 0.0, null);
+    this(id, endereco, motoboy, cliente, cupom, restaurante, itens, situacao, codigoEntrega, valorCobrado, null);
   }
 
   public Pedido(int id, Endereco endereco, Motoboy motoboy, Cliente cliente, Cupom cupom,
       Restaurante restaurante, List<Item> itens, SituacaoPedido situacao, String codigoEntrega,
-      double valorCobrado, double gorjeta, LocalDate dataEntrega) {
+      double valorCobrado, LocalDate dataEntrega) {
     if (id <= 0 || cliente == null || restaurante == null || endereco == null || situacao == null) {
       throw new IllegalArgumentException("Dados obrigatórios do pedido são inválidos");
     }
@@ -101,8 +98,9 @@ public class Pedido {
     this.situacao = situacao;
     this.codigoEntrega = codigoEntrega == null ? "" : codigoEntrega;
     this.valorCobrado = valorCobrado;
-    this.gorjeta = Math.max(0.0, gorjeta);
     this.dataEntrega = dataEntrega;
+    // Pedido recuperado do arquivo volta a contar para o restaurante (ex.: limite de pedidos em preparo)
+    restaurante.registrarPedido(this);
   }
 
   public void addItem(Item item) throws ItemInvalidoException {
@@ -200,9 +198,13 @@ public class Pedido {
       restaurante.validarAceitePedido();
     }
     situacao.avancarStatus(responsavel);
-    if (situacao.getStatus() == StatusPedido.ENTREGUE && this.dataEntrega == null) {
-      this.dataEntrega = LocalDate.now();
+    if (situacao.getStatus() == StatusPedido.ENTREGUE) {
+      dataEntrega = LocalDate.now();
     }
+  }
+
+  public LocalDate getDataEntrega() {
+    return dataEntrega;
   }
 
   // CLI-04: único jeito de enviar o pedido ao restaurante; o cliente confirma o pedido. Valida tudo antes de mexer no saldo: pedido com itens, restaurante
@@ -259,22 +261,6 @@ public class Pedido {
 
   public double getValorCobrado() {
     return valorCobrado;
-  }
-
-  public double getGorjeta() {
-    return gorjeta;
-  }
-
-  public void registrarGorjeta(double valor) throws ValidacaoException {
-    if (situacao.getStatus() != StatusPedido.ENTREGUE) {
-      throw new ValidacaoException("A gorjeta só pode ser registrada após o pedido ser entregue.");
-    }
-    Validador.validarNaoNegativo(valor, "Gorjeta");
-    this.gorjeta = Math.round((this.gorjeta + valor) * 100) / 100.0;
-  }
-
-  public LocalDate getDataEntrega() {
-    return dataEntrega;
   }
 
   public StatusPedido getStatus() {

@@ -55,6 +55,12 @@ public class Main {
         } catch (PersistenciaException e) {
             System.err.println("Erro ao carregar usuários: " + e.getMessage());
         }
+        try {
+            // Devolve a cada restaurante e motoboy as avaliações recebidas (a média volta a aparecer após reiniciar)
+            AvaliacaoRepositorio.vincular(new AvaliacaoRepositorio().carregar(), usuarios);
+        } catch (PersistenciaException e) {
+            System.err.println("Erro ao carregar avaliações: " + e.getMessage());
+        }
         AutenticacaoService autenticacao = new AutenticacaoService(usuarios);
         CadastroService cadastro = new CadastroService(usuarios, usuarioRepositorio);
         janela.configurarFluxoLogin(autenticacao, cadastro);
