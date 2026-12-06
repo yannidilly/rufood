@@ -1,5 +1,6 @@
 package com.rufood.service;
 
+import java.util.Collections;
 import java.util.List;
 
 import com.rufood.exception.ValidacaoException;
@@ -12,6 +13,11 @@ public class AutenticacaoService {
     public AutenticacaoService(List<Usuario> usuarios) {
         this.usuarios = usuarios;
 
+    }
+
+    // Visão somente leitura da lista viva: contas cadastradas depois do início também aparecem
+    public List<Usuario> getUsuarios() {
+        return Collections.unmodifiableList(usuarios);
     }
 
     public Usuario getUsuarioLogado() {

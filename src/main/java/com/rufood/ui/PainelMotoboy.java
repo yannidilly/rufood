@@ -14,9 +14,17 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
 import java.math.BigDecimal;
+import java.text.NumberFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 import javax.swing.BorderFactory;
@@ -34,10 +42,12 @@ import javax.swing.table.DefaultTableModel;
 
 import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.RufoodException;
+import com.rufood.model.Avaliacao;
 import com.rufood.model.EntradaCardapio;
 import com.rufood.model.Motoboy;
 import com.rufood.model.Pedido;
 import com.rufood.model.Usuario;
+import com.rufood.repository.AvaliacaoRepositorio;
 import com.rufood.repository.CardapioRepositorio;
 import com.rufood.repository.CupomRepositorio;
 import com.rufood.repository.PedidoRepositorio;
@@ -54,12 +64,14 @@ import com.rufood.service.MotoboyService.PedidoMotoboy;
  * Painel principal da área do {@link Motoboy} (GUI-05), reunindo preferências (MOT-01),
  * entregas disponíveis e assumidas (MOT-02, MOT-03, MOT-04, MOT-06) e extrato (MOT-05).
  */
-public class PainelMotoboy extends JPanel {
+@SuppressWarnings("serial")
+public final class PainelMotoboy extends JPanel {
 
     private final Motoboy motoboy;
     private final MotoboyService motoboyService;
     private final Repositorio<Pedido> pedidoRepositorio;
     private final Repositorio<Usuario> usuarioRepositorio;
+    private final AvaliacaoRepositorio avaliacaoRepositorio;
 
     private JCheckBox chkDisponivel;
     private JTextField txtFreteMinimo;
@@ -75,27 +87,31 @@ public class PainelMotoboy extends JPanel {
     private List<PedidoMotoboy> cacheMeusPedidos = List.of();
 
     private DefaultTableModel modeloExtrato;
+    private DefaultTableModel modeloGanhosDiarios;
     private JLabel lblGanhoTotal;
 
     /**
      * Cria o painel com os dados reais armazenados em arquivo (usuários, cardápio, cupons e pedidos).
      */
     public PainelMotoboy(Motoboy motoboy) {
-        this(motoboy, new UsuarioRepositorio(), new CardapioRepositorio(), new CupomRepositorio());
+        this(motoboy, new UsuarioRepositorio(), new CardapioRepositorio(), new CupomRepositorio(),
+                new AvaliacaoRepositorio());
     }
 
     private PainelMotoboy(Motoboy motoboy, UsuarioRepositorio usuarioRepositorio,
-            CardapioRepositorio cardapioRepositorio, CupomRepositorio cupomRepositorio) {
+            CardapioRepositorio cardapioRepositorio, CupomRepositorio cupomRepositorio,
+            AvaliacaoRepositorio avaliacaoRepositorio) {
         this(motoboy, criarRepositorioPedidos(usuarioRepositorio, cardapioRepositorio, cupomRepositorio),
-                usuarioRepositorio);
+                usuarioRepositorio, avaliacaoRepositorio);
     }
 
     public PainelMotoboy(Motoboy motoboy, Repositorio<Pedido> pedidoRepositorio,
-            Repositorio<Usuario> usuarioRepositorio) {
+            Repositorio<Usuario> usuarioRepositorio, AvaliacaoRepositorio avaliacaoRepositorio) {
         this.motoboy = motoboy;
         this.motoboyService = new MotoboyService();
         this.pedidoRepositorio = Objects.requireNonNull(pedidoRepositorio, "Informe um repositório de pedidos.");
         this.usuarioRepositorio = usuarioRepositorio;
+        this.avaliacaoRepositorio = avaliacaoRepositorio;
 
         setLayout(new BorderLayout(8, 8));
         setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
@@ -203,17 +219,30 @@ public class PainelMotoboy extends JPanel {
     private JPanel criarAbaExtrato() {
         JPanel painel = new JPanel(new BorderLayout(8, 8));
         modeloExtrato = new DefaultTableModel(
-                new Object[] { "Data", "Pedido", "Frete (R$)", "Gorjeta (R$)", "Total (R$)" }, 0) {
+                new Object[] { "Data", "Pedido", "Frete", "Gorjeta", "Total" }, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
-        JTable tabelaExtrato = new JTable(modeloExtrato);
-        painel.add(new JScrollPane(tabelaExtrato), BorderLayout.CENTER);
+        modeloGanhosDiarios = new DefaultTableModel(new Object[] { "Data", "Ganho do dia" }, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        JScrollPane entregas = new JScrollPane(new JTable(modeloExtrato));
+        entregas.setBorder(BorderFactory.createTitledBorder("Entregas"));
+        JScrollPane porDia = new JScrollPane(new JTable(modeloGanhosDiarios));
+        porDia.setBorder(BorderFactory.createTitledBorder("Ganhos por dia"));
+
+        JPanel tabelas = new JPanel(new GridLayout(2, 1, 0, 8));
+        tabelas.add(entregas);
+        tabelas.add(porDia);
+        painel.add(tabelas, BorderLayout.CENTER);
 
         JPanel rodape = new JPanel(new BorderLayout(8, 4));
-        lblGanhoTotal = new JLabel("Ganho total: R$ 0.00");
+        lblGanhoTotal = new JLabel("Ganho total: " + formatarValor(BigDecimal.ZERO));
         JButton btnAtualizar = new JButton("Atualizar Extrato");
         btnAtualizar.addActionListener(e -> carregarExtrato());
         rodape.add(lblGanhoTotal, BorderLayout.WEST);
@@ -226,9 +255,7 @@ public class PainelMotoboy extends JPanel {
         try {
             double freteMinimo = Double.parseDouble(txtFreteMinimo.getText().trim().replace(',', '.'));
             int volumeMaximo = Integer.parseInt(txtVolumeMaximo.getText().trim());
-            motoboy.setDisponivel(chkDisponivel.isSelected());
-            motoboy.setFreteMinimo(freteMinimo);
-            motoboy.setVolumeMaximo(volumeMaximo);
+            motoboy.atualizarPreferencias(chkDisponivel.isSelected(), freteMinimo, volumeMaximo);
             if (usuarioRepositorio != null) {
                 usuarioRepositorio.salvar(motoboy);
             }
@@ -284,13 +311,15 @@ public class PainelMotoboy extends JPanel {
         }
     }
 
+    // Se a primeira leitura falhar, as demais falhariam pelo mesmo motivo: o erro é mostrado uma única vez
     private void atualizarTudo() {
-        carregarDisponiveis();
-        carregarMeusPedidos();
-        carregarExtrato();
+        if (carregarDisponiveis() && carregarMeusPedidos()) {
+            carregarExtrato();
+        }
     }
 
-    private void carregarDisponiveis() {
+    // Os métodos de carga devolvem false (depois de mostrar o erro) quando não conseguem ler os dados
+    private boolean carregarDisponiveis() {
         try {
             cacheDisponiveis = motoboyService.listarPedidosDisponiveis(motoboy, pedidoRepositorio);
             modeloDisponiveis.setRowCount(0);
@@ -304,12 +333,14 @@ public class PainelMotoboy extends JPanel {
                         item.getVolume()
                 });
             }
+            return true;
         } catch (RufoodException ex) {
             exibirErro(ex.getMessage());
+            return false;
         }
     }
 
-    private void carregarMeusPedidos() {
+    private boolean carregarMeusPedidos() {
         try {
             cacheMeusPedidos = motoboyService.listarPedidosDoMotoboy(motoboy, pedidoRepositorio);
             modeloMeusPedidos.setRowCount(0);
@@ -323,29 +354,52 @@ public class PainelMotoboy extends JPanel {
                         item.getSituacao()
                 });
             }
+            return true;
         } catch (RufoodException ex) {
             exibirErro(ex.getMessage());
+            return false;
         }
     }
 
-    private void carregarExtrato() {
+    private boolean carregarExtrato() {
         try {
-            ExtratoEntregas extrato = motoboyService.gerarExtrato(motoboy, pedidoRepositorio);
+            List<Avaliacao> avaliacoes = avaliacaoRepositorio != null
+                    ? avaliacaoRepositorio.carregar()
+                    : List.of();
+            ExtratoEntregas extrato = motoboyService.gerarExtrato(motoboy, pedidoRepositorio.listar(), avaliacoes);
             modeloExtrato.setRowCount(0);
             for (ItemExtratoEntrega item : extrato.getItens()) {
                 modeloExtrato.addRow(new Object[] {
-                        item.getDataEntrega(),
+                        formatarData(item.getDataEntrega()),
                         item.getPedido().getId(),
-                        item.getFrete(),
-                        item.getGorjeta(),
-                        item.getTotalEntrega()
+                        formatarValor(item.getFrete()),
+                        formatarValor(item.getGorjeta()),
+                        formatarValor(item.getTotalEntrega())
                 });
             }
-            BigDecimal total = extrato.getGanhoTotal();
-            lblGanhoTotal.setText("Ganho total: R$ " + total);
+            modeloGanhosDiarios.setRowCount(0);
+            List<Map.Entry<LocalDate, BigDecimal>> dias = new ArrayList<>(extrato.getGanhosDiarios().entrySet());
+            // dias mais recentes primeiro; entregas sem data registrada (anteriores ao registro da data) por último
+            dias.sort(Map.Entry.comparingByKey(Comparator.nullsLast(Comparator.<LocalDate>reverseOrder())));
+            for (Map.Entry<LocalDate, BigDecimal> dia : dias) {
+                modeloGanhosDiarios.addRow(new Object[] { formatarData(dia.getKey()), formatarValor(dia.getValue()) });
+            }
+            lblGanhoTotal.setText("Ganho total: " + formatarValor(extrato.getGanhoTotal()));
+            return true;
         } catch (RufoodException ex) {
             exibirErro(ex.getMessage());
+            return false;
         }
+    }
+
+    // Valor em reais no padrão brasileiro (ex.: R$ 12,50)
+    static String formatarValor(BigDecimal valor) {
+        return NumberFormat.getCurrencyInstance(Locale.of("pt", "BR")).format(valor);
+    }
+
+    // Data no padrão brasileiro; "—" quando a entrega não tem data registrada
+    static String formatarData(LocalDate data) {
+        return data == null ? "—" : data.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 
     private void exibirErro(String mensagem) {
@@ -353,8 +407,8 @@ public class PainelMotoboy extends JPanel {
     }
 
     /**
-     * Monta o repositório de pedidos com os dados do arquivo. Em caso de falha de leitura,
-     * registra o erro e usa apenas o próprio motoboy como usuário conhecido.
+     * Monta o repositório de pedidos com os dados do arquivo. Em caso de falha de leitura, devolve um
+     * repositório que repete o erro original, para que a tela mostre o motivo real em vez de abrir vazia.
      */
     private static Repositorio<Pedido> criarRepositorioPedidos(UsuarioRepositorio usuarioRepositorio,
             CardapioRepositorio cardapioRepositorio, CupomRepositorio cupomRepositorio) {
@@ -365,8 +419,37 @@ public class PainelMotoboy extends JPanel {
             cupons.carregar(cupomRepositorio.carregar());
             return new PedidoRepositorio(usuarios, cardapio, cupons);
         } catch (PersistenciaException e) {
-            System.err.println("Erro ao carregar dados de pedidos: " + e.getMessage());
-            return new PedidoRepositorio(List.of(), List.of(), new CupomService());
+            return new RepositorioIndisponivel(e);
+        }
+    }
+
+    // Repositório usado quando os dados não puderam ser lidos: toda operação falha com a causa original
+    private static final class RepositorioIndisponivel implements Repositorio<Pedido> {
+        private final PersistenciaException causa;
+
+        private RepositorioIndisponivel(PersistenciaException causa) {
+            this.causa = new PersistenciaException("Não foi possível ler os dados da aplicação: " + causa.getMessage(),
+                    causa);
+        }
+
+        @Override
+        public void salvar(Pedido pedido) throws PersistenciaException {
+            throw causa;
+        }
+
+        @Override
+        public Pedido buscar(int id) throws PersistenciaException {
+            throw causa;
+        }
+
+        @Override
+        public List<Pedido> listar() throws PersistenciaException {
+            throw causa;
+        }
+
+        @Override
+        public void remover(int id) throws PersistenciaException {
+            throw causa;
         }
     }
 }

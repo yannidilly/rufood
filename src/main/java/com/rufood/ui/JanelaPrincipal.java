@@ -13,6 +13,7 @@ package com.rufood.ui;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.util.Collection;
 import java.util.List;
 
 import javax.swing.BorderFactory;
@@ -21,12 +22,16 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
+import com.rufood.exception.PersistenciaException;
 import com.rufood.model.Cliente;
+import com.rufood.model.EntradaCardapio;
 import com.rufood.model.Motoboy;
 import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
+import com.rufood.repository.AvaliacaoRepositorio;
 import com.rufood.repository.CardapioRepositorio;
 import com.rufood.repository.CupomRepositorio;
+import com.rufood.repository.PedidoRepositorio;
 import com.rufood.repository.UsuarioRepositorio;
 import com.rufood.service.AutenticacaoService;
 import com.rufood.service.CadastroService;
@@ -43,6 +48,8 @@ public class JanelaPrincipal {
     private AutenticacaoService autenticacaoService;
     private CadastroService cadastroService;
     private final CupomService cupons = new CupomService();
+    private final UsuarioRepositorio usuarioRepositorioPadrao = new UsuarioRepositorio();
+    private PedidoRepositorio pedidoRepositorio;
 
     public JanelaPrincipal() {
         this(null);
@@ -81,11 +88,13 @@ public class JanelaPrincipal {
     public void abrirAreaDoUsuario(Usuario usuario) {
         JPanel conteudo;
         if (usuario instanceof Restaurante restaurante) {
-            conteudo = new PainelRestaurante(restaurante, cupons);
+            conteudo = new PainelRestaurante(restaurante, cupons, obterPedidoRepositorio(usuario),
+                    usuarioRepositorioPadrao);
         } else if (usuario instanceof Cliente cliente) {
-            conteudo = new PainelCliente(cliente);
+            conteudo = new PainelCliente(cliente, obterPedidoRepositorio(usuario), obterUsuarios(usuario));
         } else if (usuario instanceof Motoboy motoboy) {
-            conteudo = new PainelMotoboy(motoboy);
+            conteudo = new PainelMotoboy(motoboy, obterPedidoRepositorio(usuario), usuarioRepositorioPadrao,
+                    new AvaliacaoRepositorio());
         } else {
             JPanel painel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
             painel.add(new JLabel(usuario.descreverPerfil()));
@@ -99,7 +108,14 @@ public class JanelaPrincipal {
 
         JButton btnGerenciarConta = new JButton("Gerenciar Conta");
         btnGerenciarConta.addActionListener(e -> abrirGerenciamentoConta(usuario));
-        barraSuperior.add(btnGerenciarConta, BorderLayout.EAST);
+        JPanel acoes = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        acoes.add(btnGerenciarConta);
+        if (autenticacaoService != null && cadastroService != null) {
+            JButton sair = new JButton("Sair");
+            sair.addActionListener(evento -> exibirSessaoEncerrada());
+            acoes.add(sair);
+        }
+        barraSuperior.add(acoes, BorderLayout.EAST);
 
         container.add(barraSuperior, BorderLayout.NORTH);
         container.add(conteudo, BorderLayout.CENTER);
@@ -121,6 +137,33 @@ public class JanelaPrincipal {
                 aoRemoverConta,
                 () -> abrirAreaDoUsuario(usuario));
         mostrarTela(painelConta);
+    }
+
+    // Um único repositório por execução: todos os perfis enxergam e alteram os mesmos pedidos,
+    // e os pedidos apontam para os mesmos objetos de usuário usados no login
+    private PedidoRepositorio obterPedidoRepositorio(Usuario usuario) {
+        if (pedidoRepositorio == null) {
+            List<EntradaCardapio> cardapio = List.of();
+            try {
+                cardapio = new CardapioRepositorio().carregar();
+            } catch (PersistenciaException e) {
+                System.err.println("Erro ao carregar o cardápio dos pedidos: " + e.getMessage());
+            }
+            pedidoRepositorio = new PedidoRepositorio(obterUsuarios(usuario), cardapio, cupons);
+            try {
+                cupons.carregar(new CupomRepositorio().carregar());
+                // A primeira leitura recoloca os pedidos gravados nos restaurantes (limite de pedidos em preparo)
+                pedidoRepositorio.listar();
+            } catch (PersistenciaException e) {
+                System.err.println("Erro ao carregar os pedidos: " + e.getMessage());
+            }
+        }
+        return pedidoRepositorio;
+    }
+
+    // Usuários da sessão: a lista viva do login, ou apenas o usuário atual quando não há login (modo demonstração)
+    private Collection<? extends Usuario> obterUsuarios(Usuario usuario) {
+        return (autenticacaoService != null) ? autenticacaoService.getUsuarios() : List.of(usuario);
     }
 
     private ContaService obterOuCriarContaService(Usuario usuario) {

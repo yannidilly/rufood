@@ -14,7 +14,7 @@ import com.rufood.exception.SaldoInsuficienteException;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.util.Validador;
 
-public class Cliente extends Usuario {
+public final class Cliente extends Usuario {
     private String cpf;
     private double saldo;
 

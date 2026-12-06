@@ -16,15 +16,25 @@ public class Avaliacao {
     private final int pedidoId;
     private final int clienteId;
     private final int avaliadoId;
+    // CLI-08: gorjeta opcional paga ao motoboy junto com a avaliação (0 quando não houver)
+    private final double gorjeta;
 
     public Avaliacao(int nota, String comentario, int pedidoId, int clienteId, int avaliadoId) throws ValidacaoException{
-        this(nota, comentario, LocalDateTime.now(), pedidoId, clienteId, avaliadoId);
+        this(nota, comentario, LocalDateTime.now(), pedidoId, clienteId, avaliadoId, 0);
     }
 
     public Avaliacao(int nota, String comentario, LocalDateTime agora, int pedidoId, int clienteId, int avaliadoId) throws ValidacaoException {
+        this(nota, comentario, agora, pedidoId, clienteId, avaliadoId, 0);
+    }
+
+    public Avaliacao(int nota, String comentario, LocalDateTime agora, int pedidoId, int clienteId, int avaliadoId,
+            double gorjeta) throws ValidacaoException {
         if(nota < MENOR_NOTA || nota > MAIOR_NOTA)
             throw new ValidacaoException("Nota inválida: Deve estar entre 1 e 5");
+        if (!Double.isFinite(gorjeta) || gorjeta < 0)
+            throw new ValidacaoException("A gorjeta não pode ser negativa.");
         this.nota = nota;
+        this.gorjeta = gorjeta;
 
         if(comentario == null)
             this.comentario = "";
@@ -69,6 +79,14 @@ public class Avaliacao {
 
     public int getAvaliadoId(){
         return this.avaliadoId;
+    }
+
+    /**
+     * Gorjeta paga ao motoboy junto com esta avaliação (0 quando não houve). Ela aparece no extrato do motoboy
+     * (MOT-05), mas não é creditada em saldo: o {@link Motoboy} não possui saldo.
+     */
+    public double getGorjeta(){
+        return this.gorjeta;
     }
 
 }

@@ -22,8 +22,19 @@ public class BuscaRestauranteService {
     public static final String MENSAGEM_NENHUM_ENCONTRADO = "Nenhum restaurante encontrado";
 
     public enum CriterioBusca {
-        NOME,
-        TIPO_COMIDA
+        NOME("Nome"),
+        TIPO_COMIDA("Tipo de comida");
+
+        private final String rotulo;
+
+        CriterioBusca(String rotulo) {
+            this.rotulo = rotulo;
+        }
+
+        @Override
+        public String toString() {
+            return rotulo;
+        }
     }
 
     // Desacopla a origem dos dados (arquivo ou memória) da lógica de busca.

@@ -25,6 +25,7 @@ import com.rufood.exception.CodigoEntregaInvalidoException;
 import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.RufoodException;
 import com.rufood.exception.ValidacaoException;
+import com.rufood.model.Avaliacao;
 import com.rufood.model.Endereco;
 import com.rufood.model.Motoboy;
 import com.rufood.model.Pedido;
@@ -487,12 +488,28 @@ public class MotoboyService {
      * @throws ValidacaoException se o usuário não for um {@link Motoboy}
      */
     public ExtratoEntregas gerarExtrato(Usuario usuario, Collection<Pedido> pedidos) throws ValidacaoException {
+        return gerarExtrato(usuario, pedidos, List.of());
+    }
+
+    /**
+     * Gera o extrato incluindo as gorjetas recebidas pelo motoboy, lidas das avaliações (CLI-08).
+     *
+     * @param usuario usuário autenticado com perfil {@link Motoboy}
+     * @param pedidos coleção de pedidos a analisar
+     * @param avaliacoes avaliações de todos os usuários; apenas as feitas ao motoboy contam como gorjeta
+     * @return {@link ExtratoEntregas} consolidado
+     * @throws ValidacaoException se o usuário não for um {@link Motoboy}
+     */
+    public ExtratoEntregas gerarExtrato(Usuario usuario, Collection<Pedido> pedidos,
+            Collection<Avaliacao> avaliacoes) throws ValidacaoException {
         validarAcessoMotoboy(usuario);
         Motoboy motoboy = (Motoboy) usuario;
 
         if (pedidos == null) {
             return new ExtratoEntregas(List.of(), Map.of(), ZERO_MONETARIO);
         }
+
+        Map<Integer, BigDecimal> gorjetasPorPedido = somarGorjetasPorPedido(motoboy, avaliacoes);
 
         List<ItemExtratoEntrega> itens = new ArrayList<>();
         Map<LocalDate, BigDecimal> ganhosDiarios = new LinkedHashMap<>();
@@ -506,8 +523,8 @@ public class MotoboyService {
             }
 
             BigDecimal frete = BigDecimal.valueOf(pedido.getFrete()).setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
-            BigDecimal gorjeta = obterGorjeta(pedido);
-            LocalDate dataEntrega = obterDataEntrega(pedido);
+            BigDecimal gorjeta = gorjetasPorPedido.getOrDefault(pedido.getId(), ZERO_MONETARIO);
+            LocalDate dataEntrega = pedido.getDataEntrega();
             BigDecimal totalEntrega = frete.add(gorjeta).setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
 
             itens.add(new ItemExtratoEntrega(pedido, dataEntrega, frete, gorjeta, totalEntrega));
@@ -636,13 +653,18 @@ public class MotoboyService {
         return listarPedidosDoMotoboy(usuario, repositorioPedidos.listar());
     }
 
-    private BigDecimal obterGorjeta(Pedido pedido) {
-        // TODO [PLACEHOLDER - Aguardando CLI-08]: ler o valor real da gorjeta armazenada em Pedido quando o módulo de gorjeta estiver na main
-        return ZERO_MONETARIO;
-    }
-
-    private LocalDate obterDataEntrega(Pedido pedido) {
-        // TODO [PLACEHOLDER - Aguardando DOM-06/PER-03]: ler a data real de encerramento da entrega registrada em Pedido
-        return LocalDate.now();
+    private Map<Integer, BigDecimal> somarGorjetasPorPedido(Motoboy motoboy, Collection<Avaliacao> avaliacoes) {
+        Map<Integer, BigDecimal> porPedido = new LinkedHashMap<>();
+        if (avaliacoes == null) {
+            return porPedido;
+        }
+        for (Avaliacao avaliacao : avaliacoes) {
+            if (avaliacao == null || avaliacao.getAvaliadoId() != motoboy.getId() || avaliacao.getGorjeta() <= 0) {
+                continue;
+            }
+            BigDecimal gorjeta = BigDecimal.valueOf(avaliacao.getGorjeta());
+            porPedido.merge(avaliacao.getPedidoId(), gorjeta, BigDecimal::add);
+        }
+        return porPedido;
     }
 }

@@ -2,7 +2,6 @@ package com.rufood.ui;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -32,10 +31,12 @@ import com.rufood.model.Restaurante;
 import com.rufood.model.RestauranteConsultavel;
 import com.rufood.model.Secao;
 import com.rufood.service.BuscaRestauranteService.FonteRestaurantes;
+import com.rufood.service.ConfirmarPedidoService;
+import com.rufood.service.MontarPedidoService;
 import com.rufood.ui.PainelBuscaRestaurantes.CarregadorCardapio;
 
-/** Aba de montagem e envio de pedido do cliente em memória (GUI-03, aguardando serviços M5). */
-public class PainelNovoPedidoCliente extends JPanel {
+/** Aba de montagem e envio de pedido do cliente (GUI-03), apoiada nos serviços de montagem e confirmação. */
+public final class PainelNovoPedidoCliente extends JPanel {
 
     private static final class ItemCardapioCombo {
         private final Produto produto;
@@ -79,6 +80,8 @@ public class PainelNovoPedidoCliente extends JPanel {
     private final CarregadorCardapio carregadorCardapio;
     private final List<Pedido> pedidos;
     private final Runnable aoCriarPedido;
+    private final MontarPedidoService montarService;
+    private final ConfirmarPedidoService confirmarService;
 
     private final JComboBox<OpcaoRestaurante> comboRestaurante = new JComboBox<>();
     private final JComboBox<ItemCardapioCombo> comboProduto = new JComboBox<>();
@@ -94,13 +97,17 @@ public class PainelNovoPedidoCliente extends JPanel {
             FonteRestaurantes fonteRestaurantes,
             CarregadorCardapio carregadorCardapio,
             List<Pedido> pedidos,
-            Runnable aoCriarPedido) {
+            Runnable aoCriarPedido,
+            MontarPedidoService montarService,
+            ConfirmarPedidoService confirmarService) {
         super(new BorderLayout(8, 8));
         this.cliente = Objects.requireNonNull(cliente, "cliente");
         this.fonteRestaurantes = Objects.requireNonNull(fonteRestaurantes, "fonteRestaurantes");
         this.carregadorCardapio = carregadorCardapio;
         this.pedidos = Objects.requireNonNull(pedidos, "pedidos");
         this.aoCriarPedido = aoCriarPedido;
+        this.montarService = Objects.requireNonNull(montarService, "montarService");
+        this.confirmarService = Objects.requireNonNull(confirmarService, "confirmarService");
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
         add(criarPainelSelecao(), BorderLayout.NORTH);
@@ -214,15 +221,15 @@ public class PainelNovoPedidoCliente extends JPanel {
             mensagem.setText("Selecione um restaurante e um produto.");
             return;
         }
-        if (pedidoAtual == null) {
-            pedidoAtual = new Pedido(cliente, cliente.getEndereco(), opcao.getRestaurante());
-        }
         int quantidade = (Integer) spinnerQuantidade.getValue();
         try {
-            pedidoAtual.addItem(new Item(escolhido.getProduto(), quantidade));
+            if (pedidoAtual == null) {
+                pedidoAtual = montarService.iniciarPedido(cliente, opcao.getRestaurante(), cliente.getEndereco());
+            }
+            montarService.adicionarItem(cliente, pedidoAtual, escolhido.getProduto(), quantidade);
             atualizarResumoPedido();
             mensagem.setText("Item adicionado ao pedido.");
-        } catch (ItemInvalidoException | RuntimeException e) {
+        } catch (ItemInvalidoException | RufoodException | RuntimeException e) {
             mensagem.setText(e.getMessage());
         }
     }
@@ -233,7 +240,7 @@ public class PainelNovoPedidoCliente extends JPanel {
             return;
         }
         try {
-            pedidoAtual.confirmar(cliente, LocalDate.now());
+            confirmarService.confirmar(cliente, pedidoAtual);
             pedidos.add(pedidoAtual);
             mensagem.setText("Pedido #" + pedidoAtual.getId() + " enviado (" + pedidoAtual.getStatus() + ").");
             pedidoAtual = null;

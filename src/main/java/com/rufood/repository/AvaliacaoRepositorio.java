@@ -17,7 +17,7 @@ import java.util.Map;
 
 public class AvaliacaoRepositorio extends RepositorioArquivo<Avaliacao> {
 
-    private static final int CAMPOS = 6;
+    private static final int CAMPOS = 7;
 
     public AvaliacaoRepositorio() {
         this(Path.of("data", "avaliacoes.csv"));
@@ -30,7 +30,7 @@ public class AvaliacaoRepositorio extends RepositorioArquivo<Avaliacao> {
     @Override
     protected String serializar(Avaliacao a) {
         return LinhaArquivo.montar(a.getPedidoId(), a.getClienteId(), a.getAvaliadoId(),
-                a.getNota(), a.getComentario(), a.getHorario());
+                a.getNota(), a.getComentario(), a.getHorario(), a.getGorjeta());
     }// Sobreposição do método desserializar para criar uma instância de Avaliacao a partir de um array de campos lidos do arquivo
 
     @Override
@@ -38,16 +38,17 @@ public class AvaliacaoRepositorio extends RepositorioArquivo<Avaliacao> {
         if (campos.length != CAMPOS) {
             throw new PersistenciaException(
                     "esperados " + CAMPOS + " campos, encontrados " + campos.length);
-        } 
+        }
         int pedidoId = Integer.parseInt(campos[0]);
         int clienteId = Integer.parseInt(campos[1]);
         int avaliadoId = Integer.parseInt(campos[2]);
         int nota = Integer.parseInt(campos[3]);
         String comentario = campos[4];
         LocalDateTime horario = LocalDateTime.parse(campos[5]);
+        double gorjeta = Double.parseDouble(campos[6]);
 
         try {
-            return new Avaliacao(nota, comentario, horario, pedidoId, clienteId, avaliadoId);
+            return new Avaliacao(nota, comentario, horario, pedidoId, clienteId, avaliadoId, gorjeta);
         } catch (ValidacaoException e) {
             throw new PersistenciaException("avaliação inválida: " + e.getMessage(), e);
         }

@@ -6,7 +6,7 @@ import java.util.List;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.util.Validador;
 
-public class Motoboy extends Usuario implements Avaliavel {
+public final class Motoboy extends Usuario implements Avaliavel {
     private String cpf;
     private boolean disponivel;
     private double freteMinimo;
@@ -76,11 +76,33 @@ public class Motoboy extends Usuario implements Avaliavel {
         this.disponivel = disponivel;
     }
 
-    public void setFreteMinimo(double freteMinimo) {
+    public void setFreteMinimo(double freteMinimo) throws ValidacaoException {
+        validarFreteMinimo(freteMinimo);
         this.freteMinimo = freteMinimo;
     }
 
-    public void setVolumeMaximo(int volumeMaximo) {
+    public void setVolumeMaximo(int volumeMaximo) throws ValidacaoException {
+        validarVolumeMaximo(volumeMaximo);
         this.volumeMaximo = volumeMaximo;
+    }
+
+    // MOT-01: valida os dois valores antes de alterar qualquer um, para não deixar as preferências pela metade
+    public void atualizarPreferencias(boolean disponivel, double freteMinimo, int volumeMaximo)
+            throws ValidacaoException {
+        validarFreteMinimo(freteMinimo);
+        validarVolumeMaximo(volumeMaximo);
+        this.disponivel = disponivel;
+        this.freteMinimo = freteMinimo;
+        this.volumeMaximo = volumeMaximo;
+    }
+
+    private static void validarFreteMinimo(double freteMinimo) throws ValidacaoException {
+        if (!Double.isFinite(freteMinimo) || freteMinimo < 0) {
+            throw new ValidacaoException("O frete mínimo deve ser um valor numérico maior ou igual a zero.");
+        }
+    }
+
+    private static void validarVolumeMaximo(int volumeMaximo) throws ValidacaoException {
+        Validador.validarPositivo(volumeMaximo, "Volume máximo");
     }
 }

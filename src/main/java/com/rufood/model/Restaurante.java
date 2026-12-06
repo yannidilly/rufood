@@ -8,7 +8,7 @@ import com.rufood.exception.RestauranteFechadoException;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.util.Validador;
 
-public class Restaurante extends Usuario implements Avaliavel, RestauranteConsultavel {
+public final class Restaurante extends Usuario implements Avaliavel, RestauranteConsultavel {
     private String cnpj;
     private String tipoComida;
     private int horaAbertura;
