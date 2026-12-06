@@ -44,6 +44,16 @@ As contas abaixo são fictícias e estão em `data/usuarios.csv`, no formato do 
 | Cliente | `cliente@example.com` | `ClienteDemo123` |
 | Restaurante | `restaurante@example.com` | `RestauranteDemo123` |
 | Motoboy | `motoboy@example.com` | `MotoboyDemo123` |
+| Cliente (com histórico de pedidos) | `ana@example.com` | `AnaDemo123` |
+| Restaurante (pizzaria) | `pizzaria@example.com` | `PizzariaDemo123` |
+| Motoboy | `beto@example.com` | `BetoDemo123` |
+
+Sugestão de roteiro para a apresentação:
+
+- **Ana** (cliente): tem pedidos em vários status (`EM_PREPARO`, `EM_ENTREGA` com código de entrega visível, `ENTREGUE`, `CANCELADO`) e saldo para novos pedidos.
+- **Cliente Demonstração**: tem um pedido `AGUARDANDO_ACEITE` na Pizzaria (#10) e outro no Restaurante Demonstração (#2), prontos para o restaurante aceitar ou recusar.
+- **Motoboy**: o pedido #4 (`AGUARDANDO_RETIRADA`) fica disponível para assumir; ao entregar, informe o código que o cliente vê em "Meus Pedidos".
+- Cupons para testar: `BEMVINDO10` e `LANCHE5` (Restaurante Demonstração), `PIZZA5` e `PIZZA10` (Pizzaria).
 
 No VSCode, instale o **Extension Pack for Java** e clique em **Run** em cima do método `main`.
 
