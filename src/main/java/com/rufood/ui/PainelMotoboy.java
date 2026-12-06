@@ -192,7 +192,7 @@ public final class PainelMotoboy extends JPanel {
     private JPanel criarAbaMeusPedidos() {
         JPanel painel = new JPanel(new BorderLayout(8, 8));
         modeloMeusPedidos = new DefaultTableModel(
-                new Object[] { "Pedido", "Restaurante", "Destino", "Frete (R$)", "Situação" }, 0) {
+                new Object[] { "Pedido", "Restaurante", "Retirada", "Destino", "Frete (R$)", "Situação" }, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
@@ -350,6 +350,8 @@ public final class PainelMotoboy extends JPanel {
                 modeloMeusPedidos.addRow(new Object[] {
                         pedido.getId(),
                         pedido.getRestaurante() != null ? pedido.getRestaurante().getNome() : "-",
+                        formatarCoordenadas(pedido.getRestaurante() != null
+                                ? pedido.getRestaurante().getEndereco() : null),
                         formatarCoordenadas(pedido),
                         String.format("%.2f", pedido.getFrete()),
                         item.getSituacao()
@@ -367,6 +369,10 @@ public final class PainelMotoboy extends JPanel {
         Endereco endereco = pedido.getCliente() != null && pedido.getCliente().getEndereco() != null
                 ? pedido.getCliente().getEndereco()
                 : pedido.getEndereco();
+        return formatarCoordenadas(endereco);
+    }
+
+    private static String formatarCoordenadas(Endereco endereco) {
         return endereco == null ? "-" : "X: " + endereco.getX() + ", Y: " + endereco.getY();
     }
 
