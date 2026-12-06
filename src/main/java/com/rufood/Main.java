@@ -5,10 +5,12 @@ import java.util.List;
 
 import javax.swing.SwingUtilities;
 
+import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Endereco;
 import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
+import com.rufood.repository.UsuarioRepositorio;
 import com.rufood.service.AutenticacaoService;
 import com.rufood.service.CadastroService;
 import com.rufood.ui.JanelaPrincipal;
@@ -34,11 +36,15 @@ public class Main {
             return;
         }
 
-        // A mesma lista é usada pelo login e pelo cadastro: quem se cadastra já consegue entrar.
-        // Quando o repositório de usuários estiver ligado ao login, a lista virá do arquivo.
+        UsuarioRepositorio usuarioRepositorio = new UsuarioRepositorio();
         List<Usuario> usuarios = new ArrayList<>();
+        try {
+            usuarios.addAll(usuarioRepositorio.listar());
+        } catch (PersistenciaException e) {
+            System.err.println("Erro ao carregar usuários: " + e.getMessage());
+        }
         AutenticacaoService autenticacao = new AutenticacaoService(usuarios);
-        CadastroService cadastro = new CadastroService(usuarios);
+        CadastroService cadastro = new CadastroService(usuarios, usuarioRepositorio);
         janela.desenha();
         janela.mostrarTela(new TelaLogin(janela, autenticacao, cadastro));
     }
