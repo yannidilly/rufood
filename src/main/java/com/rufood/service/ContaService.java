@@ -104,9 +104,10 @@ public class ContaService {
                                  Endereco novoEndereco, String novoCpf)
             throws ValidacaoException, PersistenciaException {
         Usuario usuario = buscarUsuarioObrigatorio(idCliente);
-        if (!(usuario instanceof Cliente cliente)) {
+        if (!(usuario instanceof Cliente)) {
             throw new ValidacaoException("A conta informada não pertence ao perfil Cliente.");
         }
+        Cliente cliente = (Cliente) usuario;
         return editarCliente(cliente, novoNome, novoEmail, novoEndereco, novoCpf);
     }
 
@@ -132,9 +133,10 @@ public class ContaService {
                                          boolean aberto, int novoLimitePedidos)
             throws ValidacaoException, PersistenciaException {
         Usuario usuario = buscarUsuarioObrigatorio(idRestaurante);
-        if (!(usuario instanceof Restaurante restaurante)) {
+        if (!(usuario instanceof Restaurante)) {
             throw new ValidacaoException("A conta informada não pertence ao perfil Restaurante.");
         }
+        Restaurante restaurante = (Restaurante) usuario;
         return editarRestaurante(
                 restaurante, novoNome, novoEmail, novoEndereco, novoCnpj,
                 novoTipoComida, novaHoraAbertura, novaHoraFechamento, aberto, novoLimitePedidos);
@@ -171,9 +173,10 @@ public class ContaService {
                                  double novoFreteMinimo, int novoVolumeMaximo, boolean disponivel)
             throws ValidacaoException, PersistenciaException {
         Usuario usuario = buscarUsuarioObrigatorio(idMotoboy);
-        if (!(usuario instanceof Motoboy motoboy)) {
+        if (!(usuario instanceof Motoboy)) {
             throw new ValidacaoException("A conta informada não pertence ao perfil Motoboy.");
         }
+        Motoboy motoboy = (Motoboy) usuario;
         return editarMotoboy(
                 motoboy, novoNome, novoEmail, novoEndereco, novoCpf,
                 novoFreteMinimo, novoVolumeMaximo, disponivel);
@@ -276,10 +279,7 @@ public class ContaService {
         Repositorio<Usuario> repo = exigirRepositorio();
         repo.remover(usuario.getId());
 
-        Usuario logado = autenticacaoService.getUsuarioLogado();
-        if (logado != null && logado.getId() == usuario.getId()) {
-            autenticacaoService.sair();
-        }
+        autenticacaoService.removerUsuario(usuario.getId());
     }
 
     private Repositorio<Usuario> exigirRepositorio() throws PersistenciaException {

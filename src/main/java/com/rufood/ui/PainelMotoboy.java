@@ -38,6 +38,7 @@ import com.rufood.model.EntradaCardapio;
 import com.rufood.model.Motoboy;
 import com.rufood.model.Pedido;
 import com.rufood.model.Usuario;
+import com.rufood.repository.AvaliacaoRepositorio;
 import com.rufood.repository.CardapioRepositorio;
 import com.rufood.repository.CupomRepositorio;
 import com.rufood.repository.PedidoRepositorio;
@@ -360,6 +361,7 @@ public class PainelMotoboy extends JPanel {
             CardapioRepositorio cardapioRepositorio, CupomRepositorio cupomRepositorio) {
         try {
             List<Usuario> usuarios = usuarioRepositorio.listar();
+            AvaliacaoRepositorio.vincular(new AvaliacaoRepositorio().carregar(), usuarios);
             List<EntradaCardapio> cardapio = cardapioRepositorio.carregar();
             CupomService cupons = new CupomService();
             cupons.carregar(cupomRepositorio.carregar());

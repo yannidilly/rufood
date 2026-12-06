@@ -88,23 +88,26 @@ public class UsuarioRepositorio extends RepositorioArquivoPorId<Usuario> {
     }
 
     @Override
-    protected String serializar(Usuario usuario) {
+    protected String serializar(Usuario usuario) throws PersistenciaException {
         Endereco e = usuario.getEndereco();
-        if (usuario instanceof Cliente c) {
+        if (usuario instanceof Cliente) {
+            Cliente c = (Cliente) usuario;
             return LinhaArquivo.montar(CLIENTE, c.getId(), c.getNome(), c.getEmail(),
                     c.getSenha(), e.getX(), e.getY(), c.getCpf(), c.getSaldo());
         }
-        if (usuario instanceof Restaurante r) {
+        if (usuario instanceof Restaurante) {
+            Restaurante r = (Restaurante) usuario;
             return LinhaArquivo.montar(RESTAURANTE, r.getId(), r.getNome(), r.getEmail(),
                     r.getSenha(), e.getX(), e.getY(), r.getCnpj(), r.getTipoComida(),
                     r.getHoraAbertura(), r.getHoraFechamento(), r.isAberto(), r.getLimitePedidos());
         }
-        if (usuario instanceof Motoboy m) {
+        if (usuario instanceof Motoboy) {
+            Motoboy m = (Motoboy) usuario;
             return LinhaArquivo.montar(MOTOBOY, m.getId(), m.getNome(), m.getEmail(),
                     m.getSenha(), e.getX(), e.getY(), m.getCpf(), m.getFreteMinimo(),
                     m.getVolumeMaximo(), m.isDisponivel());
         }
-        throw new IllegalArgumentException(
+        throw new PersistenciaException(
                 "Perfil sem formato de arquivo: " + usuario.getClass().getSimpleName());
     }
 

@@ -31,9 +31,10 @@ public class PedidosClienteService {
                     .thenComparingInt(Pedido::getId);
 
     public List<Pedido> listar(Usuario usuario, Collection<Pedido> pedidos) throws ValidacaoException {
-        if (!(usuario instanceof Cliente cliente)) {
+        if (!(usuario instanceof Cliente)) {
             throw new ValidacaoException("Apenas usuários com perfil Cliente podem acompanhar seus pedidos.");
         }
+        Cliente cliente = (Cliente) usuario;
         if (pedidos == null) {
             return List.of();
         }

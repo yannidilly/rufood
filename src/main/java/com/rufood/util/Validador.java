@@ -1,3 +1,13 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.util;
 
 import com.rufood.exception.ValidacaoException;
@@ -21,8 +31,15 @@ public class Validador {
 
     // Erro se o valor (ex.: preço) for zero ou negativo
     public static void validarPositivo(double valor, String campo) throws ValidacaoException {
-        if (valor <= 0) {
+        if (!Double.isFinite(valor) || valor <= 0) {
             throw new ValidacaoException("O campo " + campo + " deve ser maior que zero.");
+        }
+    }
+
+    // Erro se o valor (ex.: frete mínimo, saldo inicial) for negativo ou inválido
+    public static void validarNaoNegativo(double valor, String campo) throws ValidacaoException {
+        if (!Double.isFinite(valor) || valor < 0) {
+            throw new ValidacaoException("O campo " + campo + " não pode ser negativo.");
         }
     }
 

@@ -92,7 +92,8 @@ public final class JanelaGerenciamentoConta extends JFrame {
             public Component getListCellRendererComponent(JList<?> list, Object value, int index,
                                                           boolean isSelected, boolean cellHasFocus) {
                 super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
-                if (value instanceof Usuario usuario) {
+                if (value instanceof Usuario) {
+                    Usuario usuario = (Usuario) value;
                     setText(usuario.descreverPerfil() + " (" + usuario.getEmail() + ")");
                 }
                 return this;
@@ -173,8 +174,9 @@ public final class JanelaGerenciamentoConta extends JFrame {
         public void itemStateChanged(ItemEvent evento) {
             if (!atualizandoComboProgramaticamente
                     && evento.getStateChange() == ItemEvent.SELECTED
-                    && evento.getItem() instanceof Usuario selecionado
+                    && evento.getItem() instanceof Usuario
                     && painelConta != null) {
+                Usuario selecionado = (Usuario) evento.getItem();
                 try {
                     contaService.getAutenticacaoService().entrar(selecionado.getEmail(), selecionado.getSenha());
                     painelConta.carregarDadosUsuario(selecionado);

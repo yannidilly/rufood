@@ -1,8 +1,17 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.ui;
 
 import java.awt.BorderLayout;
 import java.awt.FlowLayout;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -17,6 +26,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JSpinner;
 import javax.swing.JSplitPane;
+import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SpinnerNumberModel;
 
@@ -30,11 +40,16 @@ import com.rufood.model.Pedido;
 import com.rufood.model.Produto;
 import com.rufood.model.Restaurante;
 import com.rufood.model.RestauranteConsultavel;
+import com.rufood.model.ResumoPedido;
 import com.rufood.model.Secao;
+import com.rufood.model.Usuario;
+import com.rufood.repository.Repositorio;
 import com.rufood.service.BuscaRestauranteService.FonteRestaurantes;
+import com.rufood.service.ConfirmarPedidoService;
+import com.rufood.service.MontarPedidoService;
 import com.rufood.ui.PainelBuscaRestaurantes.CarregadorCardapio;
 
-/** Aba de montagem e envio de pedido do cliente em memória (GUI-03, aguardando serviços M5). */
+/** Aba de montagem, cupom e confirmação de pedido do cliente (CLI-03 / CLI-04 / GUI-03). */
 public class PainelNovoPedidoCliente extends JPanel {
 
     private static final class ItemCardapioCombo {
@@ -79,10 +94,15 @@ public class PainelNovoPedidoCliente extends JPanel {
     private final CarregadorCardapio carregadorCardapio;
     private final List<Pedido> pedidos;
     private final Runnable aoCriarPedido;
+    private final MontarPedidoService montarPedidoService;
+    private final ConfirmarPedidoService confirmarPedidoService;
+    private final Repositorio<Pedido> pedidoRepositorio;
+    private final Repositorio<Usuario> usuarioRepositorio;
 
     private final JComboBox<OpcaoRestaurante> comboRestaurante = new JComboBox<>();
     private final JComboBox<ItemCardapioCombo> comboProduto = new JComboBox<>();
     private final JSpinner spinnerQuantidade = new JSpinner(new SpinnerNumberModel(1, 1, 99, 1));
+    private final JTextField campoCupom = new JTextField(10);
     private final DefaultListModel<String> modeloItens = new DefaultListModel<>();
     private final JLabel labelResumo = new JLabel("Subtotal: R$ 0,00 | Frete: R$ 0,00 | Total: R$ 0,00");
     private final JLabel mensagem = new JLabel(" ");
@@ -95,12 +115,38 @@ public class PainelNovoPedidoCliente extends JPanel {
             CarregadorCardapio carregadorCardapio,
             List<Pedido> pedidos,
             Runnable aoCriarPedido) {
+        this(
+                cliente,
+                fonteRestaurantes,
+                carregadorCardapio,
+                pedidos,
+                aoCriarPedido,
+                new MontarPedidoService(List::of),
+                new ConfirmarPedidoService(),
+                null,
+                null);
+    }
+
+    public PainelNovoPedidoCliente(
+            Cliente cliente,
+            FonteRestaurantes fonteRestaurantes,
+            CarregadorCardapio carregadorCardapio,
+            List<Pedido> pedidos,
+            Runnable aoCriarPedido,
+            MontarPedidoService montarPedidoService,
+            ConfirmarPedidoService confirmarPedidoService,
+            Repositorio<Pedido> pedidoRepositorio,
+            Repositorio<Usuario> usuarioRepositorio) {
         super(new BorderLayout(8, 8));
         this.cliente = Objects.requireNonNull(cliente, "cliente");
         this.fonteRestaurantes = Objects.requireNonNull(fonteRestaurantes, "fonteRestaurantes");
         this.carregadorCardapio = carregadorCardapio;
         this.pedidos = Objects.requireNonNull(pedidos, "pedidos");
         this.aoCriarPedido = aoCriarPedido;
+        this.montarPedidoService = Objects.requireNonNull(montarPedidoService, "montarPedidoService");
+        this.confirmarPedidoService = Objects.requireNonNull(confirmarPedidoService, "confirmarPedidoService");
+        this.pedidoRepositorio = pedidoRepositorio;
+        this.usuarioRepositorio = usuarioRepositorio;
         setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
 
         add(criarPainelSelecao(), BorderLayout.NORTH);
@@ -146,6 +192,13 @@ public class PainelNovoPedidoCliente extends JPanel {
 
     private JPanel criarPainelRodape() {
         JPanel rodape = new JPanel(new BorderLayout(8, 4));
+        JPanel barraCupom = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        JButton botaoCupom = new JButton("Aplicar cupom");
+        botaoCupom.addActionListener(evento -> aplicarCupom());
+        barraCupom.add(new JLabel("Cupom:"));
+        barraCupom.add(campoCupom);
+        barraCupom.add(botaoCupom);
+
         JPanel botoes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
 
         JButton botaoLimpar = new JButton("Limpar");
@@ -156,6 +209,7 @@ public class PainelNovoPedidoCliente extends JPanel {
 
         botoes.add(botaoLimpar);
         botoes.add(botaoFinalizar);
+        rodape.add(barraCupom, BorderLayout.NORTH);
         rodape.add(mensagem, BorderLayout.CENTER);
         rodape.add(botoes, BorderLayout.EAST);
         return rodape;
@@ -165,8 +219,8 @@ public class PainelNovoPedidoCliente extends JPanel {
         comboRestaurante.removeAllItems();
         try {
             for (RestauranteConsultavel item : fonteRestaurantes.carregar()) {
-                if (item instanceof Restaurante restaurante) {
-                    comboRestaurante.addItem(new OpcaoRestaurante(restaurante));
+                if (item instanceof Restaurante) {
+                    comboRestaurante.addItem(new OpcaoRestaurante((Restaurante) item));
                 }
             }
             if (comboRestaurante.getItemCount() == 0) {
@@ -200,7 +254,11 @@ public class PainelNovoPedidoCliente extends JPanel {
             return emMemoria;
         }
         try {
-            return new ArrayList<>(carregadorCardapio.carregar(restaurante));
+            List<Secao> carregadas = new ArrayList<>(carregadorCardapio.carregar(restaurante));
+            if (!carregadas.isEmpty()) {
+                restaurante.substituirCardapio(carregadas);
+            }
+            return carregadas;
         } catch (PersistenciaException e) {
             mensagem.setText(e.getMessage());
             return List.of();
@@ -214,15 +272,29 @@ public class PainelNovoPedidoCliente extends JPanel {
             mensagem.setText("Selecione um restaurante e um produto.");
             return;
         }
-        if (pedidoAtual == null) {
-            pedidoAtual = new Pedido(cliente, cliente.getEndereco(), opcao.getRestaurante());
-        }
         int quantidade = (Integer) spinnerQuantidade.getValue();
         try {
-            pedidoAtual.addItem(new Item(escolhido.getProduto(), quantidade));
+            if (pedidoAtual == null) {
+                pedidoAtual = montarPedidoService.iniciarPedido(cliente, opcao.getRestaurante(), cliente.getEndereco());
+            }
+            montarPedidoService.adicionarItem(cliente, pedidoAtual, escolhido.getProduto(), quantidade);
             atualizarResumoPedido();
             mensagem.setText("Item adicionado ao pedido.");
-        } catch (ItemInvalidoException | RuntimeException e) {
+        } catch (ItemInvalidoException | RufoodException | RuntimeException e) {
+            mensagem.setText(e.getMessage());
+        }
+    }
+
+    private void aplicarCupom() {
+        if (pedidoAtual == null || pedidoAtual.getItens().isEmpty()) {
+            mensagem.setText("Adicione ao menos um item antes de aplicar um cupom.");
+            return;
+        }
+        try {
+            montarPedidoService.aplicarCupom(cliente, pedidoAtual, campoCupom.getText());
+            atualizarResumoPedido();
+            mensagem.setText("Cupom aplicado ao pedido.");
+        } catch (RufoodException | RuntimeException e) {
             mensagem.setText(e.getMessage());
         }
     }
@@ -233,10 +305,17 @@ public class PainelNovoPedidoCliente extends JPanel {
             return;
         }
         try {
-            pedidoAtual.confirmar(cliente, LocalDate.now());
+            confirmarPedidoService.confirmar(cliente, pedidoAtual);
+            if (pedidoRepositorio != null) {
+                pedidoRepositorio.salvar(pedidoAtual);
+            }
+            if (usuarioRepositorio != null) {
+                usuarioRepositorio.salvar(cliente);
+            }
             pedidos.add(pedidoAtual);
             mensagem.setText("Pedido #" + pedidoAtual.getId() + " enviado (" + pedidoAtual.getStatus() + ").");
             pedidoAtual = null;
+            campoCupom.setText("");
             modeloItens.clear();
             labelResumo.setText("Subtotal: R$ 0,00 | Frete: R$ 0,00 | Total: R$ 0,00");
             if (aoCriarPedido != null) {
@@ -249,6 +328,7 @@ public class PainelNovoPedidoCliente extends JPanel {
 
     private void reiniciarPedidoAtual() {
         pedidoAtual = null;
+        campoCupom.setText("");
         modeloItens.clear();
         labelResumo.setText("Subtotal: R$ 0,00 | Frete: R$ 0,00 | Total: R$ 0,00");
         mensagem.setText(" ");
@@ -261,10 +341,17 @@ public class PainelNovoPedidoCliente extends JPanel {
             modeloItens.addElement(item.getQuantidade() + "x "
                     + item.getProduto().getNome() + " - R$ " + precoItem);
         }
-        double subtotal = Math.round(pedidoAtual.getSubtotal() * 100) / 100.0;
-        double frete = Math.round(pedidoAtual.getFrete() * 100) / 100.0;
-        double total = Math.round(pedidoAtual.getTotal() * 100) / 100.0;
-        labelResumo.setText("Subtotal: R$ " + subtotal + " | Frete: R$ " + frete + " | Total: R$ " + total);
+        try {
+            ResumoPedido resumo = montarPedidoService.gerarResumo(cliente, pedidoAtual);
+            double subtotal = Math.round(resumo.getValorItens() * 100) / 100.0;
+            double desconto = Math.round(resumo.getDesconto() * 100) / 100.0;
+            double frete = Math.round(resumo.getFrete() * 100) / 100.0;
+            double total = Math.round(resumo.getTotal() * 100) / 100.0;
+            labelResumo.setText("Subtotal: R$ " + subtotal + " | Desconto: R$ " + desconto
+                    + " | Frete: R$ " + frete + " | Total: R$ " + total);
+        } catch (RufoodException e) {
+            mensagem.setText(e.getMessage());
+        }
     }
 }
 

@@ -38,6 +38,7 @@ import com.rufood.model.Produto;
 import com.rufood.model.Restaurante;
 import com.rufood.model.StatusPedido;
 import com.rufood.repository.Repositorio;
+import com.rufood.service.MotoboyService.ExtratoEntregas;
 import com.rufood.service.MotoboyService.PedidoDisponivel;
 
 class MotoboyServiceTest {
@@ -395,5 +396,22 @@ class MotoboyServiceTest {
                 () -> service.encerrarEntrega(motoboy, deOutroMotoboy, "1234", "1234"));
         assertThrows(ValidacaoException.class,
                 () -> service.encerrarEntrega(motoboy, null, "1234", "1234"));
+    }
+
+    @Test
+    void deveGerarExtratoComGorjetaEDataDeEntregaReais() throws Exception {
+        Motoboy motoboy = criarMotoboy(true, 5.0, 10);
+        Pedido entregue = criarPedidoEntregue(DESTINO_4KM, 2, motoboy);
+        AvaliacaoService avaliacaoService = new AvaliacaoService();
+        avaliacaoService.avaliar(cliente, entregue, motoboy, 5, "Excelente entrega!", 4.50);
+
+        ExtratoEntregas extrato = service.gerarExtrato(motoboy, List.of(entregue));
+
+        assertEquals(1, extrato.getItens().size());
+        assertEquals(new BigDecimal("11.00"), extrato.getItens().get(0).getFrete());
+        assertEquals(new BigDecimal("4.50"), extrato.getItens().get(0).getGorjeta());
+        assertEquals(new BigDecimal("15.50"), extrato.getItens().get(0).getTotalEntrega());
+        assertEquals(entregue.getDataEntrega(), extrato.getItens().get(0).getDataEntrega());
+        assertEquals(new BigDecimal("15.50"), extrato.getGanhoTotal());
     }
 }

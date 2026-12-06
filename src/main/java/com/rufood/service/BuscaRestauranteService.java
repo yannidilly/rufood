@@ -1,3 +1,13 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.service;
 
 import java.text.Normalizer;
@@ -48,7 +58,7 @@ public class BuscaRestauranteService {
         }
 
         public Restaurante getRestauranteSeDisponivel() {
-            return restaurante instanceof Restaurante r ? r : null;
+            return restaurante instanceof Restaurante ? (Restaurante) restaurante : null;
         }
 
         public String getNome() {
@@ -83,8 +93,8 @@ public class BuscaRestauranteService {
 
         @Override
         public String toString() {
-            String nomeExibido = restaurante instanceof Avaliavel avaliavel
-                    ? Avaliavel.formatarNomeComMedia(getNome(), avaliavel)
+            String nomeExibido = restaurante instanceof Avaliavel
+                    ? Avaliavel.formatarNomeComMedia(getNome(), (Avaliavel) restaurante)
                     : getNome();
             return nomeExibido + " - " + getTipoComida() + " [" + getSituacao() + "]";
         }
@@ -116,9 +126,10 @@ public class BuscaRestauranteService {
             if (this == o) {
                 return true;
             }
-            if (!(o instanceof RespostaBusca that)) {
+            if (!(o instanceof RespostaBusca)) {
                 return false;
             }
+            RespostaBusca that = (RespostaBusca) o;
             return Objects.equals(resultados, that.resultados) && Objects.equals(mensagem, that.mensagem);
         }
 

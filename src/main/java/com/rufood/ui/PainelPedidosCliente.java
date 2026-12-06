@@ -1,3 +1,13 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.ui;
 
 import java.awt.BorderLayout;
@@ -159,15 +169,17 @@ public class PainelPedidosCliente extends JPanel {
     }
 
     private void adicionarCodigoEntrega(Pedido pedido) {
-        if (cliente == null || pedido.getStatus() == StatusPedido.PREENCHENDO_PEDIDO
+        if (cliente == null || pedido.getCliente() == null
+                || pedido.getCliente().getId() != cliente.getId()
+                || pedido.getStatus() == StatusPedido.PREENCHENDO_PEDIDO
                 || pedido.getStatus() == StatusPedido.CANCELADO) {
             return;
         }
         try {
             String codigo = codigoEntregaService.exibirCodigoEntrega(cliente, pedido);
             modeloDetalhes.addElement("Código de entrega: " + codigo);
-        } catch (ValidacaoException | AcessoNegadoException ignored) {
-            // Apenas exibe quando o cliente solicitante é o dono do pedido.
+        } catch (ValidacaoException | AcessoNegadoException e) {
+            mensagem.setText(e.getMessage());
         }
     }
 }

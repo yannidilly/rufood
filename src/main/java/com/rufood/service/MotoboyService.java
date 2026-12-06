@@ -102,9 +102,10 @@ public class MotoboyService {
             if (this == o) {
                 return true;
             }
-            if (!(o instanceof PedidoDisponivel that)) {
+            if (!(o instanceof PedidoDisponivel)) {
                 return false;
             }
+            PedidoDisponivel that = (PedidoDisponivel) o;
             return Double.compare(that.distanciaKm, distanciaKm) == 0
                     && volume == that.volume
                     && Objects.equals(pedido, that.pedido)
@@ -180,9 +181,10 @@ public class MotoboyService {
             if (this == o) {
                 return true;
             }
-            if (!(o instanceof ItemExtratoEntrega that)) {
+            if (!(o instanceof ItemExtratoEntrega)) {
                 return false;
             }
+            ItemExtratoEntrega that = (ItemExtratoEntrega) o;
             return Objects.equals(pedido, that.pedido)
                     && Objects.equals(dataEntrega, that.dataEntrega)
                     && Objects.equals(frete, that.frete)
@@ -244,9 +246,10 @@ public class MotoboyService {
             if (this == o) {
                 return true;
             }
-            if (!(o instanceof ExtratoEntregas that)) {
+            if (!(o instanceof ExtratoEntregas)) {
                 return false;
             }
+            ExtratoEntregas that = (ExtratoEntregas) o;
             return Objects.equals(itens, that.itens)
                     && Objects.equals(ganhosDiarios, that.ganhosDiarios)
                     && Objects.equals(ganhoTotal, that.ganhoTotal);
@@ -561,9 +564,10 @@ public class MotoboyService {
             if (this == o) {
                 return true;
             }
-            if (!(o instanceof PedidoMotoboy that)) {
+            if (!(o instanceof PedidoMotoboy)) {
                 return false;
             }
+            PedidoMotoboy that = (PedidoMotoboy) o;
             return Objects.equals(pedido, that.pedido) && situacao == that.situacao;
         }
 
@@ -637,12 +641,16 @@ public class MotoboyService {
     }
 
     private BigDecimal obterGorjeta(Pedido pedido) {
-        // TODO [PLACEHOLDER - Aguardando CLI-08]: ler o valor real da gorjeta armazenada em Pedido quando o módulo de gorjeta estiver na main
-        return ZERO_MONETARIO;
+        if (pedido == null || pedido.getGorjeta() <= 0) {
+            return ZERO_MONETARIO;
+        }
+        return BigDecimal.valueOf(pedido.getGorjeta()).setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
     }
 
     private LocalDate obterDataEntrega(Pedido pedido) {
-        // TODO [PLACEHOLDER - Aguardando DOM-06/PER-03]: ler a data real de encerramento da entrega registrada em Pedido
+        if (pedido != null && pedido.getDataEntrega() != null) {
+            return pedido.getDataEntrega();
+        }
         return LocalDate.now();
     }
 }

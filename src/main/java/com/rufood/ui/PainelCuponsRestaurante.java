@@ -1,3 +1,13 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.ui;
 
 import java.awt.BorderLayout;
@@ -16,12 +26,15 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 
 import com.rufood.exception.CupomInvalidoException;
+import com.rufood.exception.PersistenciaException;
 import com.rufood.model.Cupom;
 import com.rufood.model.Restaurante;
+import com.rufood.repository.CupomRepositorio;
 import com.rufood.service.CupomService;
 
 public class PainelCuponsRestaurante extends JPanel {
     private final CupomService cupomService;
+    private final CupomRepositorio cupomRepositorio;
     private final String restauranteId;
     private final JTextField codigo = new JTextField();
     private final JTextField validade = new JTextField();
@@ -31,9 +44,15 @@ public class PainelCuponsRestaurante extends JPanel {
     private final DefaultListModel<String> cupons = new DefaultListModel<>();
 
     public PainelCuponsRestaurante(Restaurante restaurante, CupomService cupomService) {
+        this(restaurante, cupomService, null);
+    }
+
+    public PainelCuponsRestaurante(Restaurante restaurante, CupomService cupomService,
+            CupomRepositorio cupomRepositorio) {
         super(new BorderLayout(8, 8));
         this.restauranteId = String.valueOf(restaurante.getId());
         this.cupomService = cupomService;
+        this.cupomRepositorio = cupomRepositorio;
 
         JPanel formulario = new JPanel(new GridLayout(0, 2, 8, 8));
         formulario.add(new JLabel("Código"));
@@ -63,6 +82,9 @@ public class PainelCuponsRestaurante extends JPanel {
             } else {
                 cupomService.criarCupomPercentual(restauranteId, codigo.getText(), data, desconto);
             }
+            if (cupomRepositorio != null) {
+                cupomRepositorio.salvarTodos(cupomService.listarTodos());
+            }
             atualizarCupons();
             codigo.setText("");
             valor.setText("");
@@ -71,7 +93,7 @@ public class PainelCuponsRestaurante extends JPanel {
             mensagem.setText("Informe uma data válida no formato AAAA-MM-DD.");
         } catch (NumberFormatException e) {
             mensagem.setText("Informe um desconto numérico.");
-        } catch (CupomInvalidoException e) {
+        } catch (CupomInvalidoException | PersistenciaException e) {
             mensagem.setText(e.getMessage());
         }
     }

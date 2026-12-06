@@ -27,6 +27,7 @@ public class Cliente extends Usuario {
             throws ValidacaoException {
         super(nome, email, senha, endereco);
         setCpf(cpf);
+        Validador.validarNaoNegativo(saldo, "Saldo");
         this.saldo = saldo;
     }
 
@@ -34,6 +35,7 @@ public class Cliente extends Usuario {
             throws ValidacaoException {
         super(id, nome, email, senha, endereco);
         setCpf(cpf);
+        Validador.validarNaoNegativo(saldo, "Saldo");
         this.saldo = saldo;
     }
 

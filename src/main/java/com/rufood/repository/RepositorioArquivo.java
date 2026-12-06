@@ -27,7 +27,7 @@ public abstract class RepositorioArquivo<T> {
         this.arquivo = Objects.requireNonNull(arquivo, "arquivo");
     }
 
-    protected abstract String serializar(T item);
+    protected abstract String serializar(T item) throws PersistenciaException;
 
     protected abstract T desserializar(String[] campos) throws PersistenciaException;
 

@@ -348,12 +348,14 @@ public final class PainelGerenciamentoConta extends JPanel {
     }
 
     private void preencherSecaoEspecificaPorPerfil(Usuario usuario) {
-        if (usuario instanceof Cliente cliente) {
+        if (usuario instanceof Cliente) {
+            Cliente cliente = (Cliente) usuario;
             txtCpfCliente.setText(cliente.getCpf() != null ? cliente.getCpf() : "");
             txtSaldoCliente.setText(String.format(Locale.US, "R$ %.2f", cliente.getSaldo()));
             lblResumoExtraValor.setText(String.format(Locale.US, "Saldo: R$ %.2f", cliente.getSaldo()));
             cardLayoutEspecifico.show(painelCamposEspecificos, CARD_CLIENTE);
-        } else if (usuario instanceof Restaurante restaurante) {
+        } else if (usuario instanceof Restaurante) {
+            Restaurante restaurante = (Restaurante) usuario;
             txtCnpjRestaurante.setText(restaurante.getCnpj() != null ? restaurante.getCnpj() : "");
             txtTipoComida.setText(restaurante.getTipoComida() != null ? restaurante.getTipoComida() : "");
             txtHoraAbertura.setText(Integer.toString(restaurante.getHoraAbertura()));
@@ -366,7 +368,8 @@ public final class PainelGerenciamentoConta extends JPanel {
                     restaurante.calcularMediaAvaliacoes(),
                     restaurante.isAberto() ? "Aberto" : "Fechado"));
             cardLayoutEspecifico.show(painelCamposEspecificos, CARD_RESTAURANTE);
-        } else if (usuario instanceof Motoboy motoboy) {
+        } else if (usuario instanceof Motoboy) {
+            Motoboy motoboy = (Motoboy) usuario;
             txtCpfMotoboy.setText(motoboy.getCpf() != null ? motoboy.getCpf() : "");
             txtFreteMinimo.setText(String.format(Locale.US, "%.2f", motoboy.getFreteMinimo()));
             txtVolumeMaximo.setText(Integer.toString(motoboy.getVolumeMaximo()));
@@ -484,14 +487,16 @@ public final class PainelGerenciamentoConta extends JPanel {
                 String email = txtEmail.getText();
                 Usuario atualizado;
 
-                if (usuarioAtual instanceof Cliente cliente) {
+                if (usuarioAtual instanceof Cliente) {
+                    Cliente cliente = (Cliente) usuarioAtual;
                     atualizado = contaService.editarCliente(
                             cliente,
                             nome,
                             email,
                             novoEndereco,
                             txtCpfCliente.getText());
-                } else if (usuarioAtual instanceof Restaurante restaurante) {
+                } else if (usuarioAtual instanceof Restaurante) {
+                    Restaurante restaurante = (Restaurante) usuarioAtual;
                     int horaAbertura = converterInteiroCampo(txtHoraAbertura.getText(), "Hora de abertura");
                     int horaFechamento = converterInteiroCampo(txtHoraFechamento.getText(), "Hora de fechamento");
                     int limitePedidos = converterInteiroCampo(txtLimitePedidos.getText(), "Limite de pedidos");
@@ -506,7 +511,8 @@ public final class PainelGerenciamentoConta extends JPanel {
                             horaFechamento,
                             chkRestauranteAberto.isSelected(),
                             limitePedidos);
-                } else if (usuarioAtual instanceof Motoboy motoboy) {
+                } else if (usuarioAtual instanceof Motoboy) {
+                    Motoboy motoboy = (Motoboy) usuarioAtual;
                     double freteMinimo = converterDecimalCampo(txtFreteMinimo.getText(), "Frete mínimo");
                     int volumeMaximo = converterInteiroCampo(txtVolumeMaximo.getText(), "Volume máximo");
                     atualizado = contaService.editarMotoboy(

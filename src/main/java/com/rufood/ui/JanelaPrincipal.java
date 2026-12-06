@@ -21,6 +21,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
+import com.rufood.exception.PersistenciaException;
 import com.rufood.model.Cliente;
 import com.rufood.model.Motoboy;
 import com.rufood.model.Restaurante;
@@ -42,7 +43,8 @@ public class JanelaPrincipal {
     private ContaService contaService;
     private AutenticacaoService autenticacaoService;
     private CadastroService cadastroService;
-    private final CupomService cupons = new CupomService();
+    private final CupomRepositorio cupomRepositorio = new CupomRepositorio();
+    private final CupomService cupons = carregarCupons(cupomRepositorio);
 
     public JanelaPrincipal() {
         this(null);
@@ -80,11 +82,14 @@ public class JanelaPrincipal {
     // Navegação por perfil integrada ao gerenciamento de conta (GUI-06)
     public void abrirAreaDoUsuario(Usuario usuario) {
         JPanel conteudo;
-        if (usuario instanceof Restaurante restaurante) {
-            conteudo = new PainelRestaurante(restaurante, cupons);
-        } else if (usuario instanceof Cliente cliente) {
+        if (usuario instanceof Restaurante) {
+            Restaurante restaurante = (Restaurante) usuario;
+            conteudo = new PainelRestaurante(restaurante, cupons, cupomRepositorio);
+        } else if (usuario instanceof Cliente) {
+            Cliente cliente = (Cliente) usuario;
             conteudo = new PainelCliente(cliente);
-        } else if (usuario instanceof Motoboy motoboy) {
+        } else if (usuario instanceof Motoboy) {
+            Motoboy motoboy = (Motoboy) usuario;
             conteudo = new PainelMotoboy(motoboy);
         } else {
             JPanel painel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
@@ -148,5 +153,15 @@ public class JanelaPrincipal {
         JPanel painel = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 24));
         painel.add(new JLabel("Conta removida com sucesso. Sessão encerrada."));
         mostrarTela(painel);
+    }
+
+    private static CupomService carregarCupons(CupomRepositorio repositorio) {
+        CupomService service = new CupomService();
+        try {
+            service.carregar(repositorio.carregar());
+        } catch (PersistenciaException e) {
+            System.err.println("Erro ao carregar cupons: " + e.getMessage());
+        }
+        return service;
     }
 }

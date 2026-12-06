@@ -1,3 +1,13 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.ui;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -254,8 +264,8 @@ class PainelClienteTest {
             if (tipo.isInstance(componente)) {
                 encontrados.add(tipo.cast(componente));
             }
-            if (componente instanceof Container interno) {
-                encontrados.addAll(buscar(interno, tipo));
+            if (componente instanceof Container) {
+                encontrados.addAll(buscar((Container) componente, tipo));
             }
         }
         return encontrados;

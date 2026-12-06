@@ -1,3 +1,13 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -77,6 +87,22 @@ class PedidosRestauranteServiceTest {
         assertEquals(StatusPedido.CANCELADO, recusado.getStatus());
         // Só o pedido recusado devolve o valor: o aceito continua pago
         assertEquals(saldoAposConfirmar + recusado.getValorCobrado(), cliente.getSaldo(), 0.0001);
+    }
+
+    @Test
+    void deveMarcarPedidoEmPreparoComoProntoParaRetirada() throws Exception {
+        Endereco endereco = new Endereco(2, 3);
+        Restaurante restaurante = restaurante(25, endereco);
+        Cliente cliente = new Cliente("Cliente", "c25@example.com", "", endereco, "52998224725", 200);
+        PedidosRestauranteService servico = new PedidosRestauranteService();
+
+        Pedido pedido = novoPedido(restaurante, endereco, cliente);
+        pedido.confirmar(cliente, LocalDate.now());
+        servico.aceitar(restaurante, pedido);
+        servico.marcarProntoParaRetirada(restaurante, pedido);
+
+        assertEquals(StatusPedido.AGUARDANDO_RETIRADA, pedido.getStatus());
+        assertThrows(ValidacaoException.class, () -> servico.marcarProntoParaRetirada(restaurante, pedido));
     }
 
     @Test

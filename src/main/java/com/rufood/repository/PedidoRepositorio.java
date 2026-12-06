@@ -1,3 +1,13 @@
+/*
+ * Autores
+ * Bernardo Guimarães Paio Martins (202535042)
+ * Davi Henrique Da Costa Santos (202565136AC)
+ * Marcos César Castilhos Zamboni (202565192AB)
+ * Diego Gilberto Marques (202565516B)
+ * Mariana Silva Piffano (202565610C)
+ * Yanni Abritta Brito Dilly (202565107AC)
+ * Davi Reis Ciribelli (202465105A)
+ */
 package com.rufood.repository;
 
 import com.rufood.exception.PersistenciaException;
@@ -17,6 +27,7 @@ import com.rufood.service.CupomService;
 import com.rufood.util.LinhaArquivo;
 
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -27,7 +38,8 @@ import java.util.Set;
 
 public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
 
-    private static final int CAMPOS = 10;
+    private static final int CAMPOS_LEGADO = 10;
+    private static final int CAMPOS = 12;
 
     private final Collection<? extends Usuario> usuarios;
     private final Collection<? extends EntradaCardapio> cardapio;
@@ -84,26 +96,27 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
     }
 
     @Override
-    protected String serializar(Pedido p) {
+    protected String serializar(Pedido p) throws PersistenciaException {
         return LinhaArquivo.montar(p.getId(), p.getCliente().getId(), p.getRestaurante().getId(),
                 p.getMotoboy() == null ? 0 : p.getMotoboy().getId(),
                 p.getSituacao().getStatus().name(),
                 p.getCupom() == null ? "" : p.getCupom().getCodigo(),
                 p.getEndereco().getX(), p.getEndereco().getY(), codigoEntregaParaSalvar(p),
-                p.getValorCobrado());
+                p.getValorCobrado(), p.getGorjeta(),
+                p.getDataEntrega() == null ? "" : p.getDataEntrega().toString());
     }
 
-    private String codigoEntregaParaSalvar(Pedido pedido) {
+    private String codigoEntregaParaSalvar(Pedido pedido) throws PersistenciaException {
         try {
             return pedido.getCodigoEntrega(pedido.getCliente());
         } catch (AcessoNegadoException e) {
-            throw new IllegalStateException("Não foi possível acessar o código do pedido para persistência.", e);
+            throw new PersistenciaException("Não foi possível acessar o código do pedido para persistência.", e);
         }
     }
 
     @Override
     protected Pedido desserializar(String[] campos) throws PersistenciaException {
-        if (campos.length != CAMPOS) {
+        if (campos.length != CAMPOS && campos.length != CAMPOS_LEGADO) {
             throw new PersistenciaException(
                     "esperados " + CAMPOS + " campos, encontrados " + campos.length);
         }
@@ -127,9 +140,11 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
         List<Item> itens = itensPorPedido.getOrDefault(id, List.of());
 
         double valorCobrado = Double.parseDouble(campos[9]);
+        double gorjeta = campos.length == CAMPOS && !campos[10].isEmpty() ? Double.parseDouble(campos[10]) : 0.0;
+        LocalDate dataEntrega = campos.length == CAMPOS && !campos[11].isEmpty() ? LocalDate.parse(campos[11]) : null;
 
         return new Pedido(id, entrega, motoboy, cliente, cupom, restaurante, itens,
-                new SituacaoPedido(status), campos[8], valorCobrado);
+                new SituacaoPedido(status), campos[8], valorCobrado, gorjeta, dataEntrega);
     }
 
     private <U extends Usuario> U buscarUsuario(Class<U> tipo, int id, String papel)
