@@ -19,6 +19,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.ValidacaoException;
@@ -34,37 +35,234 @@ import com.rufood.repository.Repositorio;
  */
 public class MotoboyService {
 
+    private static final int ESCALA_MONETARIA = 2;
+    private static final BigDecimal ZERO_MONETARIO = BigDecimal.ZERO.setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
+
     /**
      * Resumo imutável de um pedido disponível para retirada e entrega pelo motoboy.
      */
-    public record PedidoDisponivel(
-            Pedido pedido,
-            String nomeRestaurante,
-            Endereco enderecoRetirada,
-            Endereco enderecoDestino,
-            double distanciaKm,
-            BigDecimal frete,
-            int volume) {
+    public static final class PedidoDisponivel {
+        private final Pedido pedido;
+        private final String nomeRestaurante;
+        private final Endereco enderecoRetirada;
+        private final Endereco enderecoDestino;
+        private final double distanciaKm;
+        private final BigDecimal frete;
+        private final int volume;
+
+        public PedidoDisponivel(
+                Pedido pedido,
+                String nomeRestaurante,
+                Endereco enderecoRetirada,
+                Endereco enderecoDestino,
+                double distanciaKm,
+                BigDecimal frete,
+                int volume) {
+            this.pedido = pedido;
+            this.nomeRestaurante = nomeRestaurante;
+            this.enderecoRetirada = enderecoRetirada;
+            this.enderecoDestino = enderecoDestino;
+            this.distanciaKm = distanciaKm;
+            this.frete = (frete != null) ? frete.setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP) : ZERO_MONETARIO;
+            this.volume = volume;
+        }
+
+        public Pedido getPedido() {
+            return pedido;
+        }
+
+        public String getNomeRestaurante() {
+            return nomeRestaurante;
+        }
+
+        public Endereco getEnderecoRetirada() {
+            return enderecoRetirada;
+        }
+
+        public Endereco getEnderecoDestino() {
+            return enderecoDestino;
+        }
+
+        public double getDistanciaKm() {
+            return distanciaKm;
+        }
+
+        public BigDecimal getFrete() {
+            return frete;
+        }
+
+        public int getVolume() {
+            return volume;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof PedidoDisponivel that)) {
+                return false;
+            }
+            return Double.compare(that.distanciaKm, distanciaKm) == 0
+                    && volume == that.volume
+                    && Objects.equals(pedido, that.pedido)
+                    && Objects.equals(nomeRestaurante, that.nomeRestaurante)
+                    && Objects.equals(enderecoRetirada, that.enderecoRetirada)
+                    && Objects.equals(enderecoDestino, that.enderecoDestino)
+                    && Objects.equals(frete, that.frete);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(pedido, nomeRestaurante, enderecoRetirada, enderecoDestino, distanciaKm, frete, volume);
+        }
+
+        @Override
+        public String toString() {
+            return "PedidoDisponivel{"
+                    + "nomeRestaurante='" + nomeRestaurante + '\''
+                    + ", distanciaKm=" + distanciaKm
+                    + ", frete=" + frete
+                    + ", volume=" + volume
+                    + '}';
+        }
     }
 
     /**
      * Item detalhado de uma entrega finalizada no extrato do motoboy.
      */
-    public record ItemExtratoEntrega(
-            Pedido pedido,
-            LocalDate dataEntrega,
-            BigDecimal frete,
-            BigDecimal gorjeta,
-            BigDecimal totalEntrega) {
+    public static final class ItemExtratoEntrega {
+        private final Pedido pedido;
+        private final LocalDate dataEntrega;
+        private final BigDecimal frete;
+        private final BigDecimal gorjeta;
+        private final BigDecimal totalEntrega;
+
+        public ItemExtratoEntrega(
+                Pedido pedido,
+                LocalDate dataEntrega,
+                BigDecimal frete,
+                BigDecimal gorjeta,
+                BigDecimal totalEntrega) {
+            this.pedido = pedido;
+            this.dataEntrega = dataEntrega;
+            this.frete = (frete != null) ? frete.setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP) : ZERO_MONETARIO;
+            this.gorjeta = (gorjeta != null) ? gorjeta.setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP) : ZERO_MONETARIO;
+            this.totalEntrega = (totalEntrega != null)
+                    ? totalEntrega.setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP)
+                    : this.frete.add(this.gorjeta).setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
+        }
+
+        public Pedido getPedido() {
+            return pedido;
+        }
+
+        public LocalDate getDataEntrega() {
+            return dataEntrega;
+        }
+
+        public BigDecimal getFrete() {
+            return frete;
+        }
+
+        public BigDecimal getGorjeta() {
+            return gorjeta;
+        }
+
+        public BigDecimal getTotalEntrega() {
+            return totalEntrega;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof ItemExtratoEntrega that)) {
+                return false;
+            }
+            return Objects.equals(pedido, that.pedido)
+                    && Objects.equals(dataEntrega, that.dataEntrega)
+                    && Objects.equals(frete, that.frete)
+                    && Objects.equals(gorjeta, that.gorjeta)
+                    && Objects.equals(totalEntrega, that.totalEntrega);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(pedido, dataEntrega, frete, gorjeta, totalEntrega);
+        }
+
+        @Override
+        public String toString() {
+            return "ItemExtratoEntrega{"
+                    + "dataEntrega=" + dataEntrega
+                    + ", frete=" + frete
+                    + ", gorjeta=" + gorjeta
+                    + ", totalEntrega=" + totalEntrega
+                    + '}';
+        }
     }
 
     /**
      * Extrato consolidado de entregas do motoboy, com ganhos diários e ganho total.
      */
-    public record ExtratoEntregas(
-            List<ItemExtratoEntrega> itens,
-            Map<LocalDate, BigDecimal> ganhosDiarios,
-            BigDecimal ganhoTotal) {
+    public static final class ExtratoEntregas {
+        private final List<ItemExtratoEntrega> itens;
+        private final Map<LocalDate, BigDecimal> ganhosDiarios;
+        private final BigDecimal ganhoTotal;
+
+        public ExtratoEntregas(
+                List<ItemExtratoEntrega> itens,
+                Map<LocalDate, BigDecimal> ganhosDiarios,
+                BigDecimal ganhoTotal) {
+            this.itens = (itens != null) ? List.copyOf(itens) : List.of();
+            this.ganhosDiarios = (ganhosDiarios != null)
+                    ? Collections.unmodifiableMap(new LinkedHashMap<>(ganhosDiarios))
+                    : Map.of();
+            this.ganhoTotal = (ganhoTotal != null)
+                    ? ganhoTotal.setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP)
+                    : ZERO_MONETARIO;
+        }
+
+        public List<ItemExtratoEntrega> getItens() {
+            return itens;
+        }
+
+        public Map<LocalDate, BigDecimal> getGanhosDiarios() {
+            return ganhosDiarios;
+        }
+
+        public BigDecimal getGanhoTotal() {
+            return ganhoTotal;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof ExtratoEntregas that)) {
+                return false;
+            }
+            return Objects.equals(itens, that.itens)
+                    && Objects.equals(ganhosDiarios, that.ganhosDiarios)
+                    && Objects.equals(ganhoTotal, that.ganhoTotal);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(itens, ganhosDiarios, ganhoTotal);
+        }
+
+        @Override
+        public String toString() {
+            return "ExtratoEntregas{"
+                    + "itens=" + itens.size()
+                    + ", ganhosDiarios=" + ganhosDiarios
+                    + ", ganhoTotal=" + ganhoTotal
+                    + '}';
+        }
     }
 
     /**
@@ -193,7 +391,7 @@ public class MotoboyService {
         Endereco enderecoRetirada = pedido.getRestaurante().getEndereco();
         Endereco enderecoDestino = pedido.getEndereco();
         double distanciaKm = Endereco.calculaDistanciaEmKm(enderecoRetirada, enderecoDestino);
-        BigDecimal frete = BigDecimal.valueOf(pedido.getFrete()).setScale(2, RoundingMode.HALF_UP);
+        BigDecimal frete = BigDecimal.valueOf(pedido.getFrete()).setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
         return new PedidoDisponivel(
                 pedido,
                 pedido.getRestaurante().getNome(),
@@ -218,33 +416,31 @@ public class MotoboyService {
         Motoboy motoboy = (Motoboy) usuario;
 
         if (pedidos == null) {
-            return new ExtratoEntregas(List.of(), Map.of(), BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP));
+            return new ExtratoEntregas(List.of(), Map.of(), ZERO_MONETARIO);
         }
 
         List<ItemExtratoEntrega> itens = new ArrayList<>();
         Map<LocalDate, BigDecimal> ganhosDiarios = new LinkedHashMap<>();
-        BigDecimal ganhoTotal = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        BigDecimal ganhoTotal = ZERO_MONETARIO;
 
         for (Pedido pedido : pedidos) {
             if (pedido == null || pedido.getStatus() != StatusPedido.ENTREGUE
-                    || !motoboy.equals(pedido.getMotoboy())) {
+                    || pedido.getMotoboy() == null
+                    || pedido.getMotoboy().getId() != motoboy.getId()) {
                 continue;
             }
 
-            BigDecimal frete = BigDecimal.valueOf(pedido.getFrete()).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal frete = BigDecimal.valueOf(pedido.getFrete()).setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
             BigDecimal gorjeta = obterGorjeta(pedido);
             LocalDate dataEntrega = obterDataEntrega(pedido);
-            BigDecimal totalEntrega = frete.add(gorjeta).setScale(2, RoundingMode.HALF_UP);
+            BigDecimal totalEntrega = frete.add(gorjeta).setScale(ESCALA_MONETARIA, RoundingMode.HALF_UP);
 
             itens.add(new ItemExtratoEntrega(pedido, dataEntrega, frete, gorjeta, totalEntrega));
             ganhosDiarios.merge(dataEntrega, totalEntrega, BigDecimal::add);
             ganhoTotal = ganhoTotal.add(totalEntrega);
         }
 
-        return new ExtratoEntregas(
-                List.copyOf(itens),
-                Collections.unmodifiableMap(ganhosDiarios),
-                ganhoTotal.setScale(2, RoundingMode.HALF_UP));
+        return new ExtratoEntregas(itens, ganhosDiarios, ganhoTotal);
     }
 
     /**
@@ -266,12 +462,12 @@ public class MotoboyService {
     }
 
     private BigDecimal obterGorjeta(Pedido pedido) {
-        
-        return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        // TODO [PLACEHOLDER - Aguardando CLI-08]: ler o valor real da gorjeta armazenada em Pedido quando o módulo de gorjeta estiver na main
+        return ZERO_MONETARIO;
     }
 
     private LocalDate obterDataEntrega(Pedido pedido) {
-
+        // TODO [PLACEHOLDER - Aguardando DOM-06/PER-03]: ler a data real de encerramento da entrega registrada em Pedido
         return LocalDate.now();
     }
 }

@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -37,6 +38,7 @@ import com.rufood.model.Restaurante;
 import com.rufood.model.StatusPedido;
 import com.rufood.repository.Repositorio;
 import com.rufood.service.MotoboyService.ExtratoEntregas;
+import com.rufood.service.MotoboyService.ItemExtratoEntrega;
 import com.rufood.service.MotoboyService.PedidoDisponivel;
 
 class MotoboyServiceTest {
@@ -125,13 +127,13 @@ class MotoboyServiceTest {
 
         assertEquals(1, resultado.size());
         PedidoDisponivel resumo = resultado.get(0);
-        assertSame(pedido, resumo.pedido());
-        assertEquals("Restaurante Central", resumo.nomeRestaurante());
-        assertSame(ORIGEM, resumo.enderecoRetirada());
-        assertSame(DESTINO_4KM, resumo.enderecoDestino());
-        assertEquals(4.0, resumo.distanciaKm(), 0.0001);
-        assertEquals(new BigDecimal("11.00"), resumo.frete());
-        assertEquals(3, resumo.volume());
+        assertSame(pedido, resumo.getPedido());
+        assertEquals("Restaurante Central", resumo.getNomeRestaurante());
+        assertSame(ORIGEM, resumo.getEnderecoRetirada());
+        assertSame(DESTINO_4KM, resumo.getEnderecoDestino());
+        assertEquals(4.0, resumo.getDistanciaKm(), 0.0001);
+        assertEquals(new BigDecimal("11.00"), resumo.getFrete());
+        assertEquals(3, resumo.getVolume());
     }
 
     @Test
@@ -195,8 +197,8 @@ class MotoboyServiceTest {
         List<PedidoDisponivel> resultado = service.listarPedidosDisponiveis(motoboy, List.of(noLimite));
 
         assertEquals(1, resultado.size());
-        assertEquals(new BigDecimal("8.00"), resultado.get(0).frete());
-        assertEquals(5, resultado.get(0).volume());
+        assertEquals(new BigDecimal("8.00"), resultado.get(0).getFrete());
+        assertEquals(5, resultado.get(0).getVolume());
     }
 
     @Test
@@ -242,7 +244,7 @@ class MotoboyServiceTest {
         List<PedidoDisponivel> resultado = service.listarPedidosDisponiveis(motoboy, repositorio);
 
         assertEquals(1, resultado.size());
-        assertSame(pedido, resultado.get(0).pedido());
+        assertSame(pedido, resultado.get(0).getPedido());
     }
 
     @Test
@@ -300,12 +302,12 @@ class MotoboyServiceTest {
     void deveSalvarPedidoNoRepositorioAoAssumirEntrega() throws RufoodException, ItemInvalidoException {
         Motoboy motoboy = criarMotoboy(true, 8.0, 5);
         Pedido pedido = criarPedidoAguardandoRetirada(DESTINO_4KM, 2);
-        final Pedido[] salvo = new Pedido[1];
+        List<Pedido> salvos = new ArrayList<>();
 
         Repositorio<Pedido> repositorio = new Repositorio<>() {
             @Override
             public void salvar(Pedido objeto) throws PersistenciaException {
-                salvo[0] = objeto;
+                salvos.add(objeto);
             }
 
             @Override
@@ -325,7 +327,8 @@ class MotoboyServiceTest {
 
         service.assumirEntrega(motoboy, pedido, repositorio);
 
-        assertSame(pedido, salvo[0]);
+        assertEquals(1, salvos.size());
+        assertSame(pedido, salvos.get(0));
         assertEquals(StatusPedido.EM_ENTREGA, pedido.getStatus());
         assertSame(motoboy, pedido.getMotoboy());
     }
@@ -343,9 +346,16 @@ class MotoboyServiceTest {
         ExtratoEntregas extrato = service.gerarExtrato(
                 motoboy, List.of(entrega1, entrega2, emEntrega, outro));
 
-        assertEquals(2, extrato.itens().size());
-        assertEquals(new BigDecimal("19.00"), extrato.ganhoTotal());
-        assertEquals(new BigDecimal("19.00"), extrato.ganhosDiarios().get(LocalDate.now()));
+        assertEquals(2, extrato.getItens().size());
+        ItemExtratoEntrega primeiro = extrato.getItens().get(0);
+        assertSame(entrega1, primeiro.getPedido());
+        assertEquals(LocalDate.now(), primeiro.getDataEntrega());
+        assertEquals(new BigDecimal("11.00"), primeiro.getFrete());
+        assertEquals(new BigDecimal("0.00"), primeiro.getGorjeta());
+        assertEquals(new BigDecimal("11.00"), primeiro.getTotalEntrega());
+
+        assertEquals(new BigDecimal("19.00"), extrato.getGanhoTotal());
+        assertEquals(new BigDecimal("19.00"), extrato.getGanhosDiarios().get(LocalDate.now()));
     }
 
     @Test
@@ -354,9 +364,9 @@ class MotoboyServiceTest {
 
         ExtratoEntregas extrato = service.gerarExtrato(motoboy, List.of());
 
-        assertTrue(extrato.itens().isEmpty());
-        assertTrue(extrato.ganhosDiarios().isEmpty());
-        assertEquals(new BigDecimal("0.00"), extrato.ganhoTotal());
+        assertTrue(extrato.getItens().isEmpty());
+        assertTrue(extrato.getGanhosDiarios().isEmpty());
+        assertEquals(new BigDecimal("0.00"), extrato.getGanhoTotal());
     }
 
     @Test
@@ -386,8 +396,8 @@ class MotoboyServiceTest {
 
         ExtratoEntregas extrato = service.gerarExtrato(motoboy, repositorio);
 
-        assertEquals(1, extrato.itens().size());
-        assertEquals(new BigDecimal("11.00"), extrato.ganhoTotal());
+        assertEquals(1, extrato.getItens().size());
+        assertEquals(new BigDecimal("11.00"), extrato.getGanhoTotal());
     }
 
     @Test
