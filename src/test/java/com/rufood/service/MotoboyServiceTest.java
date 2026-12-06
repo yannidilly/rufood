@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -125,13 +126,13 @@ class MotoboyServiceTest {
 
         assertEquals(1, resultado.size());
         PedidoDisponivel resumo = resultado.get(0);
-        assertSame(pedido, resumo.pedido());
-        assertEquals("Restaurante Central", resumo.nomeRestaurante());
-        assertSame(ORIGEM, resumo.enderecoRetirada());
-        assertSame(DESTINO_4KM, resumo.enderecoDestino());
-        assertEquals(4.0, resumo.distanciaKm(), 0.0001);
-        assertEquals(new BigDecimal("11.00"), resumo.frete());
-        assertEquals(3, resumo.volume());
+        assertSame(pedido, resumo.getPedido());
+        assertEquals("Restaurante Central", resumo.getNomeRestaurante());
+        assertSame(ORIGEM, resumo.getEnderecoRetirada());
+        assertSame(DESTINO_4KM, resumo.getEnderecoDestino());
+        assertEquals(4.0, resumo.getDistanciaKm(), 0.0001);
+        assertEquals(new BigDecimal("11.00"), resumo.getFrete());
+        assertEquals(3, resumo.getVolume());
     }
 
     @Test
@@ -195,8 +196,8 @@ class MotoboyServiceTest {
         List<PedidoDisponivel> resultado = service.listarPedidosDisponiveis(motoboy, List.of(noLimite));
 
         assertEquals(1, resultado.size());
-        assertEquals(new BigDecimal("8.00"), resultado.get(0).frete());
-        assertEquals(5, resultado.get(0).volume());
+        assertEquals(new BigDecimal("8.00"), resultado.get(0).getFrete());
+        assertEquals(5, resultado.get(0).getVolume());
     }
 
     @Test
@@ -242,7 +243,7 @@ class MotoboyServiceTest {
         List<PedidoDisponivel> resultado = service.listarPedidosDisponiveis(motoboy, repositorio);
 
         assertEquals(1, resultado.size());
-        assertSame(pedido, resultado.get(0).pedido());
+        assertSame(pedido, resultado.get(0).getPedido());
     }
 
     @Test
@@ -300,12 +301,12 @@ class MotoboyServiceTest {
     void deveSalvarPedidoNoRepositorioAoAssumirEntrega() throws RufoodException, ItemInvalidoException {
         Motoboy motoboy = criarMotoboy(true, 8.0, 5);
         Pedido pedido = criarPedidoAguardandoRetirada(DESTINO_4KM, 2);
-        final Pedido[] salvo = new Pedido[1];
+        List<Pedido> salvos = new ArrayList<>();
 
         Repositorio<Pedido> repositorio = new Repositorio<>() {
             @Override
             public void salvar(Pedido objeto) throws PersistenciaException {
-                salvo[0] = objeto;
+                salvos.add(objeto);
             }
 
             @Override
@@ -325,7 +326,8 @@ class MotoboyServiceTest {
 
         service.assumirEntrega(motoboy, pedido, repositorio);
 
-        assertSame(pedido, salvo[0]);
+        assertEquals(1, salvos.size());
+        assertSame(pedido, salvos.get(0));
         assertEquals(StatusPedido.EM_ENTREGA, pedido.getStatus());
         assertSame(motoboy, pedido.getMotoboy());
     }
@@ -334,12 +336,12 @@ class MotoboyServiceTest {
     void deveEncerrarEntregaComCodigoCorretoESalvarNoRepositorio() throws RufoodException, ItemInvalidoException {
         Motoboy motoboy = criarMotoboy(true, 8.0, 5);
         Pedido pedido = criarPedidoEmEntrega(DESTINO_4KM, 2, motoboy);
-        final Pedido[] salvo = new Pedido[1];
+        List<Pedido> salvos = new ArrayList<>();
 
         Repositorio<Pedido> repositorio = new Repositorio<>() {
             @Override
             public void salvar(Pedido objeto) throws PersistenciaException {
-                salvo[0] = objeto;
+                salvos.add(objeto);
             }
 
             @Override
@@ -359,7 +361,9 @@ class MotoboyServiceTest {
 
         service.encerrarEntrega(motoboy, pedido, "1234", "1234", repositorio);
 
-        assertSame(pedido, salvo[0]);
+        assertEquals(1, salvos.size());
+        assertSame(pedido, salvos.get(0));
+        assertEquals(StatusPedido.ENTREGUE, pedido.getStatus());
     }
 
     @Test

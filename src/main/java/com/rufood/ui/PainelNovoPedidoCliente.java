@@ -37,14 +37,36 @@ import com.rufood.ui.PainelBuscaRestaurantes.CarregadorCardapio;
 /** Aba de montagem e envio de pedido do cliente em memória (GUI-03, aguardando serviços M5). */
 public class PainelNovoPedidoCliente extends JPanel {
 
-    private record ItemCardapioCombo(Produto produto, String rotulo) {
+    private static final class ItemCardapioCombo {
+        private final Produto produto;
+        private final String rotulo;
+
+        private ItemCardapioCombo(Produto produto, String rotulo) {
+            this.produto = produto;
+            this.rotulo = rotulo;
+        }
+
+        private Produto getProduto() {
+            return produto;
+        }
+
         @Override
         public String toString() {
             return rotulo;
         }
     }
 
-    private record OpcaoRestaurante(Restaurante restaurante) {
+    private static final class OpcaoRestaurante {
+        private final Restaurante restaurante;
+
+        private OpcaoRestaurante(Restaurante restaurante) {
+            this.restaurante = restaurante;
+        }
+
+        private Restaurante getRestaurante() {
+            return restaurante;
+        }
+
         @Override
         public String toString() {
             return Avaliavel.formatarNomeComMedia(restaurante.getNome(), restaurante)
@@ -163,7 +185,7 @@ public class PainelNovoPedidoCliente extends JPanel {
         if (opcao == null) {
             return;
         }
-        for (Secao secao : obterSecoes(opcao.restaurante())) {
+        for (Secao secao : obterSecoes(opcao.getRestaurante())) {
             for (Produto produto : secao.getProdutos()) {
                 double preco = Math.round(produto.getPreco() * 100) / 100.0;
                 String rotulo = secao.getNome() + " - " + produto.getNome() + " (R$ " + preco + ")";
@@ -193,11 +215,11 @@ public class PainelNovoPedidoCliente extends JPanel {
             return;
         }
         if (pedidoAtual == null) {
-            pedidoAtual = new Pedido(cliente, cliente.getEndereco(), opcao.restaurante());
+            pedidoAtual = new Pedido(cliente, cliente.getEndereco(), opcao.getRestaurante());
         }
         int quantidade = (Integer) spinnerQuantidade.getValue();
         try {
-            pedidoAtual.addItem(new Item(escolhido.produto(), quantidade));
+            pedidoAtual.addItem(new Item(escolhido.getProduto(), quantidade));
             atualizarResumoPedido();
             mensagem.setText("Item adicionado ao pedido.");
         } catch (ItemInvalidoException | RuntimeException e) {

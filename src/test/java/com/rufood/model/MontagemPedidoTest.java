@@ -266,10 +266,10 @@ class MontagemPedidoTest {
 
         assertEquals(2, resumo.getLinhas().size());
         ResumoPedido.LinhaResumo primeira = resumo.getLinhas().get(0);
-        assertEquals("Prato feito", primeira.produto());
-        assertEquals(2, primeira.quantidade());
-        assertEquals(20.0, primeira.precoUnitario(), TOLERANCIA);
-        assertEquals(40.0, primeira.subtotal(), TOLERANCIA);
+        assertEquals("Prato feito", primeira.getProduto());
+        assertEquals(2, primeira.getQuantidade());
+        assertEquals(20.0, primeira.getPrecoUnitario(), TOLERANCIA);
+        assertEquals(40.0, primeira.getSubtotal(), TOLERANCIA);
         assertEquals(47.5, resumo.getValorItens(), TOLERANCIA);
         assertTrue(resumo.temCupom());
         assertEquals("RU10", resumo.getCodigoCupom());

@@ -45,6 +45,7 @@ public class Main {
         }
         AutenticacaoService autenticacao = new AutenticacaoService(usuarios);
         CadastroService cadastro = new CadastroService(usuarios, usuarioRepositorio);
+        janela.configurarFluxoLogin(autenticacao, cadastro);
         janela.desenha();
         janela.mostrarTela(new TelaLogin(janela, autenticacao, cadastro));
     }

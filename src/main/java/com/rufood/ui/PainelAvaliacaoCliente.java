@@ -42,7 +42,17 @@ public class PainelAvaliacaoCliente extends JPanel {
         }
     }
 
-    private record OpcaoPedidoEntregue(Pedido pedido) {
+    private static final class OpcaoPedidoEntregue {
+        private final Pedido pedido;
+
+        private OpcaoPedidoEntregue(Pedido pedido) {
+            this.pedido = pedido;
+        }
+
+        private Pedido getPedido() {
+            return pedido;
+        }
+
         @Override
         public String toString() {
             return "Pedido #" + pedido.getId() + " - "
@@ -131,7 +141,7 @@ public class PainelAvaliacaoCliente extends JPanel {
             mensagem.setText("Nenhum pedido entregue selecionado.");
             return;
         }
-        Pedido pedido = selecionado.pedido();
+        Pedido pedido = selecionado.getPedido();
         TipoAvaliado alvoSelecionado = (TipoAvaliado) comboAlvo.getSelectedItem();
         Usuario avaliado = alvoSelecionado == TipoAvaliado.MOTOBOY
                 ? pedido.getMotoboy()

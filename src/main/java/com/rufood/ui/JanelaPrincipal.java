@@ -25,17 +25,23 @@ import com.rufood.model.Cliente;
 import com.rufood.model.Motoboy;
 import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
+import com.rufood.repository.CardapioRepositorio;
+import com.rufood.repository.CupomRepositorio;
+import com.rufood.repository.UsuarioRepositorio;
 import com.rufood.service.AutenticacaoService;
+import com.rufood.service.CadastroService;
 import com.rufood.service.ContaService;
 import com.rufood.service.CupomService;
 import com.rufood.service.VerificadorIntegridadeConta;
-import com.rufood.repository.UsuarioRepositorio;
 
 public class JanelaPrincipal {
+    private static final int LARGURA = 900;
+    private static final int ALTURA = 600;
+
     private JFrame janela;
-    private final int LARGURA = 900;
-    private final int ALTURA = 600;
     private ContaService contaService;
+    private AutenticacaoService autenticacaoService;
+    private CadastroService cadastroService;
     private final CupomService cupons = new CupomService();
 
     public JanelaPrincipal() {
@@ -44,6 +50,11 @@ public class JanelaPrincipal {
 
     public JanelaPrincipal(ContaService contaService) {
         this.contaService = contaService;
+    }
+
+    public void configurarFluxoLogin(AutenticacaoService autenticacaoService, CadastroService cadastroService) {
+        this.autenticacaoService = autenticacaoService;
+        this.cadastroService = cadastroService;
     }
 
     // Cria e configura a janela principal do sistema
@@ -117,15 +128,24 @@ public class JanelaPrincipal {
         if (contaService != null) {
             return contaService;
         }
-        UsuarioRepositorio repositorio = new UsuarioRepositorio();
-        AutenticacaoService autenticacao = new AutenticacaoService(List.of(usuario));
-        // TODO [PLACEHOLDER - Aguardando PER-03]: conectar VerificadorIntegridadeConta ao PedidoRepositorio quando persistência de pedidos estiver na main
-        contaService = new ContaService(repositorio, autenticacao, VerificadorIntegridadeConta.semPedidosAtivos());
+        UsuarioRepositorio usuarioRepositorio = new UsuarioRepositorio();
+        AutenticacaoService autenticacao = (autenticacaoService != null)
+                ? autenticacaoService
+                : new AutenticacaoService(List.of(usuario));
+        VerificadorIntegridadeConta verificador = VerificadorIntegridadeConta.porRepositoriosArquivo(
+                usuarioRepositorio,
+                new CardapioRepositorio(),
+                new CupomRepositorio());
+        contaService = new ContaService(usuarioRepositorio, autenticacao, verificador);
         return contaService;
     }
 
     private void exibirSessaoEncerrada() {
-        // TODO [PLACEHOLDER - Aguardando GUI-02]: redirecionar automaticamente para TelaLogin após encerramento de sessão
+        if (autenticacaoService != null && cadastroService != null) {
+            autenticacaoService.sair();
+            mostrarTela(new TelaLogin(this, autenticacaoService, cadastroService));
+            return;
+        }
         JPanel painel = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 24));
         painel.add(new JLabel("Conta removida com sucesso. Sessão encerrada."));
         mostrarTela(painel);

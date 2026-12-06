@@ -32,12 +32,12 @@ public class PainelPedidosCliente extends JPanel {
         private final Pedido pedido;
         private final boolean aguardaAcao;
 
-        ItemListaPedido(Pedido pedido, boolean aguardaAcao) {
+        private ItemListaPedido(Pedido pedido, boolean aguardaAcao) {
             this.pedido = pedido;
             this.aguardaAcao = aguardaAcao;
         }
 
-        Pedido pedido() {
+        private Pedido getPedido() {
             return pedido;
         }
 
@@ -135,7 +135,7 @@ public class PainelPedidosCliente extends JPanel {
         if (selecionado == null) {
             return;
         }
-        Pedido pedido = selecionado.pedido();
+        Pedido pedido = selecionado.getPedido();
         modeloDetalhes.addElement("Status: " + pedido.getStatus());
         modeloDetalhes.addElement("Restaurante: " + Avaliavel.formatarNomeComMedia(
                 pedido.getRestaurante().getNome(), pedido.getRestaurante()));

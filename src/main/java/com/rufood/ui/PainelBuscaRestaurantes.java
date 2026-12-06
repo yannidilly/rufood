@@ -112,10 +112,10 @@ public class PainelBuscaRestaurantes extends JPanel {
             CriterioBusca criterio = (CriterioBusca) comboCriterio.getSelectedItem();
             RespostaBusca resposta = buscaService.buscarComMensagem(
                     cliente, fonteRestaurantes, campoBusca.getText(), criterio, Map.of());
-            for (ResultadoBusca resultado : resposta.resultados()) {
+            for (ResultadoBusca resultado : resposta.getResultados()) {
                 modeloRestaurantes.addElement(resultado);
             }
-            mensagem.setText(resposta.mensagem().isEmpty() ? " " : resposta.mensagem());
+            mensagem.setText(resposta.getMensagem().isEmpty() ? " " : resposta.getMensagem());
             if (!modeloRestaurantes.isEmpty()) {
                 listaRestaurantes.setSelectedIndex(0);
             }
