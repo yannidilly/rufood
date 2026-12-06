@@ -23,6 +23,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.rufood.exception.CodigoEntregaInvalidoException;
 import com.rufood.exception.ItemInvalidoException;
 import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.RufoodException;
@@ -327,5 +328,68 @@ class MotoboyServiceTest {
         assertSame(pedido, salvo[0]);
         assertEquals(StatusPedido.EM_ENTREGA, pedido.getStatus());
         assertSame(motoboy, pedido.getMotoboy());
+    }
+
+    @Test
+    void deveEncerrarEntregaComCodigoCorretoESalvarNoRepositorio() throws RufoodException, ItemInvalidoException {
+        Motoboy motoboy = criarMotoboy(true, 8.0, 5);
+        Pedido pedido = criarPedidoEmEntrega(DESTINO_4KM, 2, motoboy);
+        final Pedido[] salvo = new Pedido[1];
+
+        Repositorio<Pedido> repositorio = new Repositorio<>() {
+            @Override
+            public void salvar(Pedido objeto) throws PersistenciaException {
+                salvo[0] = objeto;
+            }
+
+            @Override
+            public Pedido buscar(int id) throws PersistenciaException {
+                return null;
+            }
+
+            @Override
+            public List<Pedido> listar() throws PersistenciaException {
+                return List.of(pedido);
+            }
+
+            @Override
+            public void remover(int id) throws PersistenciaException {
+            }
+        };
+
+        service.encerrarEntrega(motoboy, pedido, "1234", "1234", repositorio);
+
+        assertSame(pedido, salvo[0]);
+    }
+
+    @Test
+    void deveLancarCodigoEntregaInvalidoExceptionQuandoCodigoForIncorretoOuVazio()
+            throws RufoodException, ItemInvalidoException {
+        Motoboy motoboy = criarMotoboy(true, 8.0, 5);
+        Pedido pedido = criarPedidoEmEntrega(DESTINO_4KM, 2, motoboy);
+
+        assertThrows(CodigoEntregaInvalidoException.class,
+                () -> service.encerrarEntrega(motoboy, pedido, "9999", "1234"));
+        assertThrows(CodigoEntregaInvalidoException.class,
+                () -> service.encerrarEntrega(motoboy, pedido, "   ", "1234"));
+        assertThrows(CodigoEntregaInvalidoException.class,
+                () -> service.encerrarEntrega(motoboy, pedido, null, "1234"));
+    }
+
+    @Test
+    void deveLancarValidacaoExceptionAoEncerrarEntregaDePedidoQueNaoEstaEmEntregaOuDeOutroMotoboy()
+            throws RufoodException, ItemInvalidoException {
+        Motoboy motoboy = criarMotoboy(true, 8.0, 5);
+        Motoboy outroMotoboy = criarMotoboy(true, 8.0, 5);
+
+        Pedido aguardandoRetirada = criarPedidoAguardandoRetirada(DESTINO_4KM, 2);
+        Pedido deOutroMotoboy = criarPedidoEmEntrega(DESTINO_4KM, 2, outroMotoboy);
+
+        assertThrows(ValidacaoException.class,
+                () -> service.encerrarEntrega(motoboy, aguardandoRetirada, "1234", "1234"));
+        assertThrows(ValidacaoException.class,
+                () -> service.encerrarEntrega(motoboy, deOutroMotoboy, "1234", "1234"));
+        assertThrows(ValidacaoException.class,
+                () -> service.encerrarEntrega(motoboy, null, "1234", "1234"));
     }
 }

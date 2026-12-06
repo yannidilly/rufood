@@ -21,6 +21,7 @@ class CodigoEntregaTest {
     private Cliente cliente;
     private Cliente outroCliente;
     private Motoboy motoboy;
+
     private Produto prato;
 
     @BeforeEach
@@ -30,9 +31,9 @@ class CodigoEntregaTest {
         cliente = new Cliente("Ana", "ana@email.com", "senha", new Endereco(2, 1),
                 "52998224725", 100.0);
         outroCliente = new Cliente("Bia", "bia@email.com", "senha", new Endereco(2, 1),
-                "11144477735", 100.0);
+                "71428793860", 100.0);
         motoboy = new Motoboy("Motoboy", "motoboy@email.com", "senha", new Endereco(1, 1),
-                "52998224725", 5.0, 10, true);
+                "11144477735", 5.0, 10, true);
         restaurante.adicionarSecao("Pratos");
         prato = new Produto("Prato feito", "Arroz, feijão e bife", 20.0, true, false);
         restaurante.adicionarProduto("Pratos", prato);

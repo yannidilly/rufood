@@ -4,8 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 
 import com.rufood.exception.AcessoNegadoException;
 import com.rufood.exception.ValidacaoException;
@@ -22,6 +22,7 @@ class CodigoEntregaServiceTest {
     private Cliente outroCliente;
     private Motoboy motoboy;
 
+
     private final CodigoEntregaService service = new CodigoEntregaService();
     private Pedido pedido;
 
@@ -32,9 +33,9 @@ class CodigoEntregaServiceTest {
         cliente = new Cliente("Ana", "ana@email.com", "senha", new Endereco(2, 1),
                 "52998224725", 100.0);
         outroCliente = new Cliente("Bia", "bia@email.com", "senha", new Endereco(2, 1),
-                "11144477735", 100.0);
+                "71428793860", 100.0);
         motoboy = new Motoboy("Motoboy", "motoboy@email.com", "senha", new Endereco(1, 1),
-                "52998224725", 5.0, 10, true);
+                "11144477735", 5.0, 10, true);
         pedido = new Pedido(cliente, cliente.getEndereco(), restaurante);
     }
 

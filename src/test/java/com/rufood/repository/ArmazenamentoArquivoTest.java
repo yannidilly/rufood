@@ -82,4 +82,22 @@ class ArmazenamentoArquivoTest {
         PersistenciaException erro = assertThrows(PersistenciaException.class, repo::carregar);
         assertTrue(erro.getMessage().contains("linha 2"));
     }
+
+    @Test
+    void deveResolverCaminhoPadraoParaModuloOuWorkspacePai() throws IOException {
+        Path raizModulo = pastaTemp.resolve("modulo");
+        Files.createDirectories(raizModulo);
+        Files.writeString(raizModulo.resolve("pom.xml"), "<project/>");
+        assertEquals(
+                raizModulo.resolve("data").resolve("usuarios.csv"),
+                ArmazenamentoArquivo.caminhoPadrao(raizModulo, "usuarios.csv"));
+
+        Path workspacePai = pastaTemp.resolve("workspace");
+        Files.createDirectories(workspacePai.resolve("rufood"));
+        Files.createDirectories(workspacePai.resolve("data"));
+        Files.writeString(workspacePai.resolve("rufood").resolve("pom.xml"), "<project/>");
+        assertEquals(
+                workspacePai.resolve("rufood").resolve("data").resolve("usuarios.csv"),
+                ArmazenamentoArquivo.caminhoPadrao(workspacePai, "usuarios.csv"));
+    }
 }

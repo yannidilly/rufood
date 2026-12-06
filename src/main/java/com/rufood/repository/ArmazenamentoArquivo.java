@@ -27,6 +27,19 @@ public final class ArmazenamentoArquivo {
     private ArmazenamentoArquivo() {
     }
 
+    // Se o programa rodar da pasta pai do projeto (onde existe rufood/pom.xml), usa a pasta rufood/data
+    public static Path caminhoPadrao(String nomeArquivo) {
+        return caminhoPadrao(Path.of(""), nomeArquivo);
+    }
+
+    static Path caminhoPadrao(Path diretorioBase, String nomeArquivo) {
+        if (!Files.exists(diretorioBase.resolve("pom.xml"))
+                && Files.exists(diretorioBase.resolve("rufood").resolve("pom.xml"))) {
+            return diretorioBase.resolve("rufood").resolve("data").resolve(nomeArquivo);
+        }
+        return diretorioBase.resolve("data").resolve(nomeArquivo);
+    }
+
     // Lê todas as linhas, inclusive as vazias
     public static List<String> lerLinhas(Path arquivo) throws PersistenciaException {
         if (Files.notExists(arquivo)) {
