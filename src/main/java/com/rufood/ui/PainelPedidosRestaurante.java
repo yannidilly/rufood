@@ -59,7 +59,15 @@ class PainelPedidosRestaurante extends JPanel {
     void atualizar() {
         linhas.clear();
         exibidos.clear();
-        for (Pedido pedido : servico.listar(restaurante, restaurante.getPedidos())) {
+        List<Pedido> pedidos;
+        try {
+            pedidos = servico.listar(restaurante);
+        } catch (RufoodException erro) {
+            linhas.addElement("Não foi possível carregar os pedidos: " + erro.getMessage());
+            atualizarBotoes();
+            return;
+        }
+        for (Pedido pedido : pedidos) {
             String cliente = pedido.getCliente() == null ? "Cliente não informado" : pedido.getCliente().getNome();
             linhas.addElement(cliente + " | Itens: " + pedido.getVolume() + " | " + descrever(pedido.getStatus()));
             exibidos.add(pedido);

@@ -28,6 +28,7 @@ import com.rufood.model.EntradaCardapio;
 import com.rufood.model.Motoboy;
 import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
+import com.rufood.repository.AvaliacaoRepositorio;
 import com.rufood.repository.CardapioRepositorio;
 import com.rufood.repository.CupomRepositorio;
 import com.rufood.repository.PedidoRepositorio;
@@ -90,9 +91,10 @@ public class JanelaPrincipal {
             conteudo = new PainelRestaurante(restaurante, cupons, obterPedidoRepositorio(usuario),
                     usuarioRepositorioPadrao);
         } else if (usuario instanceof Cliente cliente) {
-            conteudo = new PainelCliente(cliente, obterPedidoRepositorio(usuario));
+            conteudo = new PainelCliente(cliente, obterPedidoRepositorio(usuario), obterUsuarios(usuario));
         } else if (usuario instanceof Motoboy motoboy) {
-            conteudo = new PainelMotoboy(motoboy);
+            conteudo = new PainelMotoboy(motoboy, obterPedidoRepositorio(usuario), usuarioRepositorioPadrao,
+                    new AvaliacaoRepositorio());
         } else {
             JPanel painel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
             painel.add(new JLabel(usuario.descreverPerfil()));
@@ -134,18 +136,26 @@ public class JanelaPrincipal {
     // e os pedidos apontam para os mesmos objetos de usuário usados no login
     private PedidoRepositorio obterPedidoRepositorio(Usuario usuario) {
         if (pedidoRepositorio == null) {
-            Collection<? extends Usuario> usuarios = (autenticacaoService != null)
-                    ? autenticacaoService.getUsuarios()
-                    : List.of(usuario);
             List<EntradaCardapio> cardapio = List.of();
             try {
                 cardapio = new CardapioRepositorio().carregar();
             } catch (PersistenciaException e) {
                 System.err.println("Erro ao carregar o cardápio dos pedidos: " + e.getMessage());
             }
-            pedidoRepositorio = new PedidoRepositorio(usuarios, cardapio, cupons);
+            pedidoRepositorio = new PedidoRepositorio(obterUsuarios(usuario), cardapio, cupons);
+            try {
+                // A primeira leitura recoloca os pedidos gravados nos restaurantes (limite de pedidos em preparo)
+                pedidoRepositorio.listar();
+            } catch (PersistenciaException e) {
+                System.err.println("Erro ao carregar os pedidos: " + e.getMessage());
+            }
         }
         return pedidoRepositorio;
+    }
+
+    // Usuários da sessão: a lista viva do login, ou apenas o usuário atual quando não há login (modo demonstração)
+    private Collection<? extends Usuario> obterUsuarios(Usuario usuario) {
+        return (autenticacaoService != null) ? autenticacaoService.getUsuarios() : List.of(usuario);
     }
 
     private ContaService obterOuCriarContaService(Usuario usuario) {

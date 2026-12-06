@@ -41,6 +41,12 @@ public class PedidosRestauranteService {
         this.usuarios = usuarios;
     }
 
+    // Lê os pedidos do repositório (quando houver) em vez da lista em memória do restaurante
+    public List<Pedido> listar(Restaurante restaurante) throws PersistenciaException {
+        List<Pedido> pedidos = (repositorio != null) ? repositorio.listar() : restaurante.getPedidos();
+        return listar(restaurante, pedidos);
+    }
+
     public List<Pedido> listar(Restaurante restaurante, List<Pedido> pedidos) {
         List<Pedido> resultado = new ArrayList<>();
         for (Pedido pedido : pedidos) {

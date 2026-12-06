@@ -89,6 +89,8 @@ public class Pedido {
     this.codigoEntrega = codigoEntrega == null ? "" : codigoEntrega;
     this.valorCobrado = valorCobrado;
     this.dataEntrega = dataEntrega;
+    // Pedido recuperado do arquivo volta a contar para o restaurante (ex.: limite de pedidos em preparo)
+    restaurante.registrarPedido(this);
   }
 
   public void addItem(Item item) throws ItemInvalidoException {

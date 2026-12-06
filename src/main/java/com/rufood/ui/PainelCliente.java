@@ -3,6 +3,7 @@ package com.rufood.ui;
 import java.awt.BorderLayout;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 
@@ -38,8 +39,15 @@ public class PainelCliente extends JPanel {
 
     // Os pedidos confirmados pelo cliente são gravados no repositório informado (pode ser nulo)
     public PainelCliente(Cliente cliente, Repositorio<Pedido> pedidoRepositorio) {
+        this(cliente, pedidoRepositorio, null);
+    }
+
+    // "usuarios" é a lista viva da sessão: os restaurantes dela são os mesmos objetos usados pelos pedidos.
+    // Sem ela, os restaurantes são lidos do arquivo de usuários.
+    public PainelCliente(Cliente cliente, Repositorio<Pedido> pedidoRepositorio,
+            Collection<? extends Usuario> usuarios) {
         this(cliente, new UsuarioRepositorio(), new CardapioRepositorio(), new AvaliacaoRepositorio(),
-                pedidoRepositorio);
+                pedidoRepositorio, usuarios);
     }
 
     private PainelCliente(
@@ -47,14 +55,15 @@ public class PainelCliente extends JPanel {
             UsuarioRepositorio usuarioRepositorio,
             CardapioRepositorio cardapioRepositorio,
             AvaliacaoRepositorio avaliacaoRepositorio,
-            Repositorio<Pedido> pedidoRepositorio) {
+            Repositorio<Pedido> pedidoRepositorio,
+            Collection<? extends Usuario> usuarios) {
         this(
                 cliente,
                 new ClienteService(usuarioRepositorio),
                 new BuscaRestauranteService(),
-                () -> carregarRestaurantes(usuarioRepositorio),
+                () -> carregarRestaurantes(usuarios, usuarioRepositorio),
                 restaurante -> cardapioRepositorio.carregarSecoesDoRestaurante(restaurante.getId()),
-                new ArrayList<>(),
+                carregarPedidos(cliente, pedidoRepositorio),
                 new PedidosClienteService(),
                 new AvaliacaoService(avaliacaoRepositorio, usuarioRepositorio),
                 new MontarPedidoService(List::of),
@@ -162,10 +171,29 @@ public class PainelCliente extends JPanel {
         add(abas, BorderLayout.CENTER);
     }
 
-    private static List<Restaurante> carregarRestaurantes(UsuarioRepositorio repositorio)
-            throws PersistenciaException {
+    // Pedidos já confirmados por este cliente (e gravados), para a lista "Meus Pedidos" não começar vazia
+    private static List<Pedido> carregarPedidos(Cliente cliente, Repositorio<Pedido> repositorio) {
+        List<Pedido> pedidos = new ArrayList<>();
+        if (repositorio == null) {
+            return pedidos;
+        }
+        try {
+            for (Pedido pedido : repositorio.listar()) {
+                if (cliente.equals(pedido.getCliente())) {
+                    pedidos.add(pedido);
+                }
+            }
+        } catch (PersistenciaException e) {
+            System.err.println("Erro ao carregar os pedidos do cliente: " + e.getMessage());
+        }
+        return pedidos;
+    }
+
+    private static List<Restaurante> carregarRestaurantes(Collection<? extends Usuario> usuariosDaSessao,
+            UsuarioRepositorio repositorio) throws PersistenciaException {
         List<Restaurante> restaurantes = new ArrayList<>();
-        for (Usuario usuario : repositorio.listar()) {
+        Collection<? extends Usuario> origem = (usuariosDaSessao != null) ? usuariosDaSessao : repositorio.listar();
+        for (Usuario usuario : origem) {
             if (usuario instanceof Restaurante restaurante) {
                 restaurantes.add(restaurante);
             }

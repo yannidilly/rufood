@@ -76,6 +76,25 @@ class PedidoRepositorioTest {
     }
 
     @Test
+    void pedidoLidoDoArquivoDeveVoltarACountarParaORestaurante() throws Exception {
+        pedido.avancarPedido(restaurante); // EM_PREPARO
+        novoRepositorio().salvar(pedido);
+
+        // "reinício": usuários novos, sem nenhum pedido em memória
+        Cliente clienteNovo = new Cliente(70, "Ana", "ana@rufood.com", "123", new Endereco(0, 0), "52998224725", 100.0);
+        Restaurante restauranteNovo = new Restaurante(71, "Cantina", "cantina@rufood.com", "123",
+                new Endereco(3, 4), "11222333000181", "Caseira", 0, 24, true, 5);
+        PedidoRepositorio reiniciado = new PedidoRepositorio(pastaTemp.resolve("pedidos.csv"),
+                new PedidoItemRepositorio(pastaTemp.resolve("pedido_itens.csv")),
+                List.of(clienteNovo, restauranteNovo), cardapio, new CupomService());
+
+        reiniciado.listar();
+
+        assertEquals(1, restauranteNovo.getPedidos().size());
+        assertEquals(1, restauranteNovo.getPedidosEmPreparo());
+    }
+
+    @Test
     void novoRepositorioDeveLerOQueFoiGravadoEmDisco() throws Exception {
         novoRepositorio().salvar(pedido);
 

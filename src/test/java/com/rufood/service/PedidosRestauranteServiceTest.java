@@ -101,6 +101,27 @@ class PedidosRestauranteServiceTest {
     }
 
     @Test
+    void listarDeveLerOsPedidosDoRepositorioApenasDoRestaurante() throws Exception {
+        Endereco endereco = new Endereco(2, 3);
+        Restaurante restaurante = restaurante(28, endereco);
+        Restaurante mesmoRestauranteRecarregado = restaurante(28, endereco);
+        Restaurante outro = restaurante(29, endereco);
+        Cliente cliente = new Cliente("Cliente", "c5@example.com", "", endereco, "52998224725", 500);
+        RepositorioPedidosEmMemoria repositorio = new RepositorioPedidosEmMemoria();
+
+        Pedido meu = novoPedido(restaurante, endereco, cliente);
+        meu.confirmar(cliente, LocalDate.now());
+        Pedido alheio = novoPedido(outro, endereco, cliente);
+        alheio.confirmar(cliente, LocalDate.now());
+        repositorio.salvar(meu);
+        repositorio.salvar(alheio);
+
+        List<Pedido> listados = new PedidosRestauranteService(repositorio).listar(mesmoRestauranteRecarregado);
+
+        assertEquals(List.of(meu), listados);
+    }
+
+    @Test
     void recusarDeveGravarOSaldoEstornadoDoCliente() throws Exception {
         Endereco endereco = new Endereco(2, 3);
         Restaurante restaurante = restaurante(26, endereco);
