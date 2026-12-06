@@ -64,7 +64,8 @@ import com.rufood.service.MotoboyService.PedidoMotoboy;
  * Painel principal da área do {@link Motoboy} (GUI-05), reunindo preferências (MOT-01),
  * entregas disponíveis e assumidas (MOT-02, MOT-03, MOT-04, MOT-06) e extrato (MOT-05).
  */
-public class PainelMotoboy extends JPanel {
+@SuppressWarnings("serial")
+public final class PainelMotoboy extends JPanel {
 
     private final Motoboy motoboy;
     private final MotoboyService motoboyService;

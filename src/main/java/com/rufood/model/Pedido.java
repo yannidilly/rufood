@@ -19,7 +19,7 @@ import com.rufood.exception.RestauranteFechadoException;
 import com.rufood.exception.SaldoInsuficienteException;
 import com.rufood.exception.ValidacaoException;
 
-public class Pedido {
+public final class Pedido {
   private static int proximoId;
   // Código de 4 dígitos que o cliente informa ao motoboy na entrega
   private static final Supplier<String> GERADOR_CODIGO_ENTREGA =

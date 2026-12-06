@@ -36,7 +36,8 @@ import com.rufood.service.MontarPedidoService;
 import com.rufood.ui.PainelBuscaRestaurantes.CarregadorCardapio;
 
 /** Aba de montagem e envio de pedido do cliente (GUI-03), apoiada nos serviços de montagem e confirmação. */
-public class PainelNovoPedidoCliente extends JPanel {
+@SuppressWarnings("serial")
+public final class PainelNovoPedidoCliente extends JPanel {
 
     private static final class ItemCardapioCombo {
         private final Produto produto;

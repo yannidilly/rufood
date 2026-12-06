@@ -14,7 +14,8 @@ import com.rufood.service.CardapioService;
 import com.rufood.service.CupomService;
 import com.rufood.service.PedidosRestauranteService;
 
-public class PainelRestaurante extends JPanel {
+@SuppressWarnings("serial")
+public final class PainelRestaurante extends JPanel {
     public PainelRestaurante(Restaurante restaurante) {
         this(restaurante, new CupomService());
     }

@@ -6,7 +6,7 @@ import java.util.List;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.util.Validador;
 
-public class Motoboy extends Usuario implements Avaliavel {
+public final class Motoboy extends Usuario implements Avaliavel {
     private String cpf;
     private boolean disponivel;
     private double freteMinimo;
