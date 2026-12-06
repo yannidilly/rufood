@@ -31,7 +31,6 @@ import com.rufood.service.PedidosClienteService;
 import com.rufood.ui.PainelBuscaRestaurantes.CarregadorCardapio;
 
 /** Painel principal da área do cliente (GUI-03). */
-@SuppressWarnings("serial")
 public final class PainelCliente extends JPanel {
 
     public PainelCliente(Cliente cliente) {
