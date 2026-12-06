@@ -78,6 +78,20 @@ public class PedidosRestauranteService {
         }
     }
 
+    // REST-05: o pedido em preparo fica pronto e passa a aguardar a retirada (AGUARDANDO_RETIRADA) pelos motoboys
+    public void marcarPronto(Restaurante restaurante, Pedido pedido)
+            throws ValidacaoException, LimitePedidosException, PersistenciaException {
+        exigirInformados(restaurante, pedido);
+        if (!restaurante.equals(pedido.getRestaurante())) {
+            throw new ValidacaoException("Esse pedido pertence a outro restaurante.");
+        }
+        if (pedido.getStatus() != StatusPedido.EM_PREPARO) {
+            throw new ValidacaoException("Só é possível marcar como pronto um pedido em preparo.");
+        }
+        pedido.avancarPedido(restaurante);
+        salvar(pedido);
+    }
+
     private void salvar(Pedido pedido) throws PersistenciaException {
         if (repositorio != null) {
             repositorio.salvar(pedido);

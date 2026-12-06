@@ -29,6 +29,13 @@ class PainelPedidosRestaurante extends JPanel {
     private final JList<String> lista = new JList<>(linhas);
     private final JButton botaoAceitar = new JButton("Aceitar");
     private final JButton botaoRecusar = new JButton("Recusar");
+    private final JButton botaoPronto = new JButton("Marcar como pronto");
+
+    // Ação do restaurante sobre o pedido selecionado
+    @FunctionalInterface
+    private interface AcaoSobrePedido {
+        void executar(Pedido pedido) throws RufoodException;
+    }
 
     PainelPedidosRestaurante(Restaurante restaurante) {
         this(restaurante, new PedidosRestauranteService());
@@ -44,12 +51,14 @@ class PainelPedidosRestaurante extends JPanel {
                 atualizarBotoes();
             }
         });
-        botaoAceitar.addActionListener(evento -> executar(true));
-        botaoRecusar.addActionListener(evento -> executar(false));
+        botaoAceitar.addActionListener(evento -> executar(pedido -> servico.aceitar(this.restaurante, pedido)));
+        botaoRecusar.addActionListener(evento -> executar(pedido -> servico.recusar(this.restaurante, pedido)));
+        botaoPronto.addActionListener(evento -> executar(pedido -> servico.marcarPronto(this.restaurante, pedido)));
 
         JPanel acoes = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         acoes.add(botaoAceitar);
         acoes.add(botaoRecusar);
+        acoes.add(botaoPronto);
 
         add(new JScrollPane(lista), BorderLayout.CENTER);
         add(acoes, BorderLayout.SOUTH);
@@ -83,6 +92,7 @@ class PainelPedidosRestaurante extends JPanel {
         boolean aguardandoAceite = selecionado != null && selecionado.getStatus() == StatusPedido.AGUARDANDO_ACEITE;
         botaoAceitar.setEnabled(aguardandoAceite);
         botaoRecusar.setEnabled(aguardandoAceite);
+        botaoPronto.setEnabled(selecionado != null && selecionado.getStatus() == StatusPedido.EM_PREPARO);
     }
 
     private Pedido pedidoSelecionado() {
@@ -90,17 +100,13 @@ class PainelPedidosRestaurante extends JPanel {
         return indice >= 0 && indice < exibidos.size() ? exibidos.get(indice) : null;
     }
 
-    private void executar(boolean aceitar) {
+    private void executar(AcaoSobrePedido acao) {
         Pedido pedido = pedidoSelecionado();
         if (pedido == null) {
             return;
         }
         try {
-            if (aceitar) {
-                servico.aceitar(restaurante, pedido);
-            } else {
-                servico.recusar(restaurante, pedido);
-            }
+            acao.executar(pedido);
         } catch (RufoodException | RuntimeException erro) {
             JOptionPane.showMessageDialog(this, erro.getMessage(), "Não foi possível atualizar o pedido",
                     JOptionPane.WARNING_MESSAGE);

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.Component;
 import java.awt.Container;
 import java.nio.file.Path;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,11 +22,17 @@ import javax.swing.SwingUtilities;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.rufood.model.Cliente;
 import com.rufood.model.Endereco;
+import com.rufood.model.Item;
+import com.rufood.model.Pedido;
 import com.rufood.model.Produto;
 import com.rufood.model.Restaurante;
+import com.rufood.model.StatusPedido;
 import com.rufood.repository.CardapioRepositorio;
+import com.rufood.repository.Repositorio;
 import com.rufood.service.CardapioService;
+import com.rufood.service.PedidosRestauranteService;
 
 class PainelRestauranteTest {
     @TempDir
@@ -88,6 +95,62 @@ class PainelRestauranteTest {
             assertEquals(2, listas.get(1).getModel().getSize());
             assertEquals("Sanduíche", listas.get(1).getModel().getElementAt(0));
             assertEquals("Bolo", listas.get(1).getModel().getElementAt(1));
+        });
+    }
+
+    @Test
+    void restauranteMarcaPedidoEmPreparoComoPronto() throws Exception {
+        Endereco endereco = new Endereco(2, 3);
+        Restaurante restaurante = new Restaurante("Restaurante", "r2@example.com", "", endereco,
+                "11222333000181", "Variada", 0, 24, true, 10);
+        restaurante.adicionarSecao("Combos");
+        Produto combo = new Produto("Combo", "Descrição", 20, true, false);
+        restaurante.adicionarProduto("Combos", combo);
+        Cliente cliente = new Cliente("Cliente", "c@example.com", "", endereco, "52998224725", 200);
+        Pedido pedido = new Pedido(cliente, endereco, restaurante);
+        pedido.addItem(new Item(combo, 1));
+        pedido.confirmar(cliente, LocalDate.now());
+        pedido.aceitarPedido(restaurante);
+        assertEquals(StatusPedido.EM_PREPARO, pedido.getStatus());
+
+        List<Pedido> gravados = new ArrayList<>();
+        Repositorio<Pedido> repositorio = new Repositorio<>() {
+            @Override
+            public void salvar(Pedido salvo) {
+                gravados.add(salvo);
+            }
+
+            @Override
+            public Pedido buscar(int id) {
+                return null;
+            }
+
+            @Override
+            public List<Pedido> listar() {
+                return List.of(pedido);
+            }
+
+            @Override
+            public void remover(int id) {
+            }
+        };
+
+        SwingUtilities.invokeAndWait(() -> {
+            PainelPedidosRestaurante painel = new PainelPedidosRestaurante(restaurante,
+                    new PedidosRestauranteService(repositorio));
+            JButton pronto = buscar(painel, JButton.class).stream()
+                    .filter(botao -> "Marcar como pronto".equals(botao.getText()))
+                    .findFirst().orElseThrow();
+            JList<?> lista = buscar(painel, JList.class).getFirst();
+
+            assertFalse(pronto.isEnabled());
+            lista.setSelectedIndex(0);
+            assertTrue(pronto.isEnabled());
+            pronto.doClick();
+
+            assertEquals(StatusPedido.AGUARDANDO_RETIRADA, pedido.getStatus());
+            assertEquals(List.of(pedido), gravados);
+            assertFalse(pronto.isEnabled());
         });
     }
 

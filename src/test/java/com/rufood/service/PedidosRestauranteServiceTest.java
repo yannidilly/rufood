@@ -155,6 +155,49 @@ class PedidosRestauranteServiceTest {
     }
 
     @Test
+    void marcarProntoDeveAvancarPedidoEmPreparoEGravar() throws Exception {
+        Endereco endereco = new Endereco(2, 3);
+        Restaurante restaurante = restaurante(30, endereco);
+        Cliente cliente = new Cliente("Cliente", "c6@example.com", "", endereco, "52998224725", 200);
+        RepositorioPedidosEmMemoria repositorio = new RepositorioPedidosEmMemoria();
+        PedidosRestauranteService servico = new PedidosRestauranteService(repositorio);
+
+        Pedido pedido = novoPedido(restaurante, endereco, cliente);
+        pedido.confirmar(cliente, LocalDate.now());
+        servico.aceitar(restaurante, pedido);
+        servico.marcarPronto(restaurante, pedido);
+
+        assertEquals(StatusPedido.AGUARDANDO_RETIRADA, pedido.getStatus());
+        assertEquals(List.of(pedido), repositorio.pedidos);
+        // aceitar e marcar pronto gravam o mesmo pedido duas vezes
+        assertEquals(2, repositorio.gravacoes);
+        // sai de EM_PREPARO: libera a vaga do limite do restaurante
+        assertEquals(0, restaurante.getPedidosEmPreparo());
+    }
+
+    @Test
+    void marcarProntoDeveExigirPedidoEmPreparoDoMesmoRestaurante() throws Exception {
+        Endereco endereco = new Endereco(2, 3);
+        Restaurante restaurante = restaurante(31, endereco);
+        Restaurante outro = restaurante(32, endereco);
+        Cliente cliente = new Cliente("Cliente", "c7@example.com", "", endereco, "52998224725", 200);
+        RepositorioPedidosEmMemoria repositorio = new RepositorioPedidosEmMemoria();
+        PedidosRestauranteService servico = new PedidosRestauranteService(repositorio);
+
+        Pedido aguardandoAceite = novoPedido(restaurante, endereco, cliente);
+        aguardandoAceite.confirmar(cliente, LocalDate.now());
+        Pedido emPreparo = novoPedido(restaurante, endereco, cliente);
+        emPreparo.confirmar(cliente, LocalDate.now());
+        emPreparo.aceitarPedido(restaurante);
+
+        assertThrows(ValidacaoException.class, () -> servico.marcarPronto(restaurante, aguardandoAceite));
+        assertThrows(ValidacaoException.class, () -> servico.marcarPronto(outro, emPreparo));
+        assertThrows(ValidacaoException.class, () -> servico.marcarPronto(restaurante, null));
+        assertEquals(StatusPedido.EM_PREPARO, emPreparo.getStatus());
+        assertEquals(0, repositorio.gravacoes);
+    }
+
+    @Test
     void acoesSemRestauranteOuPedidoDevemSerRecusadas() throws Exception {
         PedidosRestauranteService servico = new PedidosRestauranteService();
         Restaurante restaurante = restaurante(24, new Endereco(2, 3));
