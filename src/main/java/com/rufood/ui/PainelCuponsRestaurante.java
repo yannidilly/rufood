@@ -22,7 +22,6 @@ import com.rufood.model.Cupom;
 import com.rufood.model.Restaurante;
 import com.rufood.service.CupomService;
 
-@SuppressWarnings("serial")
 public final class PainelCuponsRestaurante extends JPanel {
     private final CupomService cupomService;
     private final String restauranteId;
