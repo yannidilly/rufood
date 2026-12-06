@@ -20,7 +20,6 @@ import com.rufood.model.Usuario;
 import com.rufood.service.AutenticacaoService;
 import com.rufood.service.CadastroService;
 
-@SuppressWarnings("serial")
 public final class TelaLogin extends JPanel {
 
     private JanelaPrincipal janela;
