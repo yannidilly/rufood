@@ -80,6 +80,27 @@ class PedidosRestauranteServiceTest {
     }
 
     @Test
+    void aceitarERecusarDevemGravarOPedidoNoRepositorio() throws Exception {
+        Endereco endereco = new Endereco(2, 3);
+        Restaurante restaurante = restaurante(25, endereco);
+        Cliente cliente = new Cliente("Cliente", "c2@example.com", "", endereco, "52998224725", 200);
+        RepositorioPedidosEmMemoria repositorio = new RepositorioPedidosEmMemoria();
+        PedidosRestauranteService servico = new PedidosRestauranteService(repositorio);
+
+        Pedido aceito = novoPedido(restaurante, endereco, cliente);
+        aceito.confirmar(cliente, LocalDate.now());
+        Pedido recusado = novoPedido(restaurante, endereco, cliente);
+        recusado.confirmar(cliente, LocalDate.now());
+
+        servico.aceitar(restaurante, aceito);
+        servico.recusar(restaurante, recusado);
+
+        assertEquals(List.of(aceito, recusado), repositorio.pedidos);
+        assertEquals(StatusPedido.EM_PREPARO, repositorio.pedidos.get(0).getStatus());
+        assertEquals(StatusPedido.CANCELADO, repositorio.pedidos.get(1).getStatus());
+    }
+
+    @Test
     void acoesSemRestauranteOuPedidoDevemSerRecusadas() throws Exception {
         PedidosRestauranteService servico = new PedidosRestauranteService();
         Restaurante restaurante = restaurante(24, new Endereco(2, 3));

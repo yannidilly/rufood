@@ -17,6 +17,7 @@ import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
 import com.rufood.repository.AvaliacaoRepositorio;
 import com.rufood.repository.CardapioRepositorio;
+import com.rufood.repository.Repositorio;
 import com.rufood.repository.UsuarioRepositorio;
 import com.rufood.service.AvaliacaoService;
 import com.rufood.service.BuscaRestauranteService;
@@ -31,14 +32,21 @@ import com.rufood.ui.PainelBuscaRestaurantes.CarregadorCardapio;
 public class PainelCliente extends JPanel {
 
     public PainelCliente(Cliente cliente) {
-        this(cliente, new UsuarioRepositorio(), new CardapioRepositorio(), new AvaliacaoRepositorio());
+        this(cliente, null);
+    }
+
+    // Os pedidos confirmados pelo cliente são gravados no repositório informado (pode ser nulo)
+    public PainelCliente(Cliente cliente, Repositorio<Pedido> pedidoRepositorio) {
+        this(cliente, new UsuarioRepositorio(), new CardapioRepositorio(), new AvaliacaoRepositorio(),
+                pedidoRepositorio);
     }
 
     private PainelCliente(
             Cliente cliente,
             UsuarioRepositorio usuarioRepositorio,
             CardapioRepositorio cardapioRepositorio,
-            AvaliacaoRepositorio avaliacaoRepositorio) {
+            AvaliacaoRepositorio avaliacaoRepositorio,
+            Repositorio<Pedido> pedidoRepositorio) {
         this(
                 cliente,
                 new ClienteService(usuarioRepositorio),
@@ -47,7 +55,9 @@ public class PainelCliente extends JPanel {
                 restaurante -> cardapioRepositorio.carregarSecoesDoRestaurante(restaurante.getId()),
                 new ArrayList<>(),
                 new PedidosClienteService(),
-                new AvaliacaoService(avaliacaoRepositorio, usuarioRepositorio));
+                new AvaliacaoService(avaliacaoRepositorio, usuarioRepositorio),
+                new MontarPedidoService(List::of),
+                new ConfirmarPedidoService(pedidoRepositorio));
     }
 
     public PainelCliente(

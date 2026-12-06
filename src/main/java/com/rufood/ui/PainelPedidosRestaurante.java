@@ -22,7 +22,7 @@ import com.rufood.service.PedidosRestauranteService;
 // REST-05: o restaurante aceita (Em preparo) ou recusa (Recusado, com devolução ao saldo do cliente) pedidos aguardando aceite.
 class PainelPedidosRestaurante extends JPanel {
     private final Restaurante restaurante;
-    private final PedidosRestauranteService servico = new PedidosRestauranteService();
+    private final PedidosRestauranteService servico;
     private final DefaultListModel<String> linhas = new DefaultListModel<>();
     // Mesma ordem das linhas exibidas; a posição selecionada indica o pedido alvo das ações
     private final List<Pedido> exibidos = new ArrayList<>();
@@ -31,8 +31,13 @@ class PainelPedidosRestaurante extends JPanel {
     private final JButton botaoRecusar = new JButton("Recusar");
 
     PainelPedidosRestaurante(Restaurante restaurante) {
+        this(restaurante, new PedidosRestauranteService());
+    }
+
+    PainelPedidosRestaurante(Restaurante restaurante, PedidosRestauranteService servico) {
         super(new BorderLayout());
         this.restaurante = restaurante;
+        this.servico = servico;
         lista.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         lista.addListSelectionListener(evento -> {
             if (!evento.getValueIsAdjusting()) {

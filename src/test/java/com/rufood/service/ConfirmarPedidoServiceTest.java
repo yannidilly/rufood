@@ -1,6 +1,7 @@
 package com.rufood.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.Clock;
@@ -61,6 +62,32 @@ class ConfirmarPedidoServiceTest {
         assertEquals(49.5, resumo.getTotal(), TOLERANCIA);
         assertEquals(100.0 - 49.5, cliente.getSaldo(), TOLERANCIA);
         assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+    }
+
+    @Test
+    void deveGravarOPedidoConfirmadoNoRepositorio() throws Exception {
+        RepositorioPedidosEmMemoria repositorio = new RepositorioPedidosEmMemoria();
+        ConfirmarPedidoService comRepositorio = new ConfirmarPedidoService(relogio, repositorio);
+
+        comRepositorio.confirmar(cliente, pedido);
+
+        assertEquals(1, repositorio.pedidos.size());
+        assertSame(pedido, repositorio.pedidos.get(0));
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, repositorio.pedidos.get(0).getStatus());
+    }
+
+    @Test
+    void pedidoRecusadoPorSaldoInsuficienteNaoDeveSerGravado() throws Exception {
+        RepositorioPedidosEmMemoria repositorio = new RepositorioPedidosEmMemoria();
+        ConfirmarPedidoService comRepositorio = new ConfirmarPedidoService(relogio, repositorio);
+        Cliente semSaldo = new Cliente("Caio", "caio2@email.com", "senha", new Endereco(2, 1),
+                "98765432100", 5.0);
+        Pedido pedidoSemSaldo = montar.iniciarPedido(semSaldo, restaurante, null);
+        montar.adicionarItem(semSaldo, pedidoSemSaldo, restaurante.getCardapio().get(0).getProdutos().get(0), 1);
+
+        assertThrows(SaldoInsuficienteException.class, () -> comRepositorio.confirmar(semSaldo, pedidoSemSaldo));
+
+        assertEquals(0, repositorio.gravacoes);
     }
 
     @Test

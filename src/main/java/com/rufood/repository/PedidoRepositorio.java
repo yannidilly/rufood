@@ -18,6 +18,7 @@ import com.rufood.util.LinhaArquivo;
 
 import java.nio.file.Path;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -39,6 +40,9 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
 
     private final Map<Integer, Usuario> usuariosPorId = new HashMap<>();
     private Map<Integer, List<Item>> itensPorPedido = Map.of();
+    // Pedidos já lidos ou gravados por este repositório. Mantê-los em memória faz todas as telas
+    // compartilharem as mesmas instâncias (um pedido alterado por um perfil aparece alterado para os outros)
+    private List<Pedido> emMemoria;
 
     public PedidoRepositorio(Collection<? extends Usuario> usuarios,
                              Collection<? extends EntradaCardapio> cardapio, CupomService cupons) {
@@ -62,6 +66,13 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
 
     @Override
     public List<Pedido> carregar() throws PersistenciaException {
+        if (emMemoria == null) {
+            emMemoria = new ArrayList<>(lerDoArquivo());
+        }
+        return new ArrayList<>(emMemoria);
+    }
+
+    private List<Pedido> lerDoArquivo() throws PersistenciaException {
         usuariosPorId.clear();
         for (Usuario usuario : usuarios) {
             usuariosPorId.put(usuario.getId(), usuario);
@@ -84,6 +95,7 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
     public void salvarTodos(Collection<? extends Pedido> pedidos) throws PersistenciaException {
         super.salvarTodos(pedidos);
         itensRepositorio.salvarItensDe(pedidos);
+        emMemoria = new ArrayList<>(pedidos);
     }
 
     @Override
