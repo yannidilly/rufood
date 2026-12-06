@@ -536,6 +536,72 @@ public class MotoboyService {
         return gerarExtrato(usuario, repositorioPedidos.listar());
     }
 
+    /**
+     * Resumo de um pedido vinculado ao motoboy, destacando sua situação atual.
+     */
+    public record PedidoMotoboy(
+            Pedido pedido,
+            StatusPedido situacao) {
+    }
+
+    /**
+     * Lista todos os pedidos vinculados ao motoboy, com sua situação atual,
+     * priorizando pedidos em andamento antes dos finalizados ou cancelados.
+     *
+     * @param usuario usuário autenticado com perfil {@link Motoboy}
+     * @param pedidos coleção de pedidos a filtrar
+     * @return lista imutável de {@link PedidoMotoboy} associados ao motoboy
+     * @throws ValidacaoException se o usuário não for um {@link Motoboy}
+     */
+    public List<PedidoMotoboy> listarPedidosDoMotoboy(Usuario usuario, Collection<Pedido> pedidos)
+            throws ValidacaoException {
+        validarAcessoMotoboy(usuario);
+        Motoboy motoboy = (Motoboy) usuario;
+
+        if (pedidos == null) {
+            return List.of();
+        }
+
+        List<PedidoMotoboy> emAndamento = new ArrayList<>();
+        List<PedidoMotoboy> finalizados = new ArrayList<>();
+
+        for (Pedido pedido : pedidos) {
+            if (pedido == null || !motoboy.equals(pedido.getMotoboy())) {
+                continue;
+            }
+            StatusPedido situacao = pedido.getStatus();
+            PedidoMotoboy item = new PedidoMotoboy(pedido, situacao);
+            if (situacao != null && (situacao.pedidoFinalizado() || situacao.pedidoCancelado())) {
+                finalizados.add(item);
+            } else {
+                emAndamento.add(item);
+            }
+        }
+
+        List<PedidoMotoboy> resultado = new ArrayList<>(emAndamento.size() + finalizados.size());
+        resultado.addAll(emAndamento);
+        resultado.addAll(finalizados);
+        return List.copyOf(resultado);
+    }
+
+    /**
+     * Lista todos os pedidos vinculados ao motoboy carregando-os a partir de um {@link Repositorio}.
+     *
+     * @param usuario usuário autenticado com perfil {@link Motoboy}
+     * @param repositorioPedidos repositório de pedidos
+     * @return lista imutável de {@link PedidoMotoboy} associados ao motoboy
+     * @throws ValidacaoException se o usuário não for um {@link Motoboy} ou o repositório for nulo
+     * @throws PersistenciaException se ocorrer erro ao carregar os pedidos
+     */
+    public List<PedidoMotoboy> listarPedidosDoMotoboy(Usuario usuario, Repositorio<Pedido> repositorioPedidos)
+            throws ValidacaoException, PersistenciaException {
+        validarAcessoMotoboy(usuario);
+        if (repositorioPedidos == null) {
+            throw new ValidacaoException("Informe um repositório de pedidos válido.");
+        }
+        return listarPedidosDoMotoboy(usuario, repositorioPedidos.listar());
+    }
+
     private BigDecimal obterGorjeta(Pedido pedido) {
         // TODO [PLACEHOLDER - Aguardando CLI-08]: ler o valor real da gorjeta armazenada em Pedido quando o módulo de gorjeta estiver na main
         return ZERO_MONETARIO;
