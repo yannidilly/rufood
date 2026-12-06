@@ -27,7 +27,7 @@ public final class PainelRestaurante extends JPanel {
     PainelRestaurante(Restaurante restaurante, CupomService cupons, Repositorio<Pedido> pedidoRepositorio,
             Repositorio<Usuario> usuarioRepositorio) {
         this(restaurante, new CardapioService(new CardapioRepositorio()), cupons,
-                new PedidosRestauranteService(pedidoRepositorio, usuarioRepositorio));
+                new PedidosRestauranteService(pedidoRepositorio, usuarioRepositorio), usuarioRepositorio);
     }
 
     PainelRestaurante(Restaurante restaurante, CardapioService cardapio) {
@@ -35,15 +35,15 @@ public final class PainelRestaurante extends JPanel {
     }
 
     private PainelRestaurante(Restaurante restaurante, CardapioService cardapio, CupomService cupons) {
-        this(restaurante, cardapio, cupons, new PedidosRestauranteService());
+        this(restaurante, cardapio, cupons, new PedidosRestauranteService(), null);
     }
 
     private PainelRestaurante(Restaurante restaurante, CardapioService cardapio, CupomService cupons,
-            PedidosRestauranteService pedidosService) {
+            PedidosRestauranteService pedidosService, Repositorio<Usuario> usuarioRepositorio) {
         super(new BorderLayout());
         JTabbedPane abas = new JTabbedPane();
         abas.addTab("Cardápio", new PainelCardapioRestaurante(restaurante, cardapio));
-        abas.addTab("Funcionamento", new PainelFuncionamentoRestaurante(restaurante));
+        abas.addTab("Funcionamento", new PainelFuncionamentoRestaurante(restaurante, usuarioRepositorio));
         abas.addTab("Cupons", new PainelCuponsRestaurante(restaurante, cupons));
         PainelPedidosRestaurante pedidos = new PainelPedidosRestaurante(restaurante, pedidosService);
         abas.addTab("Pedidos", pedidos);

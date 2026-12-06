@@ -10,11 +10,15 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 
+import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Restaurante;
+import com.rufood.model.Usuario;
+import com.rufood.repository.Repositorio;
 
 public final class PainelFuncionamentoRestaurante extends JPanel {
     private final Restaurante restaurante;
+    private final Repositorio<Usuario> usuarioRepositorio;
     private final JTextField tipoComida;
     private final JTextField abertura;
     private final JTextField fechamento;
@@ -22,7 +26,13 @@ public final class PainelFuncionamentoRestaurante extends JPanel {
     private final JLabel mensagem = new JLabel();
 
     public PainelFuncionamentoRestaurante(Restaurante restaurante) {
+        this(restaurante, null);
+    }
+
+    // Com repositório, a configuração aplicada é gravada em usuarios.csv
+    public PainelFuncionamentoRestaurante(Restaurante restaurante, Repositorio<Usuario> usuarioRepositorio) {
         super(new GridBagLayout());
+        this.usuarioRepositorio = usuarioRepositorio;
         JPanel formulario = new JPanel(new GridLayout(0, 2, 8, 8));
         formulario.setBorder(BorderFactory.createEmptyBorder(12, 16, 12, 16));
         this.restaurante = restaurante;
@@ -48,11 +58,25 @@ public final class PainelFuncionamentoRestaurante extends JPanel {
     }
 
     private void aplicarConfiguracao() {
+        String tipoAnterior = restaurante.getTipoComida();
+        int aberturaAnterior = restaurante.getHoraAbertura();
+        int fechamentoAnterior = restaurante.getHoraFechamento();
+        boolean abertoAnterior = restaurante.isAberto();
         try {
             restaurante.configurarFuncionamento(tipoComida.getText(), TelaCadastro.lerHora(abertura),
                     TelaCadastro.lerHora(fechamento), aberto.isSelected());
+            if (usuarioRepositorio != null) {
+                try {
+                    usuarioRepositorio.salvar(restaurante);
+                } catch (PersistenciaException e) {
+                    // desfaz para a memória não divergir do arquivo
+                    restaurante.configurarFuncionamento(tipoAnterior, aberturaAnterior, fechamentoAnterior,
+                            abertoAnterior);
+                    mensagem.setText("Erro ao salvar: " + e.getMessage());
+                    return;
+                }
+            }
             mensagem.setText("Configuração aplicada.");
-
         } catch (ValidacaoException e) {
             mensagem.setText(e.getMessage());
         }
