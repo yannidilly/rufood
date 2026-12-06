@@ -101,6 +101,39 @@ class PedidosRestauranteServiceTest {
     }
 
     @Test
+    void recusarDeveGravarOSaldoEstornadoDoCliente() throws Exception {
+        Endereco endereco = new Endereco(2, 3);
+        Restaurante restaurante = restaurante(26, endereco);
+        Cliente cliente = new Cliente("Cliente", "c3@example.com", "", endereco, "52998224725", 200);
+        RepositorioUsuariosEmMemoria usuarios = new RepositorioUsuariosEmMemoria();
+        PedidosRestauranteService servico = new PedidosRestauranteService(new RepositorioPedidosEmMemoria(), usuarios);
+
+        Pedido recusado = novoPedido(restaurante, endereco, cliente);
+        recusado.confirmar(cliente, LocalDate.now());
+        double saldoAposConfirmar = cliente.getSaldo();
+
+        servico.recusar(restaurante, recusado);
+
+        assertEquals(1, usuarios.salvos.size());
+        assertEquals(saldoAposConfirmar + recusado.getValorCobrado(), usuarios.saldosGravados.get(0), 0.0001);
+    }
+
+    @Test
+    void aceitarNaoDeveGravarUsuario() throws Exception {
+        Endereco endereco = new Endereco(2, 3);
+        Restaurante restaurante = restaurante(27, endereco);
+        Cliente cliente = new Cliente("Cliente", "c4@example.com", "", endereco, "52998224725", 200);
+        RepositorioUsuariosEmMemoria usuarios = new RepositorioUsuariosEmMemoria();
+        PedidosRestauranteService servico = new PedidosRestauranteService(new RepositorioPedidosEmMemoria(), usuarios);
+
+        Pedido aceito = novoPedido(restaurante, endereco, cliente);
+        aceito.confirmar(cliente, LocalDate.now());
+        servico.aceitar(restaurante, aceito);
+
+        assertEquals(0, usuarios.salvos.size());
+    }
+
+    @Test
     void acoesSemRestauranteOuPedidoDevemSerRecusadas() throws Exception {
         PedidosRestauranteService servico = new PedidosRestauranteService();
         Restaurante restaurante = restaurante(24, new Endereco(2, 3));

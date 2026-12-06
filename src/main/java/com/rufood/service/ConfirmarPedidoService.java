@@ -19,8 +19,10 @@ import com.rufood.repository.Repositorio;
 public class ConfirmarPedidoService {
 
     private final Clock clock;
-    // Quando informado, o pedido confirmado é gravado (PER-03); sem ele o serviço só altera o modelo em memória
+    // Quando informados, o pedido confirmado e o saldo debitado do cliente são gravados (PER-03);
+    // sem eles o serviço só altera o modelo em memória
     private final Repositorio<Pedido> pedidos;
+    private final Repositorio<Usuario> usuarios;
 
     public ConfirmarPedidoService() {
         this(Clock.systemDefaultZone());
@@ -36,8 +38,13 @@ public class ConfirmarPedidoService {
     }
 
     public ConfirmarPedidoService(Clock clock, Repositorio<Pedido> pedidos) {
+        this(clock, pedidos, null);
+    }
+
+    public ConfirmarPedidoService(Clock clock, Repositorio<Pedido> pedidos, Repositorio<Usuario> usuarios) {
         this.clock = clock;
         this.pedidos = pedidos;
+        this.usuarios = usuarios;
     }
 
     // Devolve o resumo do que foi cobrado, para mostrar ao cliente.
@@ -56,6 +63,9 @@ public class ConfirmarPedidoService {
         pedido.confirmar(cliente, LocalDate.now(clock));
         if (pedidos != null) {
             pedidos.salvar(pedido);
+        }
+        if (usuarios != null) {
+            usuarios.salvar(cliente);
         }
         return ResumoPedido.de(pedido);
     }

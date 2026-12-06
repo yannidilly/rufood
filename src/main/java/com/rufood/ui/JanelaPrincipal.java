@@ -47,6 +47,7 @@ public class JanelaPrincipal {
     private AutenticacaoService autenticacaoService;
     private CadastroService cadastroService;
     private final CupomService cupons = new CupomService();
+    private final UsuarioRepositorio usuarioRepositorioPadrao = new UsuarioRepositorio();
     private PedidoRepositorio pedidoRepositorio;
 
     public JanelaPrincipal() {
@@ -86,7 +87,8 @@ public class JanelaPrincipal {
     public void abrirAreaDoUsuario(Usuario usuario) {
         JPanel conteudo;
         if (usuario instanceof Restaurante restaurante) {
-            conteudo = new PainelRestaurante(restaurante, cupons, obterPedidoRepositorio(usuario));
+            conteudo = new PainelRestaurante(restaurante, cupons, obterPedidoRepositorio(usuario),
+                    usuarioRepositorioPadrao);
         } else if (usuario instanceof Cliente cliente) {
             conteudo = new PainelCliente(cliente, obterPedidoRepositorio(usuario));
         } else if (usuario instanceof Motoboy motoboy) {

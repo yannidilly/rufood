@@ -1,6 +1,7 @@
 package com.rufood.ui;
 
 import java.awt.BorderLayout;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -57,7 +58,7 @@ public class PainelCliente extends JPanel {
                 new PedidosClienteService(),
                 new AvaliacaoService(avaliacaoRepositorio, usuarioRepositorio),
                 new MontarPedidoService(List::of),
-                new ConfirmarPedidoService(pedidoRepositorio));
+                new ConfirmarPedidoService(Clock.systemDefaultZone(), pedidoRepositorio, usuarioRepositorio));
     }
 
     public PainelCliente(

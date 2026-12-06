@@ -77,6 +77,19 @@ class ConfirmarPedidoServiceTest {
     }
 
     @Test
+    void deveGravarOSaldoDebitadoDoCliente() throws Exception {
+        RepositorioUsuariosEmMemoria usuarios = new RepositorioUsuariosEmMemoria();
+        ConfirmarPedidoService comUsuarios = new ConfirmarPedidoService(relogio, null, usuarios);
+
+        comUsuarios.confirmar(cliente, pedido);
+
+        assertEquals(1, usuarios.salvos.size());
+        assertSame(cliente, usuarios.salvos.get(0));
+        // 2 x 20,00 + frete de 3 km (9,50) já debitados no momento da gravação
+        assertEquals(100.0 - 49.5, usuarios.saldosGravados.get(0), TOLERANCIA);
+    }
+
+    @Test
     void pedidoRecusadoPorSaldoInsuficienteNaoDeveSerGravado() throws Exception {
         RepositorioPedidosEmMemoria repositorio = new RepositorioPedidosEmMemoria();
         ConfirmarPedidoService comRepositorio = new ConfirmarPedidoService(relogio, repositorio);

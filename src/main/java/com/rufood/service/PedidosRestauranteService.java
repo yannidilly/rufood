@@ -20,18 +20,25 @@ import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Pedido;
 import com.rufood.model.Restaurante;
 import com.rufood.model.StatusPedido;
+import com.rufood.model.Usuario;
 import com.rufood.repository.Repositorio;
 
 public class PedidosRestauranteService {
-    // Quando informado, cada mudança de situação do pedido é gravada (PER-03)
+    // Quando informados, cada mudança de situação do pedido e o estorno ao cliente são gravados (PER-03)
     private final Repositorio<Pedido> repositorio;
+    private final Repositorio<Usuario> usuarios;
 
     public PedidosRestauranteService() {
         this(null);
     }
 
     public PedidosRestauranteService(Repositorio<Pedido> repositorio) {
+        this(repositorio, null);
+    }
+
+    public PedidosRestauranteService(Repositorio<Pedido> repositorio, Repositorio<Usuario> usuarios) {
         this.repositorio = repositorio;
+        this.usuarios = usuarios;
     }
 
     public List<Pedido> listar(Restaurante restaurante, List<Pedido> pedidos) {
@@ -60,6 +67,9 @@ public class PedidosRestauranteService {
         exigirInformados(restaurante, pedido);
         pedido.recusarPedido(restaurante);
         salvar(pedido);
+        if (usuarios != null && pedido.getCliente() != null) {
+            usuarios.salvar(pedido.getCliente());
+        }
     }
 
     private void salvar(Pedido pedido) throws PersistenciaException {

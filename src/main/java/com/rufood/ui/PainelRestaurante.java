@@ -7,6 +7,7 @@ import javax.swing.JTabbedPane;
 
 import com.rufood.model.Pedido;
 import com.rufood.model.Restaurante;
+import com.rufood.model.Usuario;
 import com.rufood.repository.CardapioRepositorio;
 import com.rufood.repository.Repositorio;
 import com.rufood.service.CardapioService;
@@ -22,10 +23,11 @@ public class PainelRestaurante extends JPanel {
         this(restaurante, new CardapioService(new CardapioRepositorio()), cupons);
     }
 
-    // Os pedidos aceitos ou recusados pelo restaurante são gravados no repositório informado
-    PainelRestaurante(Restaurante restaurante, CupomService cupons, Repositorio<Pedido> pedidoRepositorio) {
+    // Os pedidos aceitos ou recusados pelo restaurante, e o estorno ao cliente, são gravados nos repositórios informados
+    PainelRestaurante(Restaurante restaurante, CupomService cupons, Repositorio<Pedido> pedidoRepositorio,
+            Repositorio<Usuario> usuarioRepositorio) {
         this(restaurante, new CardapioService(new CardapioRepositorio()), cupons,
-                new PedidosRestauranteService(pedidoRepositorio));
+                new PedidosRestauranteService(pedidoRepositorio, usuarioRepositorio));
     }
 
     PainelRestaurante(Restaurante restaurante, CardapioService cardapio) {
