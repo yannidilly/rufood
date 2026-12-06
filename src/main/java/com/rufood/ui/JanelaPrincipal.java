@@ -84,11 +84,10 @@ public class JanelaPrincipal {
             conteudo = new PainelRestaurante(restaurante, cupons);
         } else if (usuario instanceof Cliente cliente) {
             conteudo = new PainelCliente(cliente);
+        } else if (usuario instanceof Motoboy motoboy) {
+            conteudo = new PainelMotoboy(motoboy);
         } else {
             JPanel painel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 10));
-            if (usuario instanceof Motoboy) {
-                painel.add(new JLabel("Área do Motoboy"));
-            }
             painel.add(new JLabel(usuario.descreverPerfil()));
             conteudo = painel;
         }
