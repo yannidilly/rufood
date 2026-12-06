@@ -169,11 +169,11 @@ O `Validador` (`util/Validador.java`) concentra as regras: campo obrigatório (`
 
 ### 6.4 Polimorfismo
 
-- **`descreverPerfil()`:** cada perfil devolve um texto próprio (`Cliente.java:22`, `Restaurante.java:169`, `Motoboy.java:17`). A `JanelaPrincipal` mostra o texto de qualquer usuário logado sem saber o tipo (`JanelaPrincipal.java:100`, `:107`).
+- **`descreverPerfil()`:** cada perfil devolve um texto próprio (`Cliente.java:22`, `Restaurante.java:169`, `Motoboy.java:17`). A `JanelaPrincipal` mostra o texto de qualquer usuário logado sem saber o tipo (`JanelaPrincipal.java:106`, `:113`).
 - **`calcularDesconto()`:** `CupomFixo` abate um valor limitado ao subtotal (`:25`) e `CupomPercentual` aplica uma porcentagem (`:26`). `Pedido.getDesconto` (`Pedido.java:296-300`) chama o método sem conhecer o tipo do cupom.
 - **`Avaliavel`:** `Avaliavel.formatarNomeComMedia` (`:31`) e `AvaliacaoRepositorio` (`:65`, `:74`) tratam restaurantes e motoboys da mesma forma.
 - **`serializar`/`desserializar`:** `RepositorioArquivo.carregar` (`:35`) chama os métodos abstratos, e cada repositório responde com o seu formato (`UsuarioRepositorio.java:91`, `:112`, `PedidoRepositorio.java:100`, `:119`).
-- **Tipo do usuário na tela:** `JanelaPrincipal.abrirAreaDoUsuario` (`:90-96`) escolhe o painel conforme o tipo do usuário.
+- **Tipo do usuário na tela:** `JanelaPrincipal.abrirAreaDoUsuario` (`:96-102`) escolhe o painel conforme o tipo do usuário.
 - **Sobrecarga:** `Validador.validarPositivo` para `double` e `int` (`Validador.java:23`, `:30`), `MotoboyService.assumirEntrega` (`:336`, `:366`) e os construtores de `ConfirmarPedidoService` (`:27-44`).
 
 ### 6.5 Coleções
@@ -216,7 +216,8 @@ RuntimeException              (uso indevido do modelo)
 
 A interface usa Java Swing.
 
-- `JanelaPrincipal.java:73` cria a janela e alterna entre login, cadastro, área do usuário e gerenciamento de conta.
+- `JanelaPrincipal.java:74` cria a janela e `mostrarTela` (`:86`) alterna entre login, cadastro, área do usuário e gerenciamento de conta.
+- A janela é redimensionável e pode ser maximizada: abre em 1280×800 limitado à área útil da tela e tem mínimo de 1000×600 (`JanelaPrincipal.java:45-49`, `:74-78`). Os painéis usam gerenciadores de layout (`BorderLayout`, `GridBagLayout`), que se ajustam ao tamanho da janela.
 - Cada perfil tem um painel com abas (`JTabbedPane`): Cliente (`PainelCliente.java:171-182`), Restaurante (`PainelRestaurante.java:44-49`) e Motoboy (`PainelMotoboy.java:120-124`).
 - O pacote `controller` isola o tratamento dos botões de login e cadastro em classes `ActionListener` (`TelaLogin.java:65-67`). Nos demais painéis os eventos são tratados com expressões lambda.
 - Erros e confirmações aparecem em caixas de diálogo (`JOptionPane`).
