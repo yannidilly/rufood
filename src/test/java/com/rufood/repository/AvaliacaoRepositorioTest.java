@@ -20,18 +20,6 @@ class AvaliacaoRepositorioTest {
     Path pastaTemp;
 
     @Test
-    void deveLerAvaliacaoGravadaAntesDaGorjetaComoGorjetaZero() throws Exception {
-        Path arquivo = pastaTemp.resolve("avaliacoes.csv");
-        Files.writeString(arquivo, "3;1;2;5;Ótimo;2026-12-01T10:00\n");
-
-        List<Avaliacao> lidas = new AvaliacaoRepositorio(arquivo).carregar();
-
-        assertEquals(1, lidas.size());
-        assertEquals(0.0, lidas.get(0).getGorjeta());
-        assertEquals(5, lidas.get(0).getNota());
-    }
-
-    @Test
     void vincularDeveDevolverAsAvaliacoesAoMotoboyAvaliado() throws Exception {
         Path arquivo = pastaTemp.resolve("avaliacoes.csv");
         AvaliacaoRepositorio repositorio = new AvaliacaoRepositorio(arquivo);

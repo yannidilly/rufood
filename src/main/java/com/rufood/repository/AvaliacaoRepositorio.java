@@ -18,8 +18,6 @@ import java.util.Map;
 public class AvaliacaoRepositorio extends RepositorioArquivo<Avaliacao> {
 
     private static final int CAMPOS = 7;
-    // Arquivos gravados antes da gorjeta ter coluna própria têm 6 campos e gorjeta zero
-    private static final int CAMPOS_LEGADOS = 6;
 
     public AvaliacaoRepositorio() {
         this(Path.of("data", "avaliacoes.csv"));
@@ -37,7 +35,7 @@ public class AvaliacaoRepositorio extends RepositorioArquivo<Avaliacao> {
 
     @Override
     protected Avaliacao desserializar(String[] campos) throws PersistenciaException {
-        if (campos.length != CAMPOS && campos.length != CAMPOS_LEGADOS) {
+        if (campos.length != CAMPOS) {
             throw new PersistenciaException(
                     "esperados " + CAMPOS + " campos, encontrados " + campos.length);
         }
@@ -47,7 +45,7 @@ public class AvaliacaoRepositorio extends RepositorioArquivo<Avaliacao> {
         int nota = Integer.parseInt(campos[3]);
         String comentario = campos[4];
         LocalDateTime horario = LocalDateTime.parse(campos[5]);
-        double gorjeta = campos.length == CAMPOS ? Double.parseDouble(campos[6]) : 0;
+        double gorjeta = Double.parseDouble(campos[6]);
 
         try {
             return new Avaliacao(nota, comentario, horario, pedidoId, clienteId, avaliadoId, gorjeta);

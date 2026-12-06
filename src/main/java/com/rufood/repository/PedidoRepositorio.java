@@ -30,8 +30,6 @@ import java.util.Set;
 public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
 
     private static final int CAMPOS = 11;
-    // Arquivos gravados antes da data de entrega ter coluna própria têm 10 campos
-    private static final int CAMPOS_LEGADOS = 10;
 
     private final Collection<? extends Usuario> usuarios;
     private final Collection<? extends EntradaCardapio> cardapio;
@@ -119,7 +117,7 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
 
     @Override
     protected Pedido desserializar(String[] campos) throws PersistenciaException {
-        if (campos.length != CAMPOS && campos.length != CAMPOS_LEGADOS) {
+        if (campos.length != CAMPOS) {
             throw new PersistenciaException(
                     "esperados " + CAMPOS + " campos, encontrados " + campos.length);
         }
@@ -144,7 +142,7 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
 
         double valorCobrado = Double.parseDouble(campos[9]);
 
-        LocalDate dataEntrega = campos.length == CAMPOS && !campos[10].isEmpty()
+        LocalDate dataEntrega = !campos[10].isEmpty()
                 ? LocalDate.parse(campos[10])
                 : null;
 
