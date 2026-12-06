@@ -10,6 +10,7 @@ import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Endereco;
 import com.rufood.model.Restaurante;
 import com.rufood.model.Usuario;
+import com.rufood.repository.AvaliacaoRepositorio;
 import com.rufood.repository.UsuarioRepositorio;
 import com.rufood.service.AutenticacaoService;
 import com.rufood.service.CadastroService;
@@ -42,6 +43,12 @@ public class Main {
             usuarios.addAll(usuarioRepositorio.listar());
         } catch (PersistenciaException e) {
             System.err.println("Erro ao carregar usuários: " + e.getMessage());
+        }
+        try {
+            // Devolve a cada restaurante e motoboy as avaliações recebidas (a média volta a aparecer após reiniciar)
+            AvaliacaoRepositorio.vincular(new AvaliacaoRepositorio().carregar(), usuarios);
+        } catch (PersistenciaException e) {
+            System.err.println("Erro ao carregar avaliações: " + e.getMessage());
         }
         AutenticacaoService autenticacao = new AutenticacaoService(usuarios);
         CadastroService cadastro = new CadastroService(usuarios, usuarioRepositorio);
