@@ -24,7 +24,6 @@ import com.rufood.model.Usuario;
 import com.rufood.service.AvaliacaoService;
 
 /** Aba de avaliação de restaurante/motoboy após pedido entregue com gorjeta opcional (CLI-08 / CLI-09 / GUI-03). */
-@SuppressWarnings("serial")
 public final class PainelAvaliacaoCliente extends JPanel {
 
     private enum TipoAvaliado {
