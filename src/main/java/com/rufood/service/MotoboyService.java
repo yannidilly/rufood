@@ -539,9 +539,43 @@ public class MotoboyService {
     /**
      * Resumo de um pedido vinculado ao motoboy, destacando sua situação atual.
      */
-    public record PedidoMotoboy(
-            Pedido pedido,
-            StatusPedido situacao) {
+    public static final class PedidoMotoboy {
+        private final Pedido pedido;
+        private final StatusPedido situacao;
+
+        public PedidoMotoboy(Pedido pedido, StatusPedido situacao) {
+            this.pedido = pedido;
+            this.situacao = situacao;
+        }
+
+        public Pedido getPedido() {
+            return pedido;
+        }
+
+        public StatusPedido getSituacao() {
+            return situacao;
+        }
+
+        @Override
+        public boolean equals(Object o) {
+            if (this == o) {
+                return true;
+            }
+            if (!(o instanceof PedidoMotoboy that)) {
+                return false;
+            }
+            return Objects.equals(pedido, that.pedido) && situacao == that.situacao;
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hash(pedido, situacao);
+        }
+
+        @Override
+        public String toString() {
+            return "PedidoMotoboy{situacao=" + situacao + '}';
+        }
     }
 
     /**
@@ -566,7 +600,7 @@ public class MotoboyService {
         List<PedidoMotoboy> finalizados = new ArrayList<>();
 
         for (Pedido pedido : pedidos) {
-            if (pedido == null || !motoboy.equals(pedido.getMotoboy())) {
+            if (pedido == null || pedido.getMotoboy() == null || pedido.getMotoboy().getId() != motoboy.getId()) {
                 continue;
             }
             StatusPedido situacao = pedido.getStatus();

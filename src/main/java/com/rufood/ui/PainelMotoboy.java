@@ -16,8 +16,8 @@ import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
 import java.awt.Insets;
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -34,10 +34,16 @@ import javax.swing.table.DefaultTableModel;
 
 import com.rufood.exception.PersistenciaException;
 import com.rufood.exception.RufoodException;
+import com.rufood.model.EntradaCardapio;
 import com.rufood.model.Motoboy;
 import com.rufood.model.Pedido;
 import com.rufood.model.Usuario;
+import com.rufood.repository.CardapioRepositorio;
+import com.rufood.repository.CupomRepositorio;
+import com.rufood.repository.PedidoRepositorio;
 import com.rufood.repository.Repositorio;
+import com.rufood.repository.UsuarioRepositorio;
+import com.rufood.service.CupomService;
 import com.rufood.service.MotoboyService;
 import com.rufood.service.MotoboyService.ExtratoEntregas;
 import com.rufood.service.MotoboyService.ItemExtratoEntrega;
@@ -71,15 +77,24 @@ public class PainelMotoboy extends JPanel {
     private DefaultTableModel modeloExtrato;
     private JLabel lblGanhoTotal;
 
+    /**
+     * Cria o painel com os dados reais armazenados em arquivo (usuários, cardápio, cupons e pedidos).
+     */
     public PainelMotoboy(Motoboy motoboy) {
-        this(motoboy, criarRepositorioPedidosVazio(), null);
+        this(motoboy, new UsuarioRepositorio(), new CardapioRepositorio(), new CupomRepositorio());
+    }
+
+    private PainelMotoboy(Motoboy motoboy, UsuarioRepositorio usuarioRepositorio,
+            CardapioRepositorio cardapioRepositorio, CupomRepositorio cupomRepositorio) {
+        this(motoboy, criarRepositorioPedidos(usuarioRepositorio, cardapioRepositorio, cupomRepositorio),
+                usuarioRepositorio);
     }
 
     public PainelMotoboy(Motoboy motoboy, Repositorio<Pedido> pedidoRepositorio,
             Repositorio<Usuario> usuarioRepositorio) {
         this.motoboy = motoboy;
         this.motoboyService = new MotoboyService();
-        this.pedidoRepositorio = pedidoRepositorio != null ? pedidoRepositorio : criarRepositorioPedidosVazio();
+        this.pedidoRepositorio = Objects.requireNonNull(pedidoRepositorio, "Informe um repositório de pedidos.");
         this.usuarioRepositorio = usuarioRepositorio;
 
         setLayout(new BorderLayout(8, 8));
@@ -257,8 +272,8 @@ public class PainelMotoboy extends JPanel {
         }
         try {
             Pedido pedido = cacheMeusPedidos.get(linha).getPedido();
-            // TODO [PLACEHOLDER - Aguardando MOT-04]: chamar encerramento com validação do código de entrega quando disponível em MotoboyService/Pedido
-            pedido.avancarPedido(motoboy);
+            // Valida motoboy responsável, situação EM_ENTREGA e código informado pelo cliente (CLI-07)
+            motoboyService.encerrarEntrega(motoboy, pedido, codigo);
             pedidoRepositorio.salvar(pedido);
             txtCodigoEntrega.setText("");
             atualizarTudo();
@@ -337,31 +352,21 @@ public class PainelMotoboy extends JPanel {
         JOptionPane.showMessageDialog(this, mensagem, "Erro", JOptionPane.ERROR_MESSAGE);
     }
 
-    private static Repositorio<Pedido> criarRepositorioPedidosVazio() {
-        return new Repositorio<>() {
-            private final List<Pedido> pedidos = new ArrayList<>();
-
-            @Override
-            public void salvar(Pedido entidade) throws PersistenciaException {
-                if (entidade != null && !pedidos.contains(entidade)) {
-                    pedidos.add(entidade);
-                }
-            }
-
-            @Override
-            public List<Pedido> listar() throws PersistenciaException {
-                return List.copyOf(pedidos);
-            }
-
-            @Override
-            public Pedido buscar(int id) throws PersistenciaException {
-                return pedidos.stream().filter(p -> p.getId() == id).findFirst().orElse(null);
-            }
-
-            @Override
-            public void remover(int id) throws PersistenciaException {
-                pedidos.removeIf(p -> p.getId() == id);
-            }
-        };
+    /**
+     * Monta o repositório de pedidos com os dados do arquivo. Em caso de falha de leitura,
+     * registra o erro e usa apenas o próprio motoboy como usuário conhecido.
+     */
+    private static Repositorio<Pedido> criarRepositorioPedidos(UsuarioRepositorio usuarioRepositorio,
+            CardapioRepositorio cardapioRepositorio, CupomRepositorio cupomRepositorio) {
+        try {
+            List<Usuario> usuarios = usuarioRepositorio.listar();
+            List<EntradaCardapio> cardapio = cardapioRepositorio.carregar();
+            CupomService cupons = new CupomService();
+            cupons.carregar(cupomRepositorio.carregar());
+            return new PedidoRepositorio(usuarios, cardapio, cupons);
+        } catch (PersistenciaException e) {
+            System.err.println("Erro ao carregar dados de pedidos: " + e.getMessage());
+            return new PedidoRepositorio(List.of(), List.of(), new CupomService());
+        }
     }
 }
