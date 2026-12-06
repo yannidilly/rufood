@@ -46,13 +46,9 @@ public class PainelPedidosCliente extends JPanel {
             String prefixo = aguardaAcao ? "[Aguarda ação] " : "";
             String restaurante = Avaliavel.formatarNomeComMedia(
                     pedido.getRestaurante().getNome(), pedido.getRestaurante());
-            return String.format(
-                    "%sPedido #%d | %s | %s | Total: R$ %.2f",
-                    prefixo,
-                    pedido.getId(),
-                    restaurante,
-                    pedido.getStatus(),
-                    pedido.getTotal());
+            double total = Math.round(pedido.getTotal() * 100) / 100.0;
+            return prefixo + "Pedido #" + pedido.getId() + " | " + restaurante
+                    + " | " + pedido.getStatus() + " | Total: R$ " + total;
         }
     }
 
@@ -148,16 +144,17 @@ public class PainelPedidosCliente extends JPanel {
                     pedido.getMotoboy().getNome(), pedido.getMotoboy()));
         }
         adicionarCodigoEntrega(pedido);
-        modeloDetalhes.addElement(String.format(
-                "Subtotal: R$ %.2f | Frete: R$ %.2f | Desconto: R$ %.2f | Total: R$ %.2f",
-                pedido.getSubtotal(), pedido.getFrete(), pedido.getDesconto(), pedido.getTotal()));
+        double subtotal = Math.round(pedido.getSubtotal() * 100) / 100.0;
+        double frete = Math.round(pedido.getFrete() * 100) / 100.0;
+        double desconto = Math.round(pedido.getDesconto() * 100) / 100.0;
+        double total = Math.round(pedido.getTotal() * 100) / 100.0;
+        modeloDetalhes.addElement("Subtotal: R$ " + subtotal + " | Frete: R$ " + frete
+                + " | Desconto: R$ " + desconto + " | Total: R$ " + total);
         modeloDetalhes.addElement("Itens:");
         for (Item item : pedido.getItens()) {
-            modeloDetalhes.addElement(String.format(
-                    "  %dx %s (R$ %.2f)",
-                    item.getQuantidade(),
-                    item.getProduto().getNome(),
-                    item.getPreco()));
+            double precoItem = Math.round(item.getPreco() * 100) / 100.0;
+            modeloDetalhes.addElement("  " + item.getQuantidade() + "x "
+                    + item.getProduto().getNome() + " (R$ " + precoItem + ")");
         }
     }
 

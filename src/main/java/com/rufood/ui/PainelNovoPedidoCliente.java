@@ -165,7 +165,8 @@ public class PainelNovoPedidoCliente extends JPanel {
         }
         for (Secao secao : obterSecoes(opcao.restaurante())) {
             for (Produto produto : secao.getProdutos()) {
-                String rotulo = String.format("%s - %s (R$ %.2f)", secao.getNome(), produto.getNome(), produto.getPreco());
+                double preco = Math.round(produto.getPreco() * 100) / 100.0;
+                String rotulo = secao.getNome() + " - " + produto.getNome() + " (R$ " + preco + ")";
                 comboProduto.addItem(new ItemCardapioCombo(produto, rotulo));
             }
         }
@@ -234,17 +235,14 @@ public class PainelNovoPedidoCliente extends JPanel {
     private void atualizarResumoPedido() {
         modeloItens.clear();
         for (Item item : pedidoAtual.getItens()) {
-            modeloItens.addElement(String.format(
-                    "%dx %s - R$ %.2f",
-                    item.getQuantidade(),
-                    item.getProduto().getNome(),
-                    item.getPreco()));
+            double precoItem = Math.round(item.getPreco() * 100) / 100.0;
+            modeloItens.addElement(item.getQuantidade() + "x "
+                    + item.getProduto().getNome() + " - R$ " + precoItem);
         }
-        labelResumo.setText(String.format(
-                "Subtotal: R$ %.2f | Frete: R$ %.2f | Total: R$ %.2f",
-                pedidoAtual.getSubtotal(),
-                pedidoAtual.getFrete(),
-                pedidoAtual.getTotal()));
+        double subtotal = Math.round(pedidoAtual.getSubtotal() * 100) / 100.0;
+        double frete = Math.round(pedidoAtual.getFrete() * 100) / 100.0;
+        double total = Math.round(pedidoAtual.getTotal() * 100) / 100.0;
+        labelResumo.setText("Subtotal: R$ " + subtotal + " | Frete: R$ " + frete + " | Total: R$ " + total);
     }
 }
 

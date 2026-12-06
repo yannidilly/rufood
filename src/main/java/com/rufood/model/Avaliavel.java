@@ -1,7 +1,6 @@
 package com.rufood.model;
 
 import java.util.List;
-import java.util.Locale;
 
 public interface Avaliavel {
     public void adicionarAvaliacao(Avaliacao avaliacao);
@@ -34,6 +33,7 @@ public interface Avaliavel {
         if (avaliado == null) {
             return nomeBase;
         }
-        return String.format(Locale.US, "%s (%.1f ★)", nomeBase, avaliado.calcularMediaAvaliacoes());
+        double media = Math.round(avaliado.calcularMediaAvaliacoes() * 10) / 10.0;
+        return nomeBase + " (" + media + " ★)";
     }
 }

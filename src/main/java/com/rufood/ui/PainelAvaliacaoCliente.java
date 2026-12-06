@@ -154,10 +154,8 @@ public class PainelAvaliacaoCliente extends JPanel {
             if (aoConcluirAvaliacao != null) {
                 aoConcluirAvaliacao.run();
             }
-            mensagem.setText(String.format(
-                    "Avaliação (%d★) registrada! Média atual: %.1f",
-                    avaliacao.getNota(),
-                    avaliavel.calcularMediaAvaliacoes()));
+            double media = Math.round(avaliavel.calcularMediaAvaliacoes() * 10) / 10.0;
+            mensagem.setText("Avaliação (" + avaliacao.getNota() + "★) registrada! Média atual: " + media);
         } catch (NumberFormatException e) {
             mensagem.setText("Informe um valor numérico válido para a gorjeta.");
         } catch (ValidacaoException | SaldoInsuficienteException | PersistenciaException e) {
