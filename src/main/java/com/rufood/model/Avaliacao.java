@@ -81,6 +81,10 @@ public class Avaliacao {
         return this.avaliadoId;
     }
 
+    /**
+     * Gorjeta paga ao motoboy junto com esta avaliação (0 quando não houve). Ela aparece no extrato do motoboy
+     * (MOT-05), mas não é creditada em saldo: o {@link Motoboy} não possui saldo.
+     */
     public double getGorjeta(){
         return this.gorjeta;
     }
