@@ -11,6 +11,13 @@ public class SituacaoPedido {
     this.status = StatusPedido.PREENCHENDO_PEDIDO;
   }
 
+  public SituacaoPedido(StatusPedido status) {
+    if (status == null) {
+      throw new IllegalArgumentException("Informe o status do pedido");
+    }
+    this.status = status;
+  }
+
   public void avancarStatus(Usuario responsavel) {
     if (status.getTipoResponsavel() != null && !status.getTipoResponsavel().isInstance(responsavel)) {
       String msg = "O usuário do tipo: " + responsavel.getClass().getSimpleName()

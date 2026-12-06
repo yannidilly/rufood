@@ -18,17 +18,16 @@ public class Item {
     this.quantidade = quantidade;
   }
 
+  public Produto getProduto() {
+    return produto;
+  }
+
   public double getPreco() {
     return produto.getPreco() * quantidade;
   }
 
   public double getPrecoUnitario() {
     return produto.getPreco();
-  }
-
-  public Produto getProduto() {
-    Produto copiaProduto = this.produto;
-    return copiaProduto;
   }
 
   public int getQuantidade() {

@@ -19,11 +19,13 @@ import com.rufood.exception.RestauranteFechadoException;
 import com.rufood.exception.SaldoInsuficienteException;
 
 public class Pedido {
+  private static int proximoId;
   // Código de 4 dígitos que o cliente informa ao motoboy na entrega
   private static final Supplier<String> GERADOR_CODIGO_ENTREGA =
       () -> String.format("%04d", ThreadLocalRandom.current().nextInt(10000));
 
   private List<Item> itens;
+  private final int id;
   private final Cliente cliente;
   private final String codigoEntrega;
   private Motoboy motoboy;
@@ -31,8 +33,6 @@ public class Pedido {
   private Restaurante restaurante;
   private Endereco endereco;
   private SituacaoPedido situacao;
-  private final int id;
-  private static int proximoID;
 
   public Pedido(Cliente cliente, Endereco endereco, Restaurante restaurante) {
     this(cliente, endereco, restaurante, GERADOR_CODIGO_ENTREGA);
@@ -43,13 +43,38 @@ public class Pedido {
     if (cliente == null) {
       throw new IllegalArgumentException("Informe o cliente do pedido");
     }
+    this.id = ++proximoId;
     this.cliente = cliente;
     this.codigoEntrega = geradorCodigoEntrega.get();
     this.itens = new ArrayList<>();
     this.situacao = new SituacaoPedido();
     this.restaurante = restaurante;
     this.endereco = endereco;
-    this.id = proximoID++;
+  }
+
+  public Pedido(Endereco endereco, Motoboy motoboy, Cliente cliente, Cupom cupom, Restaurante restaurante) {
+    this(cliente, endereco, restaurante);
+    this.motoboy = motoboy;
+    this.cupom = cupom;
+  }
+
+  public Pedido(int id, Endereco endereco, Motoboy motoboy, Cliente cliente, Cupom cupom,
+      Restaurante restaurante, List<Item> itens, SituacaoPedido situacao, String codigoEntrega) {
+    if (id <= 0 || cliente == null || restaurante == null || endereco == null || situacao == null) {
+      throw new IllegalArgumentException("Dados obrigatórios do pedido são inválidos");
+    }
+    this.id = id;
+    if (id > proximoId) {
+      proximoId = id;
+    }
+    this.endereco = endereco;
+    this.motoboy = motoboy;
+    this.cliente = cliente;
+    this.cupom = cupom;
+    this.restaurante = restaurante;
+    this.itens = itens == null ? new ArrayList<>() : new ArrayList<>(itens);
+    this.situacao = situacao;
+    this.codigoEntrega = codigoEntrega == null ? "" : codigoEntrega;
   }
 
   public void addItem(Item item) throws ItemInvalidoException {
@@ -254,6 +279,14 @@ public class Pedido {
     return cliente;
   }
 
+  public int getId() {
+    return id;
+  }
+
+  public SituacaoPedido getSituacao() {
+    return situacao;
+  }
+
   public Cupom getCupom() {
     return cupom;
   }
@@ -268,9 +301,5 @@ public class Pedido {
 
   public List<Item> getItens() {
     return Collections.unmodifiableList(itens);
-  }
-
-  public int getId() {
-    return this.id;
   }
 }
