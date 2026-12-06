@@ -14,9 +14,17 @@ import java.awt.BorderLayout;
 import java.awt.FlowLayout;
 import java.awt.GridBagConstraints;
 import java.awt.GridBagLayout;
+import java.awt.GridLayout;
 import java.awt.Insets;
 import java.math.BigDecimal;
+import java.text.NumberFormat;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 
 import javax.swing.BorderFactory;
@@ -78,6 +86,7 @@ public class PainelMotoboy extends JPanel {
     private List<PedidoMotoboy> cacheMeusPedidos = List.of();
 
     private DefaultTableModel modeloExtrato;
+    private DefaultTableModel modeloGanhosDiarios;
     private JLabel lblGanhoTotal;
 
     /**
@@ -209,17 +218,30 @@ public class PainelMotoboy extends JPanel {
     private JPanel criarAbaExtrato() {
         JPanel painel = new JPanel(new BorderLayout(8, 8));
         modeloExtrato = new DefaultTableModel(
-                new Object[] { "Data", "Pedido", "Frete (R$)", "Gorjeta (R$)", "Total (R$)" }, 0) {
+                new Object[] { "Data", "Pedido", "Frete", "Gorjeta", "Total" }, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
                 return false;
             }
         };
-        JTable tabelaExtrato = new JTable(modeloExtrato);
-        painel.add(new JScrollPane(tabelaExtrato), BorderLayout.CENTER);
+        modeloGanhosDiarios = new DefaultTableModel(new Object[] { "Data", "Ganho do dia" }, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false;
+            }
+        };
+        JScrollPane entregas = new JScrollPane(new JTable(modeloExtrato));
+        entregas.setBorder(BorderFactory.createTitledBorder("Entregas"));
+        JScrollPane porDia = new JScrollPane(new JTable(modeloGanhosDiarios));
+        porDia.setBorder(BorderFactory.createTitledBorder("Ganhos por dia"));
+
+        JPanel tabelas = new JPanel(new GridLayout(2, 1, 0, 8));
+        tabelas.add(entregas);
+        tabelas.add(porDia);
+        painel.add(tabelas, BorderLayout.CENTER);
 
         JPanel rodape = new JPanel(new BorderLayout(8, 4));
-        lblGanhoTotal = new JLabel("Ganho total: R$ 0.00");
+        lblGanhoTotal = new JLabel("Ganho total: " + formatarValor(BigDecimal.ZERO));
         JButton btnAtualizar = new JButton("Atualizar Extrato");
         btnAtualizar.addActionListener(e -> carregarExtrato());
         rodape.add(lblGanhoTotal, BorderLayout.WEST);
@@ -347,20 +369,36 @@ public class PainelMotoboy extends JPanel {
             modeloExtrato.setRowCount(0);
             for (ItemExtratoEntrega item : extrato.getItens()) {
                 modeloExtrato.addRow(new Object[] {
-                        item.getDataEntrega(),
+                        formatarData(item.getDataEntrega()),
                         item.getPedido().getId(),
-                        item.getFrete(),
-                        item.getGorjeta(),
-                        item.getTotalEntrega()
+                        formatarValor(item.getFrete()),
+                        formatarValor(item.getGorjeta()),
+                        formatarValor(item.getTotalEntrega())
                 });
             }
-            BigDecimal total = extrato.getGanhoTotal();
-            lblGanhoTotal.setText("Ganho total: R$ " + total);
+            modeloGanhosDiarios.setRowCount(0);
+            List<Map.Entry<LocalDate, BigDecimal>> dias = new ArrayList<>(extrato.getGanhosDiarios().entrySet());
+            // dias mais recentes primeiro; entregas sem data registrada (anteriores ao registro da data) por último
+            dias.sort(Map.Entry.comparingByKey(Comparator.nullsLast(Comparator.<LocalDate>reverseOrder())));
+            for (Map.Entry<LocalDate, BigDecimal> dia : dias) {
+                modeloGanhosDiarios.addRow(new Object[] { formatarData(dia.getKey()), formatarValor(dia.getValue()) });
+            }
+            lblGanhoTotal.setText("Ganho total: " + formatarValor(extrato.getGanhoTotal()));
             return true;
         } catch (RufoodException ex) {
             exibirErro(ex.getMessage());
             return false;
         }
+    }
+
+    // Valor em reais no padrão brasileiro (ex.: R$ 12,50)
+    static String formatarValor(BigDecimal valor) {
+        return NumberFormat.getCurrencyInstance(Locale.of("pt", "BR")).format(valor);
+    }
+
+    // Data no padrão brasileiro; "—" quando a entrega não tem data registrada
+    static String formatarData(LocalDate data) {
+        return data == null ? "—" : data.format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
     }
 
     private void exibirErro(String mensagem) {
