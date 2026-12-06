@@ -20,7 +20,6 @@ import com.rufood.model.StatusPedido;
 import com.rufood.service.PedidosRestauranteService;
 
 // REST-05: o restaurante aceita (Em preparo) ou recusa (Recusado, com devolução ao saldo do cliente) pedidos aguardando aceite.
-@SuppressWarnings("serial")
 final class PainelPedidosRestaurante extends JPanel {
     private final Restaurante restaurante;
     private final PedidosRestauranteService servico;
