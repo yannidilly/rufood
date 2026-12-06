@@ -62,7 +62,11 @@ public final class PainelCliente extends JPanel {
                 new ClienteService(usuarioRepositorio),
                 new BuscaRestauranteService(),
                 () -> carregarRestaurantes(usuarios, usuarioRepositorio),
-                restaurante -> cardapioRepositorio.carregarSecoesDoRestaurante(restaurante.getId()),
+                restaurante -> {
+                    // Vincula os produtos ao restaurante, senão Pedido.addItem os considera indisponíveis
+                    restaurante.substituirCardapio(cardapioRepositorio.carregarSecoesDoRestaurante(restaurante.getId()));
+                    return new ArrayList<>(restaurante.getCardapio());
+                },
                 carregarPedidos(cliente, pedidoRepositorio),
                 new PedidosClienteService(),
                 new AvaliacaoService(avaliacaoRepositorio, usuarioRepositorio),
