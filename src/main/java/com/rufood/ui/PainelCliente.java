@@ -26,6 +26,7 @@ import com.rufood.service.BuscaRestauranteService;
 import com.rufood.service.BuscaRestauranteService.FonteRestaurantes;
 import com.rufood.service.ClienteService;
 import com.rufood.service.ConfirmarPedidoService;
+import com.rufood.service.CupomService;
 import com.rufood.service.MontarPedidoService;
 import com.rufood.service.PedidosClienteService;
 import com.rufood.ui.PainelBuscaRestaurantes.CarregadorCardapio;
@@ -46,8 +47,14 @@ public final class PainelCliente extends JPanel {
     // Sem ela, os restaurantes são lidos do arquivo de usuários.
     public PainelCliente(Cliente cliente, Repositorio<Pedido> pedidoRepositorio,
             Collection<? extends Usuario> usuarios) {
+        this(cliente, pedidoRepositorio, usuarios, new CupomService());
+    }
+
+    // "cupons" é o serviço compartilhado da sessão: é de onde "Aplicar cupom" busca os cupons dos restaurantes
+    public PainelCliente(Cliente cliente, Repositorio<Pedido> pedidoRepositorio,
+            Collection<? extends Usuario> usuarios, CupomService cupons) {
         this(cliente, new UsuarioRepositorio(), new CardapioRepositorio(), new AvaliacaoRepositorio(),
-                pedidoRepositorio, usuarios);
+                pedidoRepositorio, usuarios, cupons);
     }
 
     private PainelCliente(
@@ -56,7 +63,8 @@ public final class PainelCliente extends JPanel {
             CardapioRepositorio cardapioRepositorio,
             AvaliacaoRepositorio avaliacaoRepositorio,
             Repositorio<Pedido> pedidoRepositorio,
-            Collection<? extends Usuario> usuarios) {
+            Collection<? extends Usuario> usuarios,
+            CupomService cupons) {
         this(
                 cliente,
                 new ClienteService(usuarioRepositorio),
@@ -70,7 +78,7 @@ public final class PainelCliente extends JPanel {
                 carregarPedidos(cliente, pedidoRepositorio),
                 new PedidosClienteService(),
                 new AvaliacaoService(avaliacaoRepositorio, usuarioRepositorio),
-                new MontarPedidoService(List::of),
+                new MontarPedidoService(cupons::listarTodos),
                 new ConfirmarPedidoService(Clock.systemDefaultZone(), pedidoRepositorio, usuarioRepositorio));
     }
 

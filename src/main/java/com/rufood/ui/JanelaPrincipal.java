@@ -91,7 +91,7 @@ public class JanelaPrincipal {
             conteudo = new PainelRestaurante(restaurante, cupons, obterPedidoRepositorio(usuario),
                     usuarioRepositorioPadrao);
         } else if (usuario instanceof Cliente cliente) {
-            conteudo = new PainelCliente(cliente, obterPedidoRepositorio(usuario), obterUsuarios(usuario));
+            conteudo = new PainelCliente(cliente, obterPedidoRepositorio(usuario), obterUsuarios(usuario), cupons);
         } else if (usuario instanceof Motoboy motoboy) {
             conteudo = new PainelMotoboy(motoboy, obterPedidoRepositorio(usuario), usuarioRepositorioPadrao,
                     new AvaliacaoRepositorio());
