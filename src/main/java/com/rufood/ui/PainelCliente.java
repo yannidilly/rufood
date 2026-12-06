@@ -22,6 +22,8 @@ import com.rufood.service.AvaliacaoService;
 import com.rufood.service.BuscaRestauranteService;
 import com.rufood.service.BuscaRestauranteService.FonteRestaurantes;
 import com.rufood.service.ClienteService;
+import com.rufood.service.ConfirmarPedidoService;
+import com.rufood.service.MontarPedidoService;
 import com.rufood.service.PedidosClienteService;
 import com.rufood.ui.PainelBuscaRestaurantes.CarregadorCardapio;
 
@@ -84,6 +86,30 @@ public class PainelCliente extends JPanel {
             List<Pedido> pedidos,
             PedidosClienteService pedidosService,
             AvaliacaoService avaliacaoService) {
+        this(
+                cliente,
+                clienteService,
+                buscaService,
+                fonteRestaurantes,
+                carregadorCardapio,
+                pedidos,
+                pedidosService,
+                avaliacaoService,
+                new MontarPedidoService(List::of),
+                new ConfirmarPedidoService());
+    }
+
+    public PainelCliente(
+            Cliente cliente,
+            ClienteService clienteService,
+            BuscaRestauranteService buscaService,
+            FonteRestaurantes fonteRestaurantes,
+            CarregadorCardapio carregadorCardapio,
+            List<Pedido> pedidos,
+            PedidosClienteService pedidosService,
+            AvaliacaoService avaliacaoService,
+            MontarPedidoService montarService,
+            ConfirmarPedidoService confirmarService) {
         super(new BorderLayout(8, 8));
         Objects.requireNonNull(cliente, "cliente");
         Objects.requireNonNull(pedidos, "pedidos");
@@ -116,7 +142,9 @@ public class PainelCliente extends JPanel {
                 new PainelBuscaRestaurantes(cliente, buscaService, fonteRestaurantes, carregadorCardapio));
         abas.addTab(
                 "Novo Pedido",
-                new PainelNovoPedidoCliente(cliente, fonteRestaurantes, carregadorCardapio, pedidos, aoAtualizarPedidos));
+                new PainelNovoPedidoCliente(
+                        cliente, fonteRestaurantes, carregadorCardapio, pedidos, aoAtualizarPedidos,
+                        montarService, confirmarService));
         abas.addTab("Meus Pedidos", painelPedidos);
         abas.addTab("Avaliação", painelAvaliacao);
         abas.addTab("Saldo", painelSaldo);
