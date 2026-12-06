@@ -83,7 +83,7 @@ final class PainelPedidosRestaurante extends JPanel {
             exibidos.add(pedido);
         }
         if (linhas.isEmpty()) {
-            linhas.addElement("Nenhum pedido recebido.");
+            linhas.addElement("Nenhum pedido pendente.");
         }
         atualizarBotoes();
     }

@@ -2,6 +2,8 @@ package com.rufood.ui;
 
 import java.awt.BorderLayout;
 import java.awt.GridLayout;
+import java.awt.GridBagLayout;
+import java.awt.CardLayout;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -41,6 +43,8 @@ public final class TelaCadastro extends JPanel {
     private JTextField tfX;
     private JTextField tfY;
     private JTextField tfDocumento;
+    private JLabel rotuloDocumento;
+    private JPanel camposPerfil;
     private JTextField tfTipoComida;
     private JTextField tfHoraAbertura;
     private JTextField tfHoraFechamento;
@@ -56,8 +60,9 @@ public final class TelaCadastro extends JPanel {
     }
 
     private void desenha() {
-        setLayout(new BorderLayout());
-        setBorder(BorderFactory.createTitledBorder("Criar conta"));
+        setLayout(new GridBagLayout());
+        JPanel painel = new JPanel(new BorderLayout(0, 8));
+        painel.setBorder(BorderFactory.createTitledBorder("Criar conta"));
 
         String[] perfis = { "Cliente", "Restaurante", "Motoboy" };
         cbPerfil = new JComboBox<>(perfis);
@@ -90,21 +95,37 @@ public final class TelaCadastro extends JPanel {
         formulario.add(tfX);
         formulario.add(new JLabel("Endereço Y (km)"));
         formulario.add(tfY);
-        formulario.add(new JLabel("CPF (cliente/motoboy) ou CNPJ (restaurante)"));
+        rotuloDocumento = new JLabel("CPF");
+        formulario.add(rotuloDocumento);
         formulario.add(tfDocumento);
-        formulario.add(new JLabel("Tipo de comida (restaurante)"));
-        formulario.add(tfTipoComida);
-        formulario.add(new JLabel("Hora de abertura (restaurante)"));
-        formulario.add(tfHoraAbertura);
-        formulario.add(new JLabel("Hora de fechamento (restaurante)"));
-        formulario.add(tfHoraFechamento);
-        formulario.add(new JLabel("Limite de pedidos (restaurante)"));
-        formulario.add(tfLimitePedidos);
-        formulario.add(new JLabel("Frete mínimo (motoboy)"));
-        formulario.add(tfFreteMinimo);
-        formulario.add(new JLabel("Volume máximo (motoboy)"));
-        formulario.add(tfVolumeMaximo);
-        add(formulario, BorderLayout.CENTER);
+        camposPerfil = new JPanel(new CardLayout());
+        camposPerfil.add(new JPanel(), "Cliente");
+
+        JPanel camposRestaurante = new JPanel(new GridLayout(0, 2, 5, 5));
+        camposRestaurante.add(new JLabel("Categoria do restaurante"));
+        camposRestaurante.add(tfTipoComida);
+        camposRestaurante.add(new JLabel("Hora de abertura (0 a 23)"));
+        camposRestaurante.add(tfHoraAbertura);
+        camposRestaurante.add(new JLabel("Hora de fechamento (0 a 23)"));
+        camposRestaurante.add(tfHoraFechamento);
+        camposRestaurante.add(new JLabel("Máximo de pedidos em preparo ao mesmo tempo"));
+        camposRestaurante.add(tfLimitePedidos);
+        camposPerfil.add(camposRestaurante, "Restaurante");
+
+        JPanel camposMotoboy = new JPanel(new GridLayout(0, 2, 5, 5));
+        camposMotoboy.add(new JLabel("Frete mínimo"));
+        camposMotoboy.add(tfFreteMinimo);
+        camposMotoboy.add(new JLabel("Volume máximo"));
+        camposMotoboy.add(tfVolumeMaximo);
+        JPanel blocoMotoboy = new JPanel(new BorderLayout());
+        blocoMotoboy.add(camposMotoboy, BorderLayout.NORTH);
+        camposPerfil.add(blocoMotoboy, "Motoboy");
+
+        JPanel campos = new JPanel(new BorderLayout(0, 5));
+        campos.setBorder(BorderFactory.createEmptyBorder(8, 12, 0, 12));
+        campos.add(formulario, BorderLayout.NORTH);
+        campos.add(camposPerfil, BorderLayout.CENTER);
+        painel.add(campos, BorderLayout.CENTER);
 
         JButton btnCadastrar = new JButton("Cadastrar");
         btnCadastrar.addActionListener(new CadastrarContaListener(this));
@@ -114,23 +135,17 @@ public final class TelaCadastro extends JPanel {
         JPanel botoes = new JPanel();
         botoes.add(btnCadastrar);
         botoes.add(btnVoltar);
-        add(botoes, BorderLayout.SOUTH);
+        painel.add(botoes, BorderLayout.SOUTH);
+        add(painel);
 
         atualizarCampos();
     }
 
-    // Habilita só os campos do perfil escolhido (chamado quando o perfil muda)
+    // Mostra só os campos do perfil escolhido
     public void atualizarCampos() {
-        int perfil = cbPerfil.getSelectedIndex();
-        boolean restaurante = perfil == RESTAURANTE;
-        boolean motoboy = perfil == MOTOBOY;
-
-        tfTipoComida.setEnabled(restaurante);
-        tfHoraAbertura.setEnabled(restaurante);
-        tfHoraFechamento.setEnabled(restaurante);
-        tfLimitePedidos.setEnabled(restaurante);
-        tfFreteMinimo.setEnabled(motoboy);
-        tfVolumeMaximo.setEnabled(motoboy);
+        rotuloDocumento.setText(cbPerfil.getSelectedIndex() == RESTAURANTE ? "CNPJ" : "CPF");
+        CardLayout layout = (CardLayout) camposPerfil.getLayout();
+        layout.show(camposPerfil, (String) cbPerfil.getSelectedItem());
     }
 
     // Lê os campos e chama o cadastro do perfil escolhido
@@ -147,8 +162,8 @@ public final class TelaCadastro extends JPanel {
                 cadastro.cadastrarCliente(nome, email, senha, endereco, documento);
             } else if (perfil == RESTAURANTE) {
                 cadastro.cadastrarRestaurante(nome, email, senha, endereco, documento, tfTipoComida.getText(),
-                        lerInteiro(tfHoraAbertura, "Hora de abertura"),
-                        lerInteiro(tfHoraFechamento, "Hora de fechamento"),
+                        lerHora(tfHoraAbertura),
+                        lerHora(tfHoraFechamento),
                         lerInteiro(tfLimitePedidos, "Limite de pedidos"));
             } else {
                 cadastro.cadastrarMotoboy(nome, email, senha, endereco, documento,
@@ -174,6 +189,17 @@ public final class TelaCadastro extends JPanel {
         } catch (NumberFormatException e) {
             throw new ValidacaoException("O campo " + nomeCampo + " deve ser um número inteiro.");
         }
+    }
+
+    static int lerHora(JTextField campo) throws ValidacaoException {
+        String texto = campo.getText().trim();
+        if (texto.matches("[0-9]{1,2}")) {
+            int hora = Integer.parseInt(texto);
+            if (hora <= 23) {
+                return hora;
+            }
+        }
+        throw new ValidacaoException("Informe uma hora inteira de 0 a 23, por exemplo 22.");
     }
 
     // Converte o texto do campo em double (aceita vírgula ou ponto)

@@ -108,7 +108,14 @@ public class JanelaPrincipal {
 
         JButton btnGerenciarConta = new JButton("Gerenciar Conta");
         btnGerenciarConta.addActionListener(e -> abrirGerenciamentoConta(usuario));
-        barraSuperior.add(btnGerenciarConta, BorderLayout.EAST);
+        JPanel acoes = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        acoes.add(btnGerenciarConta);
+        if (autenticacaoService != null && cadastroService != null) {
+            JButton sair = new JButton("Sair");
+            sair.addActionListener(evento -> exibirSessaoEncerrada());
+            acoes.add(sair);
+        }
+        barraSuperior.add(acoes, BorderLayout.EAST);
 
         container.add(barraSuperior, BorderLayout.NORTH);
         container.add(conteudo, BorderLayout.CENTER);
@@ -144,6 +151,7 @@ public class JanelaPrincipal {
             }
             pedidoRepositorio = new PedidoRepositorio(obterUsuarios(usuario), cardapio, cupons);
             try {
+                cupons.carregar(new CupomRepositorio().carregar());
                 // A primeira leitura recoloca os pedidos gravados nos restaurantes (limite de pedidos em preparo)
                 pedidoRepositorio.listar();
             } catch (PersistenciaException e) {

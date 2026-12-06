@@ -1,6 +1,8 @@
 package com.rufood.ui;
 
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 
 import javax.swing.BorderFactory;
@@ -36,29 +38,40 @@ public final class TelaLogin extends JPanel {
     }
 
     private void desenha() {
-        setLayout(new BorderLayout());
-        setBorder(BorderFactory.createTitledBorder("Entrar no RUFood"));
+        setLayout(new GridBagLayout());
+        JPanel painel = new JPanel(new BorderLayout(0, 12));
+        painel.setBorder(BorderFactory.createTitledBorder("Entrar no RUFood"));
+        painel.add(criarFormulario(), BorderLayout.CENTER);
+        painel.add(criarBotoes(), BorderLayout.SOUTH);
+        add(painel);
+    }
 
-        tfEmail = new JTextField(20);
-        pfSenha = new JPasswordField(20);
+    private JPanel criarFormulario() {
 
-        // Formulário em duas colunas: rótulo | campo
-        JPanel formulario = new JPanel(new GridLayout(0, 2, 5, 5));
+        tfEmail = new JTextField(26);
+        pfSenha = new JPasswordField(26);
+
+        JPanel formulario = new JPanel(new GridLayout(0, 1, 0, 5));
+        formulario.setBorder(BorderFactory.createEmptyBorder(12, 20, 0, 20));
         formulario.add(new JLabel("E-mail"));
         formulario.add(tfEmail);
         formulario.add(new JLabel("Senha"));
         formulario.add(pfSenha);
-        add(formulario, BorderLayout.CENTER);
+        return formulario;
+    }
+
+    private JPanel criarBotoes() {
 
         JButton btnEntrar = new JButton("Entrar");
         btnEntrar.addActionListener(new EntrarListener(this));
         JButton btnCriarConta = new JButton("Criar conta");
         btnCriarConta.addActionListener(new AbrirCadastroListener(this));
 
-        JPanel botoes = new JPanel();
+        JPanel botoes = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
+        botoes.setBorder(BorderFactory.createEmptyBorder(0, 20, 14, 20));
         botoes.add(btnEntrar);
         botoes.add(btnCriarConta);
-        add(botoes, BorderLayout.SOUTH);
+        return botoes;
     }
 
     // Botão "Entrar": autentica e abre a área do perfil do usuário
