@@ -232,9 +232,7 @@ public class PainelMotoboy extends JPanel {
         try {
             double freteMinimo = Double.parseDouble(txtFreteMinimo.getText().trim().replace(',', '.'));
             int volumeMaximo = Integer.parseInt(txtVolumeMaximo.getText().trim());
-            motoboy.setDisponivel(chkDisponivel.isSelected());
-            motoboy.setFreteMinimo(freteMinimo);
-            motoboy.setVolumeMaximo(volumeMaximo);
+            motoboy.atualizarPreferencias(chkDisponivel.isSelected(), freteMinimo, volumeMaximo);
             if (usuarioRepositorio != null) {
                 usuarioRepositorio.salvar(motoboy);
             }
