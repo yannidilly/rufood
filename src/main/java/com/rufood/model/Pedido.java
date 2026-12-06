@@ -17,6 +17,7 @@ import com.rufood.exception.CupomInvalidoException;
 import com.rufood.exception.LimitePedidosException;
 import com.rufood.exception.RestauranteFechadoException;
 import com.rufood.exception.SaldoInsuficienteException;
+import com.rufood.exception.ValidacaoException;
 
 public class Pedido {
   private static int proximoId;
@@ -33,6 +34,8 @@ public class Pedido {
   private Restaurante restaurante;
   private Endereco endereco;
   private SituacaoPedido situacao;
+  // REST-05: valor debitado do saldo do cliente na confirmação; é o que volta ao saldo se o pedido for recusado
+  private double valorCobrado;
 
   public Pedido(Cliente cliente, Endereco endereco, Restaurante restaurante) {
     this(cliente, endereco, restaurante, GERADOR_CODIGO_ENTREGA);
@@ -59,7 +62,8 @@ public class Pedido {
   }
 
   public Pedido(int id, Endereco endereco, Motoboy motoboy, Cliente cliente, Cupom cupom,
-      Restaurante restaurante, List<Item> itens, SituacaoPedido situacao, String codigoEntrega) {
+      Restaurante restaurante, List<Item> itens, SituacaoPedido situacao, String codigoEntrega,
+      double valorCobrado) {
     if (id <= 0 || cliente == null || restaurante == null || endereco == null || situacao == null) {
       throw new IllegalArgumentException("Dados obrigatórios do pedido são inválidos");
     }
@@ -75,6 +79,7 @@ public class Pedido {
     this.itens = itens == null ? new ArrayList<>() : new ArrayList<>(itens);
     this.situacao = situacao;
     this.codigoEntrega = codigoEntrega == null ? "" : codigoEntrega;
+    this.valorCobrado = valorCobrado;
   }
 
   public void addItem(Item item) throws ItemInvalidoException {
@@ -199,15 +204,35 @@ public class Pedido {
     situacao.avancarStatus(cliente);
     restaurante.registrarPedido(this);
     cliente.debitar(total);
+    this.valorCobrado = total;
   }
 
-  public void recusarPedido(Restaurante restaurante) {
-    if (this.restaurante.equals(restaurante)) {
-      situacao.recusarPedido();
-    } else {
+  // REST-05: o restaurante aceita o pedido aguardando aceite, que passa para EM_PREPARO. Respeita o limite de pedidos em preparo.
+  public void aceitarPedido(Restaurante restaurante) throws LimitePedidosException {
+    if (!this.restaurante.equals(restaurante)) {
+      throw new AvancoStatusNegadoException("Esse usuário não está autorizado a aceitar esse pedido");
+    }
+    if (situacao.getStatus() != StatusPedido.AGUARDANDO_ACEITE) {
+      throw new AvancoStatusNegadoException("Só é possível aceitar um pedido com o status 'Aguardando aceite'");
+    }
+    avancarPedido(restaurante);
+  }
+
+  // REST-05: o pedido recusado vira CANCELADO e o valor cobrado volta ao saldo do cliente.
+  // Valida tudo antes de mexer no status e no saldo.
+  public void recusarPedido(Restaurante restaurante) throws ValidacaoException {
+    if (!this.restaurante.equals(restaurante)) {
       String msg = "Esse usuário não está autorizado a cancelar esse pedido";
       throw new AvancoStatusNegadoException(msg);
     }
+    situacao.recusarPedido();
+    if (valorCobrado > 0) {
+      cliente.adicionarCredito(valorCobrado);
+    }
+  }
+
+  public double getValorCobrado() {
+    return valorCobrado;
   }
 
   public StatusPedido getStatus() {

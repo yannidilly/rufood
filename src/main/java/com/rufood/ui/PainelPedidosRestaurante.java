@@ -1,38 +1,98 @@
 package com.rufood.ui;
 
 import java.awt.BorderLayout;
+import java.awt.FlowLayout;
+import java.util.ArrayList;
+import java.util.List;
 
 import javax.swing.DefaultListModel;
+import javax.swing.JButton;
 import javax.swing.JList;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.ListSelectionModel;
 
+import com.rufood.exception.RufoodException;
 import com.rufood.model.Pedido;
 import com.rufood.model.Restaurante;
 import com.rufood.model.StatusPedido;
 import com.rufood.service.PedidosRestauranteService;
 
+// REST-05: o restaurante aceita (Em preparo) ou recusa (Recusado, com devolução ao saldo do cliente) pedidos aguardando aceite.
 class PainelPedidosRestaurante extends JPanel {
     private final Restaurante restaurante;
     private final PedidosRestauranteService servico = new PedidosRestauranteService();
     private final DefaultListModel<String> linhas = new DefaultListModel<>();
+    // Mesma ordem das linhas exibidas; a posição selecionada indica o pedido alvo das ações
+    private final List<Pedido> exibidos = new ArrayList<>();
+    private final JList<String> lista = new JList<>(linhas);
+    private final JButton botaoAceitar = new JButton("Aceitar");
+    private final JButton botaoRecusar = new JButton("Recusar");
 
     PainelPedidosRestaurante(Restaurante restaurante) {
         super(new BorderLayout());
         this.restaurante = restaurante;
-        add(new JScrollPane(new JList<>(linhas)), BorderLayout.CENTER);
+        lista.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        lista.addListSelectionListener(evento -> {
+            if (!evento.getValueIsAdjusting()) {
+                atualizarBotoes();
+            }
+        });
+        botaoAceitar.addActionListener(evento -> executar(true));
+        botaoRecusar.addActionListener(evento -> executar(false));
+
+        JPanel acoes = new JPanel(new FlowLayout(FlowLayout.RIGHT));
+        acoes.add(botaoAceitar);
+        acoes.add(botaoRecusar);
+
+        add(new JScrollPane(lista), BorderLayout.CENTER);
+        add(acoes, BorderLayout.SOUTH);
         atualizar();
     }
 
     void atualizar() {
         linhas.clear();
+        exibidos.clear();
         for (Pedido pedido : servico.listar(restaurante, restaurante.getPedidos())) {
             String cliente = pedido.getCliente() == null ? "Cliente não informado" : pedido.getCliente().getNome();
             linhas.addElement(cliente + " | Itens: " + pedido.getVolume() + " | " + descrever(pedido.getStatus()));
+            exibidos.add(pedido);
         }
         if (linhas.isEmpty()) {
             linhas.addElement("Nenhum pedido recebido.");
         }
+        atualizarBotoes();
+    }
+
+    private void atualizarBotoes() {
+        Pedido selecionado = pedidoSelecionado();
+        boolean aguardandoAceite = selecionado != null && selecionado.getStatus() == StatusPedido.AGUARDANDO_ACEITE;
+        botaoAceitar.setEnabled(aguardandoAceite);
+        botaoRecusar.setEnabled(aguardandoAceite);
+    }
+
+    private Pedido pedidoSelecionado() {
+        int indice = lista.getSelectedIndex();
+        return indice >= 0 && indice < exibidos.size() ? exibidos.get(indice) : null;
+    }
+
+    private void executar(boolean aceitar) {
+        Pedido pedido = pedidoSelecionado();
+        if (pedido == null) {
+            return;
+        }
+        try {
+            if (aceitar) {
+                servico.aceitar(restaurante, pedido);
+            } else {
+                servico.recusar(restaurante, pedido);
+            }
+        } catch (RufoodException | RuntimeException erro) {
+            JOptionPane.showMessageDialog(this, erro.getMessage(), "Não foi possível atualizar o pedido",
+                    JOptionPane.WARNING_MESSAGE);
+        }
+        atualizar();
     }
 
     private String descrever(StatusPedido status) {

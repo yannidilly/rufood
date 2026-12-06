@@ -27,7 +27,7 @@ import java.util.Set;
 
 public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
 
-    private static final int CAMPOS = 9;
+    private static final int CAMPOS = 10;
 
     private final Collection<? extends Usuario> usuarios;
     private final Collection<? extends EntradaCardapio> cardapio;
@@ -89,7 +89,8 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
                 p.getMotoboy() == null ? 0 : p.getMotoboy().getId(),
                 p.getSituacao().getStatus().name(),
                 p.getCupom() == null ? "" : p.getCupom().getCodigo(),
-                p.getEndereco().getX(), p.getEndereco().getY(), codigoEntregaParaSalvar(p));
+                p.getEndereco().getX(), p.getEndereco().getY(), codigoEntregaParaSalvar(p),
+                p.getValorCobrado());
     }
 
     private String codigoEntregaParaSalvar(Pedido pedido) {
@@ -125,8 +126,10 @@ public class PedidoRepositorio extends RepositorioArquivoPorId<Pedido> {
                 (int) Math.round(Double.parseDouble(campos[7])));
         List<Item> itens = itensPorPedido.getOrDefault(id, List.of());
 
+        double valorCobrado = Double.parseDouble(campos[9]);
+
         return new Pedido(id, entrega, motoboy, cliente, cupom, restaurante, itens,
-                new SituacaoPedido(status), campos[8]);
+                new SituacaoPedido(status), campos[8], valorCobrado);
     }
 
     private <U extends Usuario> U buscarUsuario(Class<U> tipo, int id, String papel)
