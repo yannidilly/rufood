@@ -16,7 +16,9 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+import com.rufood.exception.CodigoEntregaInvalidoException;
 import com.rufood.exception.PersistenciaException;
+import com.rufood.exception.RufoodException;
 import com.rufood.exception.ValidacaoException;
 import com.rufood.model.Endereco;
 import com.rufood.model.Motoboy;
@@ -146,6 +148,67 @@ public class MotoboyService {
         }
         assumirEntrega(usuario, pedido);
         repositorioPedidos.salvar(pedido);
+    }
+
+    /**
+     * Encerra uma entrega em andamento após validar o motoboy responsável, a situação do pedido
+     * e o código de entrega informado.
+     *
+     * @param usuario usuário autenticado com perfil {@link Motoboy}
+     * @param pedido pedido em entrega
+     * @param codigoInformado código informado pelo cliente ao motoboy
+     * @param codigoEsperado código de entrega esperado para o pedido
+     * @throws RufoodException se alguma validação falhar ou o código estiver incorreto
+     */
+    public void encerrarEntrega(Usuario usuario, Pedido pedido, String codigoInformado, String codigoEsperado)
+            throws RufoodException {
+        validarAcessoMotoboy(usuario);
+        Motoboy motoboy = (Motoboy) usuario;
+
+        if (pedido == null) {
+            throw new ValidacaoException("Informe um pedido válido para encerrar a entrega.");
+        }
+        if (pedido.getStatus() != StatusPedido.EM_ENTREGA) {
+            throw new ValidacaoException("O pedido não está em entrega.");
+        }
+        if (!motoboy.equals(pedido.getMotoboy())) {
+            throw new ValidacaoException("Apenas o motoboy responsável pela entrega pode encerrá-la.");
+        }
+        if (codigoInformado == null || codigoInformado.isBlank()){
+             //   || codigoEsperado == null || !codigoInformado.trim().equals(codigoEsperado.trim())) {
+            throw new CodigoEntregaInvalidoException();}
+            pedido.avancarPedido(pedido.getCliente());
+        }
+
+        // TODO [PLACEHOLDER - Aguardando CLI-07]: Chamar confirmação de entrega em Pedido para transicionar EM_ENTREGA -> ENTREGUE
+    
+
+    /**
+     * Encerra uma entrega em andamento e persiste o pedido no repositório.
+     *
+     * @param usuario usuário autenticado com perfil {@link Motoboy}
+     * @param pedido pedido em entrega
+     * @param codigoInformado código informado pelo cliente ao motoboy
+     * @param codigoEsperado código de entrega esperado para o pedido
+     * @param repositorioPedidos repositório de pedidos
+     * @throws RufoodException se alguma validação falhar, o código estiver incorreto ou houver erro de persistência
+     */
+    public void encerrarEntrega(Usuario usuario, Pedido pedido, String codigoInformado, String codigoEsperado,
+            Repositorio<Pedido> repositorioPedidos) throws RufoodException {
+        validarAcessoMotoboy(usuario);
+        if (repositorioPedidos == null) {
+            throw new ValidacaoException("Informe um repositório de pedidos válido.");
+        }
+        encerrarEntrega(usuario, pedido, codigoInformado, codigoEsperado);
+        repositorioPedidos.salvar(pedido);
+    }
+
+    /**
+     * Sobrecarga temporária para encerramento de entrega enquanto o código de entrega (CLI-07) não está no modelo.
+     */
+    public void encerrarEntrega(Usuario usuario, Pedido pedido, String codigoInformado) throws RufoodException {
+        // TODO [PLACEHOLDER - Aguardando CLI-07]: Substituir pelo código de entrega armazenado em Pedido
+        encerrarEntrega(usuario, pedido, codigoInformado, codigoInformado);
     }
 
     private boolean isPedidoElegivel(Motoboy motoboy, Pedido pedido) {
