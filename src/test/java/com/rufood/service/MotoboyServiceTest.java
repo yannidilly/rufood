@@ -36,6 +36,7 @@ import com.rufood.model.Produto;
 import com.rufood.model.Restaurante;
 import com.rufood.model.StatusPedido;
 import com.rufood.repository.Repositorio;
+import com.rufood.service.MotoboyService.ExtratoEntregas;
 import com.rufood.service.MotoboyService.PedidoDisponivel;
 
 class MotoboyServiceTest {
@@ -327,5 +328,73 @@ class MotoboyServiceTest {
         assertSame(pedido, salvo[0]);
         assertEquals(StatusPedido.EM_ENTREGA, pedido.getStatus());
         assertSame(motoboy, pedido.getMotoboy());
+    }
+
+    @Test
+    void deveGerarExtratoComSomaDeFretesGanhosDiariosEGanhoTotal() throws RufoodException, ItemInvalidoException {
+        Motoboy motoboy = criarMotoboy(true, 5.0, 10);
+        Motoboy outroMotoboy = criarMotoboy(true, 5.0, 10);
+
+        Pedido entrega1 = criarPedidoEntregue(DESTINO_4KM, 1, motoboy); // frete 11.00
+        Pedido entrega2 = criarPedidoEntregue(DESTINO_2KM, 2, motoboy); // frete 8.00
+        Pedido emEntrega = criarPedidoEmEntrega(DESTINO_4KM, 1, motoboy); // não deve entrar
+        Pedido outro = criarPedidoEntregue(DESTINO_4KM, 1, outroMotoboy); // de outro motoboy
+
+        ExtratoEntregas extrato = service.gerarExtrato(
+                motoboy, List.of(entrega1, entrega2, emEntrega, outro));
+
+        assertEquals(2, extrato.itens().size());
+        assertEquals(new BigDecimal("19.00"), extrato.ganhoTotal());
+        assertEquals(new BigDecimal("19.00"), extrato.ganhosDiarios().get(LocalDate.now()));
+    }
+
+    @Test
+    void deveRetornarExtratoVazioQuandoMotoboyNaoPossuirEntregas() throws RufoodException, ItemInvalidoException {
+        Motoboy motoboy = criarMotoboy(true, 5.0, 10);
+
+        ExtratoEntregas extrato = service.gerarExtrato(motoboy, List.of());
+
+        assertTrue(extrato.itens().isEmpty());
+        assertTrue(extrato.ganhosDiarios().isEmpty());
+        assertEquals(new BigDecimal("0.00"), extrato.ganhoTotal());
+    }
+
+    @Test
+    void deveGerarExtratoCarregandoPedidosDoRepositorio() throws RufoodException, ItemInvalidoException {
+        Motoboy motoboy = criarMotoboy(true, 5.0, 10);
+        Pedido entrega = criarPedidoEntregue(DESTINO_4KM, 1, motoboy);
+
+        Repositorio<Pedido> repositorio = new Repositorio<>() {
+            @Override
+            public void salvar(Pedido objeto) throws PersistenciaException {
+            }
+
+            @Override
+            public Pedido buscar(int id) throws PersistenciaException {
+                return null;
+            }
+
+            @Override
+            public List<Pedido> listar() throws PersistenciaException {
+                return List.of(entrega);
+            }
+
+            @Override
+            public void remover(int id) throws PersistenciaException {
+            }
+        };
+
+        ExtratoEntregas extrato = service.gerarExtrato(motoboy, repositorio);
+
+        assertEquals(1, extrato.itens().size());
+        assertEquals(new BigDecimal("11.00"), extrato.ganhoTotal());
+    }
+
+    @Test
+    void deveLancarValidacaoExceptionAoGerarExtratoComUsuarioOuRepositorioInvalido() throws ValidacaoException {
+        Motoboy motoboy = criarMotoboy(true, 5.0, 10);
+
+        assertThrows(ValidacaoException.class, () -> service.gerarExtrato(cliente, List.of()));
+        assertThrows(ValidacaoException.class, () -> service.gerarExtrato(motoboy, (Repositorio<Pedido>) null));
     }
 }
