@@ -16,7 +16,6 @@ import com.rufood.model.Cliente;
 import com.rufood.service.ClienteService;
 
 /** Aba de consulta e adição de crédito do cliente (CLI-05 / GUI-03). */
-@SuppressWarnings("serial")
 public final class PainelSaldoCliente extends JPanel {
 
     private final Cliente cliente;
