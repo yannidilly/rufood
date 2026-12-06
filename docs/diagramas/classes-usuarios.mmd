@@ -1,0 +1,76 @@
+classDiagram
+direction TB
+class Usuario {
+  <<abstract>>
+  -int id
+  -String nome
+  -String email
+  -String senha
+  -Endereco endereco
+  +descreverPerfil()* String
+}
+class Cliente {
+  <<final>>
+  -String cpf
+  -double saldo
+  +adicionarCredito(double)
+  +debitar(double)
+  +temSaldoPara(double) boolean
+}
+class Restaurante {
+  <<final>>
+  -String cnpj
+  -String tipoComida
+  -int horaAbertura
+  -int horaFechamento
+  -boolean aberto
+  -int limitePedidos
+  +configurarFuncionamento(...)
+  +validarRecebimentoPedido()
+  +limiteAtingido() boolean
+}
+class Motoboy {
+  <<final>>
+  -String cpf
+  -boolean disponivel
+  -double freteMinimo
+  -int volumeMaximo
+  +atualizarPreferencias(...)
+}
+class Avaliavel {
+  <<interface>>
+  +adicionarAvaliacao(Avaliacao)
+  +getAvaliacoes() List
+  +calcularMediaAvaliacoes() double
+}
+class Avaliacao {
+  -int nota
+  -String comentario
+  -double gorjeta
+}
+class Endereco {
+  -int x
+  -int y
+  +calculaDistanciaEmKm(a, b)$ double
+}
+class Secao {
+  -String nome
+}
+class Produto {
+  -int id
+  -String nome
+  -double preco
+  -boolean disponivel
+  -boolean pratoDoDia
+}
+
+Usuario <|-- Cliente
+Usuario <|-- Restaurante
+Usuario <|-- Motoboy
+Avaliavel <|.. Restaurante
+Avaliavel <|.. Motoboy
+Usuario --> Endereco
+Restaurante o-- Avaliacao
+Motoboy o-- Avaliacao
+Restaurante *-- Secao
+Secao *-- Produto

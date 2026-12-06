@@ -1,0 +1,35 @@
+classDiagram
+direction LR
+class Repositorio~T~ {
+  <<interface>>
+  +salvar(T)
+  +buscar(int) T
+  +listar() List
+  +remover(int)
+}
+class RepositorioArquivo~T~ {
+  <<abstract>>
+  +carregar() List
+  +salvarTodos(Collection)
+  #serializar(T)* String
+  #desserializar(String[])* T
+}
+class RepositorioArquivoPorId~T~ {
+  <<abstract>>
+  #idDe(T)* int
+  #validarAntesDeSalvar(T, List)
+}
+class ArmazenamentoArquivo {
+  <<utility>>
+  +lerLinhas(Path)$
+  +escreverLinhas(Path, List)$
+}
+Repositorio <|.. RepositorioArquivoPorId
+RepositorioArquivo <|-- RepositorioArquivoPorId
+RepositorioArquivoPorId <|-- UsuarioRepositorio
+RepositorioArquivoPorId <|-- CardapioRepositorio
+RepositorioArquivoPorId <|-- PedidoRepositorio
+RepositorioArquivo <|-- CupomRepositorio
+RepositorioArquivo <|-- AvaliacaoRepositorio
+RepositorioArquivo <|-- PedidoItemRepositorio
+RepositorioArquivo ..> ArmazenamentoArquivo
