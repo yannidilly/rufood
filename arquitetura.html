@@ -125,7 +125,7 @@
 <header>
   <div class="wrap">
     <h1>RUFood — guia do projeto</h1>
-    <p>Sistema de delivery em Java 21 + Swing com três perfis: <b>Cliente</b>, <b>Restaurante</b> e <b>Motoboy</b>. Esta página explica como as classes conversam entre si (parte 1) e mostra o diagrama UML do código como está hoje (parte 2). Estado: commit <code>19b9fe7</code>, branch <code>fix/verificacao-interface</code>, 326 testes.</p>
+    <p>Sistema de delivery em Java 21 + Swing com três perfis: <b>Cliente</b>, <b>Restaurante</b> e <b>Motoboy</b>. Esta página explica como as classes conversam entre si (parte 1) e mostra o diagrama UML do código como está hoje (parte 2). Estado: commit <code>932c0e0</code>, branch <code>refinamento-final</code> (versão final; a pasta <code>src/test</code> foi removida do repositório).</p>
   </div>
 </header>
 
@@ -208,7 +208,7 @@
       <div class="layer l-repo"><h3>Persistência</h3><div class="pkg">com.rufood.repository</div><p><code>Repositorio&lt;T&gt;</code> e repositórios em arquivo CSV. Escrita atômica via <code>ArmazenamentoArquivo</code>.</p></div>
     </div>
   </div>
-  <div class="legend"><span>usada por outra classe</span><span class="dashed">existe, mas só é usada em testes ou por outra classe do mesmo grupo</span></div>
+  <div class="legend"><span>usada por outra classe</span><span class="dashed">existe, mas só é usada por outra classe do mesmo grupo</span></div>
 </section>
 
 <section id="dominio">
@@ -308,7 +308,7 @@
       <h3>2. Cliente faz um pedido</h3>
       <div class="flow v">
         <div class="step"><span class="who ui">PainelBuscaRestaurantes</span><code>BuscaRestauranteService</code> filtra por nome, tipo de comida ou prato; mostra “aberto/fechado/limite atingido”.</div>
-        <div class="step"><span class="who svc">MontarPedidoService</span><code>iniciarPedido</code>, <code>adicionarItem</code>, <code>aplicarCupom</code> (usa <code>CupomService</code> via <code>FonteCupons</code>), <code>gerarResumo</code>.</div>
+        <div class="step"><span class="who svc">MontarPedidoService</span><code>iniciarPedido</code>, <code>adicionarItem</code>, <code>aplicarCupom</code> / <code>removerCupom</code> (usa o <code>CupomService</code> compartilhado da sessão via <code>FonteCupons</code>), <code>gerarResumo</code>. Em <code>PainelNovoPedidoCliente</code> há o campo <b>Cupom</b> com “Aplicar” e “Remover”, e o resumo mostra Subtotal, <b>Desconto</b>, Frete e Total.</div>
         <div class="step"><span class="who svc">ConfirmarPedidoService.confirmar()</span>Chama <code>Pedido.confirmar</code>: valida restaurante aberto, limite, cupom e saldo; debita o cliente; grava pedido e usuário.</div>
         <div class="step"><span class="who mod">Pedido → AGUARDANDO_ACEITE</span>Falhou algo? Nem o status nem o saldo mudam.</div>
       </div>
@@ -333,13 +333,13 @@ PREENCHENDO_PEDIDO <span class="c">(Cliente)</span> → AGUARDANDO_ACEITE <span 
         <div class="step"><span class="who ui">PainelRestaurante</span>Abas: Cardápio, Funcionamento, Cupons, Pedidos.</div>
         <div class="step"><span class="who svc">CardapioService</span>Cadastra/edita/remove produtos e grava via <code>CardapioRepositorio</code>. <code>Restaurante.adicionarProduto</code> delega para a <code>Secao</code>, cujos métodos são de pacote.</div>
         <div class="step"><span class="who svc">CupomService</span>Cria <code>CupomFixo</code> ou <code>CupomPercentual</code>; mantém um mapa em memória carregado do <code>CupomRepositorio</code>.</div>
-        <div class="step"><span class="who mod">Restaurante.configurarFuncionamento()</span>Valida tipo e horas 0–23; a tela grava em <code>usuarios.csv</code>.</div>
+        <div class="step"><span class="who mod">Restaurante.configurarFuncionamento()</span>Valida tipo e horas 0–23; a tela grava em <code>usuarios.csv</code>. A aba Funcionamento também edita o <b>limite de pedidos em preparo</b> (<code>setLimitePedidos</code>) e desfaz tudo se a gravação falhar.</div>
       </div>
     </div>
     <div class="card">
       <h3>5. Motoboy, avaliação e conta</h3>
       <div class="flow v">
-        <div class="step"><span class="who ui">PainelMotoboy</span>Abas: Preferências, Entregas Disponíveis, Meus Pedidos, Extrato (ganhos por dia, frete + gorjeta).</div>
+        <div class="step"><span class="who ui">PainelMotoboy</span>Abas: Preferências, Entregas Disponíveis, Meus Pedidos, Extrato (ganhos por dia, frete + gorjeta). Retirada e destino aparecem como coordenadas “X: …, Y: …” (restaurante e cliente) nas duas listas de entregas.</div>
         <div class="step"><span class="who svc">AvaliacaoService.avaliar()</span>Só após ENTREGUE, só o cliente do pedido, uma avaliação por avaliado/pedido, gorjeta só para motoboy.</div>
         <div class="step"><span class="who svc">ContaService</span>Edita dados, troca senha e remove conta. Antes de remover, o <code>VerificadorIntegridadeConta</code> recusa se houver pedido em andamento.</div>
       </div>
@@ -408,9 +408,10 @@ RuntimeException<br>
       <tr><td>Perfil Restaurante</td><td><span class="tag ok">pronto</span></td><td>Cardápio (CRUD e prato do dia), funcionamento, cupons, pedidos (aceitar/recusar/pronto).</td></tr>
       <tr><td>Perfil Cliente</td><td><span class="tag ok">pronto</span></td><td>Busca, novo pedido, meus pedidos com código de entrega, avaliação, saldo.</td></tr>
       <tr><td>Perfil Motoboy</td><td><span class="tag ok">pronto</span></td><td>Preferências, entregas disponíveis, meus pedidos, extrato.</td></tr>
-      <tr><td>Pedido, situação, cupons, avaliação com gorjeta</td><td><span class="tag ok">pronto</span></td><td>Cobertos por testes (326 <code>@Test</code> no total, incluindo <code>PainelClienteTest</code>, <code>PainelMotoboyTest</code>, <code>PainelRestauranteTest</code>).</td></tr>
+      <tr><td>Pedido, situação, cupons, avaliação com gorjeta</td><td><span class="tag ok">pronto</span></td><td>Regras no modelo e nos serviços; a suíte de testes automatizados foi removida do repositório na versão final.</td></tr>
       <tr><td>Persistência em CSV</td><td><span class="tag ok">pronto</span></td><td>Seis arquivos em <code>data/</code> com contas e pedidos de demonstração (ver README).</td></tr>
       <tr><td><code>JanelaPrincipal</code> cria os serviços</td><td><span class="tag part-ok">atenção</span></td><td>A UI instancia repositórios e serviços diretamente (inclusive cada painel cria os seus). Não há injeção central.</td></tr>
+      <tr><td>Janela principal</td><td><span class="tag ok">pronto</span></td><td><code>JanelaPrincipal</code> abre em 1280 × 800 e cria um único <code>CupomService</code> da sessão, repassado aos painéis de Restaurante e Cliente (os cupons criados pelo restaurante aparecem para o cliente).</td></tr>
       <tr><td>Modo <code>--restaurante-demo</code></td><td><span class="tag part-ok">atenção</span></td><td>Abre restaurante em memória, sem login e sem arquivos; serve só para visualizar a tela.</td></tr>
       <tr><td><code>PainelMotoboy.RepositorioIndisponivel</code></td><td><span class="tag part-ok">atenção</span></td><td>Repositório “nulo” interno usado quando os arquivos não carregam.</td></tr>
     </tbody>
@@ -421,7 +422,7 @@ RuntimeException<br>
 <section id="uml" class="divider">
   <span class="part">Parte 2 · Diagrama UML</span>
   <h2>Diagrama de classes atual</h2>
-  <p class="lead">Gerado a partir do código (commit <code>19b9fe7</code>). Atributos e métodos públicos principais; getters/setters triviais aparecem agrupados. Escolha uma visão:</p>
+  <p class="lead">Gerado a partir do código (commit <code>932c0e0</code>). Atributos e métodos públicos principais; getters/setters triviais aparecem agrupados. Escolha uma visão:</p>
 
   <div class="notation">
     <div><code>+ − ~</code> público · privado · pacote</div>
@@ -502,6 +503,7 @@ class Restaurante {
   +validarRecebimentoPedido() void
   +validarAceitePedido() void
   +getPedidosEmPreparo() int
+  +setLimitePedidos(int) void
   +limiteAtingido() boolean
   +getPedidos() List~Pedido~
   +descreverPerfil() String
@@ -877,7 +879,7 @@ PedidosRestauranteService --> Repositorio
 AvaliacaoService --> Repositorio
 AvaliacaoService ..> Avaliacao : cria
 MontarPedidoService --> FonteCupons
-CupomService ..|> FonteCupons : implementado na UI/testes
+CupomService ..> FonteCupons : a UI passa cupons::listarTodos
 BuscaRestauranteService --> FonteRestaurantes
 MontarPedidoService ..> Pedido
 ConfirmarPedidoService ..> Pedido
@@ -887,7 +889,7 @@ PedidosClienteService ..> Pedido
 CodigoEntregaService ..> Pedido
 CardapioService ..> Restaurante
 </pre>
-    <p class="uml-note"><code>CadastroService</code> e <code>AutenticacaoService</code> recebem a <b>mesma</b> lista de usuários para que quem se cadastra consiga entrar. Quase todos os serviços aceitam um <code>Repositorio</code> para persistir e têm um construtor sem repositório para uso em testes. <code>ResultadoBusca</code>, <code>RespostaBusca</code>, <code>PedidoDisponivel</code>, <code>ExtratoEntregas</code>, <code>ItemExtratoEntrega</code> e <code>PedidoMotoboy</code> são classes internas imutáveis para entregar dados prontos à tela.</p>
+    <p class="uml-note"><code>CadastroService</code> e <code>AutenticacaoService</code> recebem a <b>mesma</b> lista de usuários para que quem se cadastra consiga entrar. Quase todos os serviços aceitam um <code>Repositorio</code> para persistir e têm um construtor sem repositório (dados só em memória). <code>ResultadoBusca</code>, <code>RespostaBusca</code>, <code>PedidoDisponivel</code>, <code>ExtratoEntregas</code>, <code>ItemExtratoEntrega</code> e <code>PedidoMotoboy</code> são classes internas imutáveis para entregar dados prontos à tela.</p>
   </div>
 
   <div id="u-repo" class="uml-panel">
@@ -978,6 +980,9 @@ class Main {
 }
 class JanelaPrincipal {
   -JFrame janela
+  -int LARGURA = 1280$
+  -int ALTURA = 800$
+  -CupomService cupons
   +configurarFluxoLogin(AutenticacaoService, CadastroService) void
   +desenha() void
   +mostrarTela(JPanel) void
@@ -987,9 +992,14 @@ class JanelaPrincipal {
 class TelaLogin { +entrar() void }
 class TelaCadastro { +cadastrar() void }
 class PainelGerenciamentoConta
-class PainelCliente
+class PainelCliente {
+  +PainelCliente(Cliente, Repositorio, usuarios, CupomService)
+}
 class PainelBuscaRestaurantes
-class PainelNovoPedidoCliente
+class PainelNovoPedidoCliente {
+  +aplicarCupom() void
+  +removerCupom() void
+}
 class PainelPedidosCliente
 class PainelAvaliacaoCliente
 class PainelSaldoCliente
@@ -1016,6 +1026,9 @@ JanelaPrincipal ..> PainelRestaurante : cria
 JanelaPrincipal ..> PainelMotoboy : cria
 JanelaPrincipal ..> PainelGerenciamentoConta : cria
 JanelaPrincipal ..> ContaService
+JanelaPrincipal ..> CupomService : um por sessão
+PainelCliente ..> CupomService : cupons do pedido
+PainelRestaurante ..> CupomService : cria cupons
 TelaLogin ..> TelaCadastro
 TelaCadastro ..> TelaLogin
 EntrarListener --> TelaLogin
