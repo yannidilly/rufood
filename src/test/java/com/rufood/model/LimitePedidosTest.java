@@ -92,6 +92,18 @@ class LimitePedidosTest {
         assertEquals(1, restaurante.getPedidosEmPreparo());
     }
 
+    // REST-05: aceitar respeita o limite; com o limite cheio o pedido continua aguardando aceite
+    @Test
+    void aceitarComLimiteAtingidoDeveManterPedidoAguardandoAceite() throws Exception {
+        // confirma antes de lotar: com o limite cheio o restaurante não recebe novos pedidos
+        Pedido pedido = aguardandoAceite();
+        lotar();
+
+        assertThrows(LimitePedidosException.class, () -> pedido.aceitarPedido(restaurante));
+        assertEquals(StatusPedido.AGUARDANDO_ACEITE, pedido.getStatus());
+        assertEquals(LIMITE, restaurante.getPedidosEmPreparo());
+    }
+
     @Test
     void pedidosQueSairamDeEmPreparoNaoDevemContar() throws Exception {
         Pedido aguardandoRetirada = emPreparo();
