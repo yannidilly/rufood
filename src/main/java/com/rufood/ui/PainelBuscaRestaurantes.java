@@ -32,7 +32,6 @@ import com.rufood.service.BuscaRestauranteService.RespostaBusca;
 import com.rufood.service.BuscaRestauranteService.ResultadoBusca;
 
 /** Aba de busca de restaurantes e consulta de cardápio do cliente (CLI-01 / CLI-02 / GUI-03). */
-@SuppressWarnings("serial")
 public final class PainelBuscaRestaurantes extends JPanel {
 
     /** Carrega as seções do cardápio de um restaurante quando não estiverem em memória. */
