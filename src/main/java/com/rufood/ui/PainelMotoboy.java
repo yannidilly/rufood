@@ -327,8 +327,8 @@ public final class PainelMotoboy extends JPanel {
             for (PedidoDisponivel item : cacheDisponiveis) {
                 modeloDisponiveis.addRow(new Object[] {
                         item.getNomeRestaurante(),
-                        item.getEnderecoRetirada(),
-                        item.getEnderecoDestino(),
+                        formatarCoordenadas(item.getEnderecoRetirada()),
+                        formatarCoordenadas(item.getEnderecoDestino()),
                         String.format("%.1f", item.getDistanciaKm()),
                         item.getFrete(),
                         item.getVolume()
