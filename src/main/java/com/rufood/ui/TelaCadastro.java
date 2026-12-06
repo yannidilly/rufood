@@ -25,7 +25,6 @@ import com.rufood.service.CadastroService;
 
 // Tela de criação de conta (GUI-02). Só monta o formulário e repassa os dados
 // para o CadastroService (CON-01), que faz as validações.
-@SuppressWarnings("serial")
 public final class TelaCadastro extends JPanel {
 
     private static final int CLIENTE = 0;
