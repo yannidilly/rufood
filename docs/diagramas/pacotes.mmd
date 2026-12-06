@@ -1,0 +1,20 @@
+flowchart TB
+  ui["ui + controller<br/>telas Swing e listeners"]
+  service["service<br/>regras de negócio"]
+  model["model<br/>entidades do domínio"]
+  repository["repository<br/>leitura e escrita de CSV"]
+  util["util<br/>Validador, LinhaArquivo"]
+  exception["exception<br/>RufoodException e filhas"]
+  data[("data/*.csv")]
+  ui --> service
+  ui --> model
+  service --> model
+  service --> repository
+  repository --> model
+  repository --> data
+  service --> util
+  model --> util
+  repository --> util
+  ui -.-> exception
+  service -.-> exception
+  model -.-> exception

@@ -1,0 +1,71 @@
+classDiagram
+direction TB
+class Pedido {
+  -int id
+  -String codigoEntrega
+  -double valorCobrado
+  +addItem(Item)
+  +confirmar(Cliente, LocalDate)
+  +avancarPedido(Usuario)
+  +getTotal() double
+}
+class Item {
+  -int quantidade
+}
+class Produto {
+  -int id
+  -String nome
+  -double preco
+  -boolean disponivel
+  -boolean pratoDoDia
+}
+class SituacaoPedido {
+  +avancarStatus(Usuario)
+  +recusarPedido()
+}
+class StatusPedido {
+  <<enumeration>>
+  PREENCHENDO_PEDIDO
+  AGUARDANDO_ACEITE
+  EM_PREPARO
+  AGUARDANDO_RETIRADA
+  EM_ENTREGA
+  ENTREGUE
+  CANCELADO
+}
+class Cupom {
+  <<abstract>>
+  -String codigo
+  -LocalDate validade
+  +getTipo()* String
+  +getValor()* BigDecimal
+  +aplicar(...) BigDecimal
+}
+class CupomFixo
+class CupomPercentual
+
+class Descontavel {
+  <<interface>>
+  +calcularDesconto(BigDecimal) BigDecimal
+}
+class Cliente {
+  <<final>>
+}
+class Restaurante {
+  <<final>>
+}
+class Motoboy {
+  <<final>>
+}
+
+Pedido --> Cliente
+Pedido --> Restaurante
+Pedido --> Motoboy
+Pedido *-- Item
+Item --> Produto
+Pedido *-- SituacaoPedido
+SituacaoPedido --> StatusPedido
+Pedido --> Cupom
+Descontavel <|.. Cupom
+Cupom <|-- CupomFixo
+Cupom <|-- CupomPercentual
