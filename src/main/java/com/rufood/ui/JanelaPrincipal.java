@@ -13,6 +13,8 @@ package com.rufood.ui;
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.FlowLayout;
+import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
 import java.util.Collection;
 import java.util.List;
 
@@ -42,6 +44,9 @@ import com.rufood.service.VerificadorIntegridadeConta;
 public class JanelaPrincipal {
     private static final int LARGURA = 1280;
     private static final int ALTURA = 800;
+    // Mínimo menor que as telas comuns (1366x768), senão o sistema operacional não deixa maximizar
+    private static final int LARGURA_MINIMA = 1000;
+    private static final int ALTURA_MINIMA = 600;
 
     private JFrame janela;
     private ContaService contaService;
@@ -67,8 +72,10 @@ public class JanelaPrincipal {
     // Cria e configura a janela principal do sistema
     public void desenha() {
         janela = new JFrame("RUFood");
-        janela.setSize(LARGURA, ALTURA);
-        janela.setMinimumSize(new Dimension(LARGURA, ALTURA));
+        // Abre no tamanho padrão, limitado à área útil da tela (descontando barras do sistema)
+        Rectangle tela = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        janela.setSize(Math.min(LARGURA, tela.width), Math.min(ALTURA, tela.height));
+        janela.setMinimumSize(new Dimension(LARGURA_MINIMA, ALTURA_MINIMA));
         janela.setLocationRelativeTo(null);
         janela.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         janela.setLayout(new BorderLayout());
@@ -81,7 +88,6 @@ public class JanelaPrincipal {
         janela.getContentPane().add(tela, BorderLayout.CENTER);
         janela.revalidate();
         janela.repaint();
-        janela.pack();
     }
 
     // Navegação por perfil integrada ao gerenciamento de conta (GUI-06)
